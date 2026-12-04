@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<!-- v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
+<!-- v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
 <!-- v54.0 — v53 + signed PDF: tappable original-document link, file name / document ID / version, copy of the original attached inside the signed PDF when it is a PDF (pdf-lib); no SQL -->
 <!-- v53.0 — v52 + rename folders (in folder Settings) and rename documents (✏️ Rename button); no SQL -->
 <!-- v52.0 — v51 + Update document (version number, note, admin version history, notify, sign again); admin tabs: All removed, Signed by staff renamed Training signed -->
@@ -2388,6 +2388,7 @@ async function renderAdminDocs(el2){
   var asgMap={},asgIds={};try{var gR0=await db.from('rpc_doc_assign').select('doc_id,staff_id');(gR0.data||[]).forEach(function(r){asgMap[r.doc_id]=(asgMap[r.doc_id]||0)+1;(asgIds[r.doc_id]=asgIds[r.doc_id]||[]).push(r.staff_id)})}catch(e){}
   var hist=[];try{var hhA=await db.from('rpc_signed_history').select('*').order('archived_at',{ascending:false});hist=hhA.data||[]}catch(e){}
   var rdRows=[];try{var rrA=await db.from('rpc_policy_reads').select('*');rdRows=rrA.data||[]}catch(e){}
+  var rdA=rdRows;
   var plA=plAdminCompute(docs,folders,signed,accMap,asgIds,rdRows);
   var loopF=[];[['training','📨 Sent directly — Training','yes'],['policy','📨 Sent directly — Policy','no'],['none','📄 Documents not sent yet','no']].forEach(function(g,i){if(docs.some(function(d){return !d.folder_id&&(d.doc_type||'none')===g[0]}))loopF.push({id:-(i+1),name:g[1],folder_type:g[0]==='none'?'policy':g[0],requires_signature:g[2],staff_folder_id:null,_loose:1,_lt:g[0]})});
   loopF=loopF.concat(folders);
@@ -2406,7 +2407,7 @@ async function renderAdminDocs(el2){
   _dcRows={};_dcSel={};_dcMode=false;_dcChips={};_dcSearch=null;_dcEl=el2;dcBarOff();
   var fCnt={all:folders.length,training:0,policy:0,personal:0};folders.forEach(function(f){fCnt[fType(f)]++});loopF.forEach(function(f){if(f._loose){fCnt.all++;fCnt[f._lt==='none'?'policy':f._lt]++}});
   var tabsBar=document.createElement('div');tabsBar.style.cssText='display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding-bottom:8px;margin-bottom:10px;-webkit-overflow-scrolling:touch';
-  [['training','📚 Training ('+fCnt.training+')'],['policy','📋 Policy ('+fCnt.policy+')'],['personal','🗂 Personal ('+fCnt.personal+')'],['signed','✍️ Training signed ('+signed.length+')'],['reads','📖 Policy read'+(plA.unreadTotal?' · '+plA.unreadTotal+' unread':'')]].forEach(function(c){
+  [['training','📚 Training ('+fCnt.training+')'],['policy','📋 Policy ('+fCnt.policy+')'],['personal','🗂 Personal ('+fCnt.personal+')'],['signed','✍️ Training signed ('+signed.length+')'],['reads','📖 Policy read'+(plA.unreadTotal?' · '+plA.unreadTotal+' unread':'')],['tracker','📊 Tracker']].forEach(function(c){
     var b=document.createElement('button');b.className='ebtn';b.style.cssText='flex:none;padding:9px 14px;font-size:13px;touch-action:manipulation';b.textContent=c[1];
     b.onclick=function(){_dcTab=c[0];dcTabApply()};_dcChips[c[0]]=b;tabsBar.appendChild(b);
   });
@@ -2516,6 +2517,7 @@ async function renderAdminDocs(el2){
   });
 
   plAdminBuild(el2,plA);
+  try{trkBuild(el2,trkCompute(docs,folders,signed,accMap,asgIds,rdA))}catch(e){console.error('tracker',e)}
   // Signed documents section
   var slSigned=document.createElement('div');slSigned.className='sl tabS';slSigned.style.marginTop='4px';slSigned.textContent='Signed Training & Policy Documents — By Staff';el2.appendChild(slSigned);
   _sgRows={};_sgGroups=[];_sgChips={};_sgSearch=null;_sgFilter='all';sgBarOff();
@@ -4542,11 +4544,12 @@ function dcSignedLabel(){
 }
 function dcTabApply(){
   if(!_dcEl)return;
-  var s=_dcTab==='signed',r=_dcTab==='reads';
-  _dcEl.querySelectorAll('.tabF').forEach(function(e){e.classList.toggle('tabHide',s||r)});
+  var s=_dcTab==='signed',r=_dcTab==='reads',tk=_dcTab==='tracker';
+  _dcEl.querySelectorAll('.tabF').forEach(function(e){e.classList.toggle('tabHide',s||r||tk)});
+  _dcEl.querySelectorAll('.tabT').forEach(function(e){e.classList.toggle('tabHide',!tk)});
   _dcEl.querySelectorAll('.tabS').forEach(function(e){e.classList.toggle('tabHide',!s)});
   _dcEl.querySelectorAll('.tabR').forEach(function(e){e.classList.toggle('tabHide',!r)});
-  if(s)dcSelOff();else{try{sgBarOff()}catch(e){}if(r)dcSelOff()}
+  if(s)dcSelOff();else{try{sgBarOff()}catch(e){}if(r||tk)dcSelOff()}
   dcPaintChips();dcApply();
 }
 function dcApply(){
@@ -5395,6 +5398,189 @@ function plLater(){
   q('PL').classList.remove('on');
   if(_plResume){var f=_plResume;_plResume=null;_plSkip=true;f()}
 }
+// ═══ v68: Training & Policy TRACKER (who has done what) ═══
+var _trk={A:null,qd:'',qs:'',ty:'all',out:false,box:null};
+var TRK_LAB={signed:'Signed',read:'Read',await:'Awaiting',resign:'Needs re-sign'};
+var TRK_COL={signed:['#d8f3e3','#14683a'],read:['#dbeafe','#1e4e9a'],await:['#fff4c2','#7a5a00'],resign:['#ffe0c2','#9a4a00']};
+function trkDate(iso){try{return new Date(iso).toLocaleDateString('en-AU',{day:'numeric',month:'short'})}catch(e){return ''}}
+function trkText(c){return c?(TRK_LAB[c.st]+((c.st==='signed'||c.st==='read')&&c.at?' '+trkDate(c.at):'')):''}
+function trkCompute(docs,folders,signed,accMap,asgIds,rdRows){
+  var staff=allStaff.filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name))});
+  var ids=staff.map(function(s){return s.id});
+  var inStaff=function(i){return ids.indexOf(i)!==-1};
+  var byId={};docs.forEach(function(d){byId[d.id]=d});
+  var rd={};(rdRows||[]).forEach(function(r){(rd[r.doc_id]=rd[r.doc_id]||{})[r.staff_id]=r.read_at});
+  var sg={},sgOld={};
+  (signed||[]).forEach(function(s){var d=byId[s.doc_id];if(!d)return;var m=sigValid(s.signed_at,d.issued_at)?sg:sgOld;(m[s.doc_id]=m[s.doc_id]||{})[s.staff_id]=s.signed_at});
+  var rows=[];
+  docs.forEach(function(d){
+    var f=folders.find(function(x){return x.id===d.folder_id});
+    var t=d.doc_type?d.doc_type:(f?fType(f):'');
+    if(t!=='training'&&t!=='policy')return;
+    var needsSign=d.doc_type?d.doc_type==='training':(!!f&&f.requires_signature==='yes');
+    var rec=[];
+    if(d.audience==='all')rec=ids.slice();
+    else if(d.audience==='selected')rec=(asgIds[d.id]||[]).filter(inStaff);
+    else if(f){
+      if(f.staff_folder_id===null||f.staff_folder_id===undefined)rec=ids.slice();
+      else rec=[f.staff_folder_id].concat((accMap&&accMap[f.id])||[]).filter(function(i,k,a){return a.indexOf(i)===k&&inStaff(i)});
+    }
+    if(!rec.length)return;
+    var cells={},done=0;
+    rec.forEach(function(i){
+      var c;
+      if(sg[d.id]&&sg[d.id][i])c={st:'signed',at:sg[d.id][i]};
+      else if(!needsSign&&rd[d.id]&&rd[d.id][i])c={st:'read',at:rd[d.id][i]};
+      else if(sgOld[d.id]&&sgOld[d.id][i])c={st:'resign',at:sgOld[d.id][i]};
+      else c={st:'await',at:null};
+      if(c.st==='signed'||c.st==='read')done++;
+      cells[i]=c;
+    });
+    rows.push({d:d,t:t,needsSign:needsSign,rec:rec,cells:cells,done:done});
+  });
+  rows.sort(function(a,b){return (a.t===b.t?0:(a.t==='training'?-1:1))||String(a.d.name).localeCompare(String(b.d.name))});
+  return {staff:staff,rows:rows};
+}
+function trkBuild(el2,A){
+  _trk.A=A;
+  var box=document.createElement('div');box.className='tabT tabHide';_trk.box=box;
+  var h=document.createElement('div');h.className='sl';h.style.marginTop='4px';h.textContent='Tracker — who has done each training and policy';box.appendChild(h);
+  if(!A.rows.length){
+    var em=document.createElement('div');em.className='card';em.innerHTML='<div class="cr"><div class="cs">Nothing to track yet. Send or assign a training or policy to staff and it will appear here.</div></div>';box.appendChild(em);el2.appendChild(box);return;
+  }
+  var bar=document.createElement('div');bar.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:10px';
+  bar.innerHTML=
+   '<input class="mi" id="trkQd" type="text" placeholder="🔍 Search training or policy…" style="margin:0;font-size:16px" oninput="trkSet()">'+
+   '<input class="mi" id="trkQs" type="text" placeholder="🔍 Search staff name…" style="margin:0;font-size:16px" oninput="trkSet()">'+
+   '<div id="trkChips" style="display:flex;gap:6px;overflow-x:auto;white-space:nowrap"></div>'+
+   '<div id="trkKey" style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:700"></div>';
+  box.appendChild(bar);
+  var wrap=document.createElement('div');wrap.id='trkWrap';wrap.style.cssText='overflow:auto;max-height:66vh;border:1px solid var(--bd,#d7dee7);border-radius:10px;-webkit-overflow-scrolling:touch;background:#fff';box.appendChild(wrap);
+  var dl=document.createElement('button');dl.className='btn tl';dl.style.cssText='margin:12px 0 0;width:100%';dl.textContent='⬇ Download Excel (all training & policies, all staff)';dl.onclick=trkExcel;box.appendChild(dl);
+  el2.appendChild(box);
+  var key=q('trkKey');['signed','read','await','resign'].forEach(function(k){var s=document.createElement('span');s.style.cssText='padding:3px 8px;border-radius:6px;background:'+TRK_COL[k][0]+';color:'+TRK_COL[k][1];s.textContent=TRK_LAB[k];key.appendChild(s)});
+  var kb=document.createElement('span');kb.style.cssText='padding:3px 8px;border-radius:6px;background:#f4f6f8;color:#5a6b7d';kb.textContent='Blank = not assigned';key.appendChild(kb);
+  trkChips();trkRender();
+}
+function trkChips(){
+  var c=q('trkChips');if(!c)return;c.innerHTML='';
+  [['all','All'],['training','📚 Training'],['policy','📋 Policy']].forEach(function(p){
+    var b=document.createElement('button');b.className='ebtn';b.style.cssText='flex:none;padding:8px 13px;font-size:13px;touch-action:manipulation';
+    var on=_trk.ty===p[0];b.style.background=on?'var(--nv)':'';b.style.color=on?'#fff':'';b.textContent=p[1];b.onclick=function(){_trk.ty=p[0];trkChips();trkRender()};c.appendChild(b)});
+  var o=document.createElement('button');o.className='ebtn';o.style.cssText='flex:none;padding:8px 13px;font-size:13px;touch-action:manipulation';
+  o.style.background=_trk.out?'var(--rd,#c0392b)':'';o.style.color=_trk.out?'#fff':'';o.textContent='⚠ Only outstanding';o.onclick=function(){_trk.out=!_trk.out;trkChips();trkRender()};c.appendChild(o);
+}
+function trkSet(){_trk.qd=(q('trkQd').value||'').trim().toLowerCase();_trk.qs=(q('trkQs').value||'').trim().toLowerCase();trkRender()}
+function trkOutstanding(c){return !!c&&(c.st==='await'||c.st==='resign')}
+function trkRender(){
+  var A=_trk.A,w=q('trkWrap');if(!A||!w)return;
+  var rows=A.rows.filter(function(r){
+    if(_trk.ty!=='all'&&r.t!==_trk.ty)return false;
+    if(_trk.qd&&String(r.d.name||'').toLowerCase().indexOf(_trk.qd)===-1)return false;
+    if(_trk.out&&!r.rec.some(function(i){return trkOutstanding(r.cells[i])}))return false;
+    return true});
+  var cols=A.staff.filter(function(s){
+    if(_trk.qs&&String(s.name||'').toLowerCase().indexOf(_trk.qs)===-1)return false;
+    if(_trk.out&&!rows.some(function(r){return trkOutstanding(r.cells[s.id])}))return false;
+    return true});
+  if(!rows.length||!cols.length){w.innerHTML='<div style="padding:16px;font-size:13px;color:#5a6b7d">'+(_trk.out?'✅ Nothing outstanding for this search.':'Nothing matches your search.')+'</div>';return}
+  var TH='position:sticky;top:0;z-index:3;background:#0a2540;color:#fff;font-size:12px;font-weight:700;padding:8px 6px;min-width:96px;max-width:110px;text-align:center;border-right:1px solid #1d3a5c;vertical-align:bottom';
+  var FC='position:sticky;left:0;z-index:2;background:#fff;min-width:150px;max-width:170px;padding:8px 8px;border-right:2px solid #c9d3df;border-bottom:1px solid #e3e9ef;font-size:12px;vertical-align:middle';
+  var h='<table style="border-collapse:separate;border-spacing:0;font-family:inherit"><thead><tr><th style="'+TH+';left:0;z-index:4;min-width:150px;max-width:170px;text-align:left">Training / Policy</th>';
+  cols.forEach(function(s){h+='<th style="'+TH+'">'+esc(s.name)+'</th>'});
+  h+='<th style="'+TH+'">Done</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    h+='<tr><td style="'+FC+'"><div style="font-weight:700;color:#0a2540;line-height:1.25">'+esc(r.d.name)+((r.d.version||1)>1?' · v'+r.d.version:'')+'</div><div style="font-size:10px;font-weight:800;letter-spacing:.4px;color:'+(r.t==='training'?'#2b6cb0':'#1f9d55')+'">'+(r.t==='training'?'📚 TRAINING':'📋 POLICY')+'</div></td>';
+    cols.forEach(function(s){
+      var c=r.cells[s.id];
+      if(!c){h+='<td style="background:#f4f6f8;border-right:1px solid #e3e9ef;border-bottom:1px solid #e3e9ef"></td>';return}
+      h+='<td style="background:'+TRK_COL[c.st][0]+';color:'+TRK_COL[c.st][1]+';font-size:11px;font-weight:700;text-align:center;padding:6px 4px;border-right:1px solid #e3e9ef;border-bottom:1px solid #e3e9ef">'+esc(trkText(c))+'</td>'});
+    h+='<td style="text-align:center;font-size:12px;font-weight:800;padding:6px 6px;border-bottom:1px solid #e3e9ef;color:'+(r.done===r.rec.length?'#14683a':'#7a5a00')+'">'+r.done+' of '+r.rec.length+'</td></tr>'});
+  h+='<tr><td style="'+FC+';font-weight:800;color:#0a2540;background:#eef2f7">Still to do</td>';
+  cols.forEach(function(s){var n=rows.filter(function(r){return trkOutstanding(r.cells[s.id])}).length;h+='<td style="background:#eef2f7;text-align:center;font-size:12px;font-weight:800;color:'+(n?'#9a4a00':'#14683a')+';border-right:1px solid #e3e9ef">'+(n?n:'✓')+'</td>'});
+  h+='<td style="background:#eef2f7"></td></tr></tbody></table>';
+  w.innerHTML=h;
+}
+// ── Excel file (made inside the app, no extra library) ──
+var _crcT=null;
+function trkCrc(b){if(!_crcT){_crcT=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;_crcT[n]=c>>>0}}var c2=0xFFFFFFFF;for(var i=0;i<b.length;i++)c2=_crcT[(c2^b[i])&255]^(c2>>>8);return (c2^0xFFFFFFFF)>>>0}
+function trkZip(files){
+  var enc=new TextEncoder(),parts=[],cd=[],off=0;
+  function u16(v){return [v&255,(v>>>8)&255]}function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]}
+  files.forEach(function(f){
+    var nb=enc.encode(f.name),db2=enc.encode(f.data),crc=trkCrc(db2);
+    var lh=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(db2.length),u32(db2.length),u16(nb.length),u16(0));
+    parts.push(new Uint8Array(lh),nb,db2);
+    cd.push({nb:nb,crc:crc,len:db2.length,off:off});
+    off+=lh.length+nb.length+db2.length;
+  });
+  var cdStart=off,cdLen=0;
+  cd.forEach(function(e){
+    var h=[].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(e.crc),u32(e.len),u32(e.len),u16(e.nb.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(e.off));
+    parts.push(new Uint8Array(h),e.nb);cdLen+=h.length+e.nb.length;
+  });
+  parts.push(new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(cd.length),u16(cd.length),u32(cdLen),u32(cdStart),u16(0))));
+  return new Blob(parts,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function trkX(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function trkColL(n){var s='';n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
+function trkXlsx(A){
+  // styles: 1 header, 2 document name, 3 signed, 4 read, 5 awaiting, 6 re-sign, 7 not assigned, 8 plain centred
+  var SM={signed:3,read:4,await:5,resign:6};
+  var hdr=['Training / Policy','Type'].concat(A.staff.map(function(s){return s.name}),['Done']);
+  var rowsX=[];
+  rowsX.push(hdr.map(function(t){return {t:t,s:1}}));
+  A.rows.forEach(function(r){
+    var row=[{t:r.d.name+((r.d.version||1)>1?' (v'+r.d.version+')':''),s:2},{t:r.t==='training'?'Training':'Policy',s:8}];
+    A.staff.forEach(function(s){var c=r.cells[s.id];row.push(c?{t:trkText(c),s:SM[c.st]}:{t:'',s:7})});
+    row.push({t:r.done+' of '+r.rec.length,s:8});rowsX.push(row)});
+  var still=[{t:'Still to do',s:2},{t:'',s:8}];
+  A.staff.forEach(function(s){var n=A.rows.filter(function(r){return trkOutstanding(r.cells[s.id])}).length;still.push({t:String(n),s:8})});still.push({t:'',s:8});rowsX.push(still);
+  var sh='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="38" customWidth="1"/><col min="2" max="2" width="11" customWidth="1"/><col min="3" max="'+(hdr.length)+'" width="16" customWidth="1"/></cols><sheetData>';
+  rowsX.forEach(function(row,ri){
+    sh+='<row r="'+(ri+1)+'"'+(ri===0?' ht="34" customHeight="1"':'')+'>';
+    row.forEach(function(c,ci){sh+='<c r="'+trkColL(ci)+(ri+1)+'" s="'+c.s+'" t="inlineStr"><is><t xml:space="preserve">'+trkX(c.t)+'</t></is></c>'});
+    sh+='</row>'});
+  sh+='</sheetData></worksheet>';
+  function fill(rgb){return '<fill><patternFill patternType="solid"><fgColor rgb="FF'+rgb+'"/><bgColor indexed="64"/></patternFill></fill>'}
+  var st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+   '<fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF14683A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1E4E9A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF7A5A00"/><name val="Calibri"/></font></fonts>'+
+   '<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('0A2540')+fill('D8F3E3')+fill('DBEAFE')+fill('FFF4C2')+fill('FFE0C2')+fill('F4F6F8')+'</fills>'+
+   '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFC9D3DF"/></left><right style="thin"><color rgb="FFC9D3DF"/></right><top style="thin"><color rgb="FFC9D3DF"/></top><bottom style="thin"><color rgb="FFC9D3DF"/></bottom><diagonal/></border></borders>'+
+   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9">'+
+   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+   '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+   '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'+
+   '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+   '<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+   '<xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+   '<xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+   '<xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>'+
+   '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+   '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  return trkZip([
+   {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+   {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+   {name:'xl/workbook.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Tracker" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+   {name:'xl/_rels/workbook.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+   {name:'xl/styles.xml',data:st},
+   {name:'xl/worksheets/sheet1.xml',data:sh}
+  ]);
+}
+function trkCsv(A){
+  var esc2=function(t){t=String(t==null?'':t);return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+  var out=[['Training / Policy','Type'].concat(A.staff.map(function(s){return s.name}),['Done']).map(esc2).join(',')];
+  A.rows.forEach(function(r){out.push([r.d.name,r.t==='training'?'Training':'Policy'].concat(A.staff.map(function(s){var c=r.cells[s.id];return c?trkText(c):''}),[r.done+' of '+r.rec.length]).map(esc2).join(','))});
+  return new Blob(['﻿'+out.join('\r\n')],{type:'text/csv'});
+}
+function trkSave(blob,name){var u=URL.createObjectURL(blob);var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},1500)}
+function trkExcel(){
+  var A=_trk.A;if(!A)return;
+  var day=new Date().toISOString().slice(0,10);
+  try{trkSave(trkXlsx(A),'RapidProClean_Training_Tracker_'+day+'.xlsx');toast('Excel file downloaded ✅')}
+  catch(e){try{trkSave(trkCsv(A),'RapidProClean_Training_Tracker_'+day+'.csv');toast('Downloaded as CSV (opens in Excel)')}catch(e2){toast('Could not make the file: '+(e2.message||'try again'))}}
+}
+
 // ----- admin: Policy read tab -----
 function plAdminCompute(docs,folders,signed,accMap,asgIds,rdRows){
   var staffIds=allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id});
