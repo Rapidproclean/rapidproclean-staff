@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<!-- v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
+<!-- v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
 <!-- v54.0 — v53 + signed PDF: tappable original-document link, file name / document ID / version, copy of the original attached inside the signed PDF when it is a PDF (pdf-lib); no SQL -->
 <!-- v53.0 — v52 + rename folders (in folder Settings) and rename documents (✏️ Rename button); no SQL -->
 <!-- v52.0 — v51 + Update document (version number, note, admin version history, notify, sign again); admin tabs: All removed, Signed by staff renamed Training signed -->
@@ -262,6 +262,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 <div class="pg" id="p-home"><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
+  <button class="btn tl" id="RxBtn" style="margin:0 0 10px" onclick="openRosterExport()">&#11015;&#65039; Export roster</button>
   <div class="vtabs" id="RTabs"></div>
   <div class="wnav" id="WNav" style="display:none">
     <button onclick="chgWk(-1)" style="background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:6px 16px;font-size:16px;font-weight:bold;cursor:pointer;color:var(--nv2)">PREV</button>
@@ -331,6 +332,12 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">Download a full backup of all your data — staff, attendance, shifts, leave, documents, photos and signed records. Save it to your phone or email it to yourself weekly.</div>
     <div id="BkLast" style="font-size:12px;font-weight:700;margin-bottom:10px"></div>
     <button class="btn tl" style="margin:0" onclick="openBackup()">&#11015;&#65039; Download Full Backup</button>
+  </div></div>
+  <div class="sl" style="margin-top:18px">Roster Copy</div>
+  <div class="card"><div style="padding:12px 14px">
+    <div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">Keep a copy of the roster outside the app (PDF or Excel) so you always have it, even if the internet is down.</div>
+    <div id="RxLast" style="font-size:12px;font-weight:700;margin-bottom:10px"></div>
+    <button class="btn tl" style="margin:0" onclick="openRosterExport()">&#11015;&#65039; Export Roster</button>
   </div></div>
   <div class="sl" style="margin-top:18px">App Info</div>
   <div class="card">
@@ -897,7 +904,7 @@ function goPage(p){try{sgBarOff();dcBarOff()}catch(e){}
   if(pg)pg.classList.add('on');if(nb)nb.classList.add('on');
   q('NP').classList.remove('on');
   if(p==='home')renderHome();
-  else if(p==='roster'){buildRTabs();renderRoster();}
+  else if(p==='roster'){try{q('RxBtn').innerHTML=CU&&CU.is_admin?'&#11015;&#65039; Export roster (PDF / Excel)':'&#11015;&#65039; My roster (PDF)'}catch(e){}buildRTabs();renderRoster();}
   else if(p==='leave')renderLeave();
   else if(p==='docs')ohsSec(_ohsSec);
   else if(p==='photos')renderPhotos();
@@ -3749,6 +3756,7 @@ async function exportCSV(from,to,sessions,travels,brkBy,trvBy){
 async function renderAdmin(){
   q('AW').textContent=CU.name;
   try{bkShowLast()}catch(e){}
+  try{rxShowLast()}catch(e){}
   ensureJobTypes(true).then(renderJtList);
   q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).map(s=>{const av=AV[s.color||'a']||AV.a;return'<div class="cr" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:8px;flex:1">'+(s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>')+'<div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+' · PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div></div></div><div style="display:flex;gap:2px;flex-shrink:0">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
   q('SiteList').innerHTML=allSites.map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
@@ -4659,6 +4667,253 @@ async function bkFetchAll(table,orderCol,dateCol,from,to){
   }
   return all;
 }
+// ═══ v70: ROSTER EXPORT (admin: PDF + Excel incl. drafts; staff: own published shifts as PDF) ═══
+function rxAddDays(s,n){var d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function rxMonday(s){var d=new Date(s+'T00:00:00Z');var k=(d.getUTCDay()+6)%7;return rxAddDays(s,-k)}
+function rxDShort(s){try{return new Date(s+'T00:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}catch(e){return s}}
+function rxTimes(sh){return (sh.start_time&&sh.end_time)?fmt12(sh.start_time)+' - '+fmt12(sh.end_time):'Time TBC'}
+function rxStaffName(id){var s=(allStaff||[]).find(function(x){return x.id===id});return s?s.name:'Staff'}
+function rxNow(){return new Date().toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}
+function rxRange(v){
+  var t=todayStr(),m=rxMonday(t);
+  if(v==='this')return [m,rxAddDays(m,6)];
+  if(v==='next')return [rxAddDays(m,7),rxAddDays(m,13)];
+  if(v==='two')return [m,rxAddDays(m,13)];
+  if(v==='next2')return [rxAddDays(m,7),rxAddDays(m,20)];
+  return null;
+}
+function openRosterExport(){
+  var adm=!!(CU&&CU.is_admin);
+  if(q('RxO'))q('RxO').remove();
+  var o=document.createElement('div');o.id='RxO';
+  o.style.cssText='position:fixed;inset:0;z-index:600;background:rgba(5,20,40,.6);display:flex;align-items:flex-end;justify-content:center;font-family:var(--fn)';
+  var inp='width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);margin:4px 0 10px;font-size:14px;font-family:var(--fn)';
+  o.innerHTML='<div style="background:var(--sf,#fff);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto">'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:16px;font-weight:800">'+(adm?'Export roster':'My roster')+'</div><button id="RxX" style="border:none;background:none;font-size:20px;cursor:pointer">&#10005;</button></div>'
+   +'<div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">'+(adm?'Make a copy of the roster that you can keep on your phone and send to staff. Draft shifts are marked DRAFT.':'Download your own shifts as a PDF, with who you are working with and the site details.')+'</div>'
+   +'<label style="font-size:12px;font-weight:700">Period</label>'
+   +'<select id="RxPer" style="'+inp+'"><option value="this">This week (Mon - Sun)</option><option value="next">Next week</option><option value="two">This week + next week</option><option value="next2">Next 2 weeks</option><option value="custom">Custom dates…</option></select>'
+   +'<div id="RxCust" style="display:none;gap:8px;margin-bottom:6px"><div style="flex:1"><label style="font-size:12px;font-weight:700">From</label><input type="date" id="RxFrom" style="'+inp+'"></div><div style="flex:1"><label style="font-size:12px;font-weight:700">To</label><input type="date" id="RxTo" style="'+inp+'"></div></div>'
+   +(adm?'<label style="display:flex;align-items:center;gap:10px;font-size:13px;margin:2px 0 12px;cursor:pointer"><input type="checkbox" id="RxDr" checked style="width:18px;height:18px;flex:none"> Include draft shifts (marked DRAFT)</label>':'')
+   +'<button id="RxPdf" class="btn tl" style="width:100%">&#128196; Download PDF</button>'
+   +(adm?'<button id="RxXls" class="btn nv" style="width:100%;margin-top:8px">&#128202; Download Excel</button>':'')
+   +'<div id="RxMsg" style="font-size:12px;color:var(--t2);margin-top:10px;min-height:16px"></div></div>';
+  document.body.appendChild(o);
+  var td=todayStr();q('RxFrom').value=td;q('RxTo').value=rxAddDays(td,13);
+  q('RxX').onclick=function(){o.remove()};o.onclick=function(e){if(e.target===o)o.remove()};
+  q('RxPer').onchange=function(){q('RxCust').style.display=q('RxPer').value==='custom'?'flex':'none'};
+  q('RxPdf').onclick=function(){rxGo('pdf')};
+  if(adm)q('RxXls').onclick=function(){rxGo('xls')};
+}
+async function rxFetch(from,to,adm,drafts){
+  var rows=[];
+  if(adm){
+    rows=await bkFetchAll('rpc_shifts','shift_date','shift_date',from,to);
+    rows=rows.filter(function(s){return s.status==='draft'?drafts:true});
+  }else{
+    var off=0;
+    for(;;){
+      var r=await db.from('rpc_shifts').select('*').eq('staff_id',CU.id).eq('status','published').gte('shift_date',from).lte('shift_date',to).order('shift_date').range(off,off+999);
+      if(r.error)throw r.error;var d=r.data||[];d.forEach(function(x){rows.push(x)});if(d.length<1000)break;off+=1000;
+    }
+  }
+  rows.sort(function(a,b){return String(a.shift_date).localeCompare(String(b.shift_date))||String(a.start_time||'').localeCompare(String(b.start_time||''))||rxStaffName(a.staff_id).localeCompare(rxStaffName(b.staff_id))});
+  return rows;
+}
+async function rxGo(kind){
+  var adm=!!(CU&&CU.is_admin),msg=q('RxMsg'),v=q('RxPer').value,rg=rxRange(v);
+  var from=rg?rg[0]:q('RxFrom').value,to=rg?rg[1]:q('RxTo').value;
+  if(!from||!to||to<from){msg.textContent='Please choose a valid From and To date.';return}
+  if(rxAddDays(from,92)<to){msg.textContent='Please choose 3 months or less.';return}
+  var drafts=adm&&q('RxDr')&&q('RxDr').checked;
+  var b1=q('RxPdf'),b2=q('RxXls');if(b1)b1.disabled=true;if(b2)b2.disabled=true;
+  msg.textContent='Preparing… please wait';
+  try{
+    var rows=await rxFetch(from,to,adm,drafts);
+    if(!rows.length){msg.textContent='No shifts found for those dates.';return}
+    if(kind==='pdf'){
+      if(!(await loadJsPDF()))throw new Error('Could not load the PDF library. Check your internet.');
+      var doc=adm?await rxPdfAdmin(rows,from,to,drafts):await rxPdfStaff(rows,from,to);
+      rxSavePdf(doc,(adm?'RapidProClean_Roster_':'My_Roster_')+from+'_to_'+to+'.pdf');
+    }else{
+      rxSaveBlob(rxXlsx(rows,from,to),'RapidProClean_Roster_'+from+'_to_'+to+'.xlsx');
+    }
+    if(adm){try{localStorage.setItem('rpc_last_roster',JSON.stringify({t:new Date().toISOString(),from:from,to:to}))}catch(e){}try{rxShowLast()}catch(e){}}
+    msg.textContent='✅ Downloaded ('+rows.length+' shift'+(rows.length!==1?'s':'')+'). Save it from the share or download screen.';
+  }catch(e){msg.textContent='Could not make the file: '+(e.message||'try again')}
+  finally{if(b1)b1.disabled=false;if(b2)b2.disabled=false}
+}
+function rxSaveBlob(blob,name){var u=URL.createObjectURL(blob);var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},1500)}
+function rxSavePdf(doc,name){rxSaveBlob(doc.output('blob'),name)}
+// ---------- PDF helpers ----------
+function rxPdfKit(title,sub,sub2){
+  var jsPDF=window.jspdf.jsPDF,doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  var PW=210,PH=297,MG=14,CW=182,y=0;
+  var K={doc:doc,PW:PW,PH:PH,MG:MG,CW:CW};
+  K.y=function(){return y};K.setY=function(v){y=v};
+  K.band=function(){
+    doc.setFillColor(10,37,64);doc.rect(0,0,PW,26,'F');
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('RAPID PRO CLEAN',MG,11);
+    doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(160,200,240);doc.text(phT(title),MG,19);
+    doc.setTextColor(255,255,255);doc.setFontSize(8.5);doc.text(phT(sub),PW-MG,11,{align:'right'});doc.text(phT(sub2||''),PW-MG,19,{align:'right'});
+  };
+  K.newPage=function(){doc.addPage();K.band();y=34};
+  K.need=function(h){if(y+h>PH-14)K.newPage()};
+  K.head=function(t){K.need(16);doc.setFillColor(10,37,64);doc.roundedRect(MG,y,CW,7.5,1.5,1.5,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(phT(t),MG+3,y+5.2);y+=10.5};
+  K.line=function(txt,x,w,size,bold,color){
+    doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size||9.5);doc.setTextColor.apply(doc,color||[30,45,70]);
+    var ls=doc.splitTextToSize(phT(txt)||' ',w);ls.forEach(function(l){K.need(5);doc.text(l,x,y);y+=4.6});return ls.length};
+  K.band();y=34;return K;
+}
+function rxFooter(doc,PW,PH,MG){
+  var n=doc.getNumberOfPages();
+  for(var i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110,125,140);
+    doc.text('Rapid Pro Clean  |  made '+phT(rxNow()),MG,PH-6);doc.text('Page '+i+' of '+n,PW-MG,PH-6,{align:'right'})}
+}
+async function rxPdfAdmin(rows,from,to,drafts){
+  var sub=fmtDate(from)+' - '+fmtDate(to);
+  var K=rxPdfKit('ROSTER',sub,drafts?'Includes DRAFT shifts':'Published shifts only'),doc=K.doc,MG=K.MG,CW=K.CW;
+  // by day
+  var days=[];rows.forEach(function(s){var l=days[days.length-1];if(!l||l.d!==s.shift_date){l={d:s.shift_date,r:[]};days.push(l)}l.r.push(s)});
+  K.head('BY DAY');
+  days.forEach(function(g){
+    K.need(18);var y0=K.y();doc.setFillColor(232,241,250);doc.rect(MG,y0-4,CW,6.5,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(10,37,64);doc.text(phT(phLong(g.d)),MG+2,y0+0.5);K.setY(y0+6);
+    g.r.forEach(function(s){
+      K.need(11);var y1=K.y();
+      doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(30,45,70);doc.text(phT(rxTimes(s)),MG+2,y1);
+      doc.text(phT(rxStaffName(s.staff_id)),MG+42,y1);
+      doc.setFont('helvetica','normal');doc.setTextColor(60,80,100);doc.text(phT(s.site||''),MG+85,y1);
+      if(s.status==='draft'){doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(200,110,0);doc.text('DRAFT',MG+CW-2,y1,{align:'right'})}
+      K.setY(y1+4.6);
+      if(s.description){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(100,115,130);var ls=doc.splitTextToSize(phT(String(s.description).replace(/\s+/g,' ')),CW-44).slice(0,2);ls.forEach(function(l){K.need(4);doc.text(l,MG+42,K.y());K.setY(K.y()+3.9)})}
+      K.setY(K.y()+1.4);
+    });
+    K.setY(K.y()+2);
+  });
+  // by staff
+  var by={};rows.forEach(function(s){(by[s.staff_id]=by[s.staff_id]||[]).push(s)});
+  var ids=Object.keys(by).map(Number).sort(function(a,b){return rxStaffName(a).localeCompare(rxStaffName(b))});
+  K.newPage();K.head('BY STAFF');
+  ids.forEach(function(id){
+    var list=by[id];K.need(16);var y0=K.y();doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(10,37,64);doc.text(phT(rxStaffName(id))+'  ('+list.length+' shift'+(list.length!==1?'s':'')+')',MG+2,y0);K.setY(y0+5.5);
+    list.forEach(function(s){K.need(6);var y1=K.y();doc.setFont('helvetica','normal');doc.setFontSize(9.3);doc.setTextColor(30,45,70);
+      doc.text(phT(rxDShort(s.shift_date)),MG+4,y1);doc.text(phT(rxTimes(s)),MG+36,y1);doc.text(phT(s.site||''),MG+76,y1);
+      if(s.status==='draft'){doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(200,110,0);doc.text('DRAFT',MG+CW-2,y1,{align:'right'})}
+      K.setY(y1+4.8)});
+    K.setY(K.y()+3);
+  });
+  // site details
+  var sites={};rows.forEach(function(s){sites[s.site]=s});
+  var names=Object.keys(sites).sort();
+  K.newPage();K.head('SITE DETAILS');
+  names.forEach(function(nm){
+    var sr=(allSites||[]).find(function(x){return x.name===nm})||{},sh=sites[nm];
+    var f=function(k){return sr[k]||sh[k]||''};
+    K.need(22);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(10,37,64);doc.text(phT(nm),MG+2,K.y());K.setY(K.y()+5);
+    var items=[['Address',sr.address],['Contact',[f('site_contact_name'),f('site_contact_phone')].filter(Boolean).join('  ')],['Access / lockbox',f('lockbox')],['Parking',f('parking')],['Alarm',f('alarm_info')],['Watch out for',f('watch_out')]];
+    var any=false;items.forEach(function(it){if(!it[1])return;any=true;K.need(5);var y1=K.y();doc.setFont('helvetica','bold');doc.setFontSize(8.8);doc.setTextColor(90,110,130);doc.text(it[0],MG+4,y1);K.line(it[1],MG+38,CW-40,9,false)});
+    if(!any)K.line('No site details saved.',MG+4,CW-6,9,false,[120,135,150]);
+    K.setY(K.y()+3);
+  });
+  rxFooter(doc,K.PW,K.PH,MG);return doc;
+}
+async function rxPdfStaff(rows,from,to){
+  var me=CU.name||'';
+  var K=rxPdfKit('MY ROSTER - '+me,fmtDate(from)+' - '+fmtDate(to),'Published shifts'),doc=K.doc,MG=K.MG,CW=K.CW;
+  var lastDate='';
+  for(var i=0;i<rows.length;i++){
+    var s=rows[i],sr=(allSites||[]).find(function(x){return x.name===s.site})||{};
+    var team=[];try{team=await getTeammates(s)}catch(e){}
+    if(s.shift_date!==lastDate){K.need(26);K.head(phLong(s.shift_date).toUpperCase());lastDate=s.shift_date}else K.need(20);
+    var y0=K.y();doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(10,37,64);doc.text(phT(rxTimes(s)),MG+2,y0);doc.text(phT(s.site||''),MG+44,y0);K.setY(y0+5.4);
+    if(sr.address)K.line(sr.address,MG+44,CW-46,9,false,[80,100,120]);
+    var add=function(label,txt){if(!txt)return;K.need(6);var y1=K.y();doc.setFont('helvetica','bold');doc.setFontSize(8.8);doc.setTextColor(90,110,130);doc.text(label,MG+2,y1);K.line(txt,MG+44,CW-46,9.3,false)};
+    if(team.length)add('Working with',team.map(function(m){return m.name+(m.start&&m.end?' ('+fmt12(m.start)+' - '+fmt12(m.end)+')':'')}).join(', '));
+    add('Site contact',[s.site_contact_name,s.site_contact_phone].filter(Boolean).join('  '));
+    add('Duties',s.description&&String(s.description).replace(/\s+/g,' '));
+    add('Type of work',s.job_types&&s.job_types.split(' | ').join(', '));
+    add('Access / lockbox',s.lockbox);add('Parking',s.parking);add('Alarm',s.alarm_info);add('Watch out for',s.watch_out);add('Other notes',s.access_notes);
+    var trv=[];if(s.home_travel_pay)trv.push('Home to site');if(s.home_return_travel_pay)trv.push('Site to home');add('Paid travel',trv.join(' and '));
+    K.setY(K.y()+4);
+  }
+  rxFooter(doc,K.PW,K.PH,MG);return doc;
+}
+// ---------- Excel (own small writer, same method as the Tracker) ----------
+function rxBook(sheets){
+  // styles: 0 plain, 1 header, 2 text wrap, 3 centred, 4 DRAFT (orange), 5 date row band
+  function fill(rgb){return '<fill><patternFill patternType="solid"><fgColor rgb="FF'+rgb+'"/><bgColor indexed="64"/></patternFill></fill>'}
+  var bd='<border><left style="thin"><color rgb="FFC9D3DF"/></left><right style="thin"><color rgb="FFC9D3DF"/></right><top style="thin"><color rgb="FFC9D3DF"/></top><bottom style="thin"><color rgb="FFC9D3DF"/></bottom><diagonal/></border>';
+  var st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+   '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF7A5A00"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF0A2540"/><name val="Calibri"/></font></fonts>'+
+   '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('0A2540')+fill('FFE0C2')+fill('E8F1FA')+'</fills>'+
+   '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'+bd+'</borders>'+
+   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">'+
+   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+   '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+   '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'+
+   '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+   '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+   '<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'+
+   '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var files=[],ct='',wb='',rl='';
+  sheets.forEach(function(sh,i){
+    var n=i+1,x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>';
+    sh.w.forEach(function(w,ci){x+='<col min="'+(ci+1)+'" max="'+(ci+1)+'" width="'+w+'" customWidth="1"/>'});
+    x+='</cols><sheetData>';
+    sh.rows.forEach(function(row,ri){
+      x+='<row r="'+(ri+1)+'"'+(ri===0?' ht="30" customHeight="1"':'')+'>';
+      row.forEach(function(c,ci){x+='<c r="'+trkColL(ci)+(ri+1)+'" s="'+c.s+'" t="inlineStr"><is><t xml:space="preserve">'+trkX(c.t)+'</t></is></c>'});
+      x+='</row>'});
+    x+='</sheetData></worksheet>';
+    files.push({name:'xl/worksheets/sheet'+n+'.xml',data:x});
+    ct+='<Override PartName="/xl/worksheets/sheet'+n+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+    wb+='<sheet name="'+trkX(sh.name)+'" sheetId="'+n+'" r:id="rId'+n+'"/>';
+    rl+='<Relationship Id="rId'+n+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+n+'.xml"/>';
+  });
+  var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  rl+='<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
+  files.unshift(
+   {name:'[Content_Types].xml',data:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+ct+'</Types>'},
+   {name:'_rels/.rels',data:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+   {name:'xl/workbook.xml',data:H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+wb+'</sheets></workbook>'},
+   {name:'xl/_rels/workbook.xml.rels',data:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rl+'</Relationships>'},
+   {name:'xl/styles.xml',data:st});
+  return trkZip(files);
+}
+function rxXlsx(rows,from,to){
+  var siteOf=function(n){return (allSites||[]).find(function(x){return x.name===n})||{}};
+  var H=function(a){return a.map(function(t){return {t:t,s:1}})};
+  var line=function(s,withStaff){
+    var sr=siteOf(s.site),d=s.status==='draft';
+    var wk=new Date(s.shift_date+'T00:00:00').toLocaleDateString('en-AU',{weekday:'long'});
+    return [{t:s.shift_date,s:3},{t:wk,s:3},{t:s.start_time?fmt12(s.start_time):'',s:3},{t:s.end_time?fmt12(s.end_time):'',s:3},{t:rxStaffName(s.staff_id),s:2},{t:s.site||'',s:2},{t:d?'DRAFT':'Published',s:d?4:3},{t:s.description||'',s:2},{t:s.site_contact_name||'',s:2},{t:s.site_contact_phone||'',s:2},{t:s.lockbox||'',s:2},{t:s.parking||'',s:2},{t:s.alarm_info||'',s:2},{t:s.watch_out||'',s:2}];
+  };
+  var cols=['Date','Day','Start','Finish','Staff','Site','Status','Duties','Site contact','Phone','Access / lockbox','Parking','Alarm','Watch out for'];
+  var w=[12,11,9,9,22,26,11,44,20,16,26,22,18,26];
+  var byDay=[H(cols)];rows.forEach(function(s){byDay.push(line(s))});
+  var sorted=rows.slice().sort(function(a,b){return rxStaffName(a.staff_id).localeCompare(rxStaffName(b.staff_id))||String(a.shift_date).localeCompare(String(b.shift_date))||String(a.start_time||'').localeCompare(String(b.start_time||''))});
+  var byStaff=[H(cols)];sorted.forEach(function(s){byStaff.push(line(s))});
+  var sites={};rows.forEach(function(s){sites[s.site]=s});
+  var sd=[H(['Site','Address','Contact','Phone','Access / lockbox','Parking','Alarm','Watch out for'])];
+  Object.keys(sites).sort().forEach(function(n){var sr=siteOf(n),sh=sites[n];var f=function(k){return sr[k]||sh[k]||''};
+    sd.push([{t:n,s:5},{t:sr.address||'',s:2},{t:f('site_contact_name'),s:2},{t:f('site_contact_phone'),s:2},{t:f('lockbox'),s:2},{t:f('parking'),s:2},{t:f('alarm_info'),s:2},{t:f('watch_out'),s:2}])});
+  return rxBook([{name:'By day',rows:byDay,w:w},{name:'By staff',rows:byStaff,w:w},{name:'Site details',rows:sd,w:[26,34,20,16,26,22,18,26]}]);
+}
+function rxShowLast(){
+  var el=q('RxLast');if(!el)return;
+  var info=null;try{info=JSON.parse(localStorage.getItem('rpc_last_roster')||'null')}catch(e){}
+  var mon=rxMonday(todayStr());
+  var done=info&&info.t&&String(info.t).slice(0,10)>=rxAddDays(mon,-1)&&new Date(info.t)>=new Date(mon+'T00:00:00+08:00');
+  if(!info||!info.t){el.style.color='#b9770e';el.textContent='⚠ Roster not exported on this phone yet'}
+  else{
+    var days=Math.floor((Date.now()-new Date(info.t).getTime())/86400000);
+    var when=days<=0?'today':days===1?'yesterday':days+' days ago';
+    el.style.color=done?'#0a9e7a':'#b9770e';
+    el.textContent=(done?'✅ ':'⚠ ')+(done?'Roster exported this week':'Roster not exported this week')+' (last: '+when+')';
+  }
+}
+
 function bkShowLast(){
   const el=q('BkLast');if(!el)return;
   let info=null;try{info=JSON.parse(localStorage.getItem('rpc_last_backup')||'null')}catch(e){}
