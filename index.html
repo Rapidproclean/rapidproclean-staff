@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<!-- v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
+<!-- v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
 <!-- v54.0 — v53 + signed PDF: tappable original-document link, file name / document ID / version, copy of the original attached inside the signed PDF when it is a PDF (pdf-lib); no SQL -->
 <!-- v53.0 — v52 + rename folders (in folder Settings) and rename documents (✏️ Rename button); no SQL -->
 <!-- v52.0 — v51 + Update document (version number, note, admin version history, notify, sign again); admin tabs: All removed, Signed by staff renamed Training signed -->
@@ -2315,7 +2315,7 @@ async function renderStaffDocs(el2){
       grp[k].forEach(function(d){d.classList.add('tab-'+k);el2.appendChild(d)});
       if(!grp[k].length&&k!=='personal'){var em=document.createElement('div');em.className='empty tab-'+k;em.textContent=tmsg[k];el2.appendChild(em)}
     });
-    var tdefs=[['training','📚 Training'],['policy','📋 Policies']];if(grp.personal.length)tdefs.push(['personal','🗂 My documents']);tdefs.push(['signed','✍️ My signed']);
+    var tdefs=[['training','📚 Training'],['policy','📋 Policies']];if(grp.personal.length)tdefs.push(['personal','🗂 My documents']);tdefs.push(['signed','✍️ My signed']);tdefs.push(['checklist','📊 My checklist']);
     if(!_stTab||!tdefs.some(function(t){return t[0]===_stTab})){_stTab=unsignedBy.training>0?'training':(unsignedBy.policy>0?'policy':(grp.training.length?'training':(grp.policy.length?'policy':(grp.personal.length?'personal':'signed'))))}
     var tabBar=document.createElement('div');tabBar.style.cssText='display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding-bottom:8px;margin-bottom:10px;-webkit-overflow-scrolling:touch';
     tdefs.forEach(function(t){
@@ -2366,6 +2366,7 @@ async function renderStaffDocs(el2){
   if(!readsRows.length){rdCard.innerHTML='<div class="cr"><div class="cs">No policies marked as read yet</div></div>'}
   else readsRows.forEach(function(r){var row=document.createElement('div');row.className='cr';row.innerHTML='<div><div class="cl" style="font-size:13px">'+esc(rdName[r.doc_id]||'Policy')+'</div><div class="cs">Read '+fmtD(r.read_at)+'</div></div>';rdCard.appendChild(row)});
   el2.appendChild(rdCard);
+  try{ckBuild(el2,ckCompute(dR.data||[],allFolders,signed,readsMine,myAsg,accIds))}catch(e){console.error('checklist',e)}
   if(Object.keys(_stTabs).length)stTabApply(el2);
 }
 async function renderAdminDocs(el2){
@@ -4625,7 +4626,8 @@ async function cpConfirm(){
 // ═══════════════════════════════════════════════════════════════════
 var _stTab=null,_stTabs={};
 function stTabApply(el2){
-  ['training','policy','personal','signed'].forEach(function(k){el2.querySelectorAll('.tab-'+k).forEach(function(e){e.classList.toggle('tabHide',_stTab!==k)})});
+  ['training','policy','personal','signed','checklist'].forEach(function(k){el2.querySelectorAll('.tab-'+k).forEach(function(e){e.classList.toggle('tabHide',_stTab!==k)})});
+  var sf=el2.querySelector('input.mi[placeholder^="🔍 Search folders"]');if(sf)sf.style.display=_stTab==='checklist'?'none':'';
   Object.keys(_stTabs).forEach(function(k){var on=_stTab===k,b=_stTabs[k];b.style.background=on?'var(--nv)':'';b.style.color=on?'#fff':''});
 }
 async function delSite(id,name){if(!confirm('Remove '+name+'?'))return;try{await db.from('rpc_sites').delete().eq('id',id);await loadSites();renderAdmin();toast(name+' removed')}catch{}}
@@ -5579,6 +5581,88 @@ function trkExcel(){
   var day=new Date().toISOString().slice(0,10);
   try{trkSave(trkXlsx(A),'RapidProClean_Training_Tracker_'+day+'.xlsx');toast('Excel file downloaded ✅')}
   catch(e){try{trkSave(trkCsv(A),'RapidProClean_Training_Tracker_'+day+'.csv');toast('Downloaded as CSV (opens in Excel)')}catch(e2){toast('Could not make the file: '+(e2.message||'try again'))}}
+}
+
+// ═══ v69: STAFF "My checklist" (same layout as the admin Tracker, own items only) ═══
+var _ck={rows:[],q:'',ty:'all',out:false,el:null};
+function ckCompute(dAll,allFolders,signedRows,readsMine,myAsg,accIds){
+  var iss={};dAll.forEach(function(d){iss[d.id]=d.issued_at});
+  var sg={},sgOld={};
+  (signedRows||[]).forEach(function(s){if(sigValid(s.signed_at,iss[s.doc_id]))sg[s.doc_id]=s.signed_at;else sgOld[s.doc_id]=s.signed_at});
+  var rows=[];
+  dAll.forEach(function(d){
+    var f=allFolders.find(function(x){return x.id===d.folder_id});
+    var t=d.doc_type?d.doc_type:(f?fType(f):'');
+    if(t!=='training'&&t!=='policy')return;
+    var mine=false;
+    if(d.audience==='all')mine=true;
+    else if(d.audience==='selected')mine=myAsg.indexOf(d.id)!==-1;
+    else if(f)mine=canSeeFolder(f,accIds);
+    if(!mine)return;
+    var needsSign=d.doc_type?d.doc_type==='training':(!!f&&f.requires_signature==='yes');
+    var c;
+    if(sg[d.id])c={st:'signed',at:sg[d.id]};
+    else if(!needsSign&&readsMine[d.id])c={st:'read',at:readsMine[d.id]};
+    else if(sgOld[d.id])c={st:'resign',at:sgOld[d.id]};
+    else c={st:'await',at:null};
+    rows.push({d:d,t:t,needsSign:needsSign,c:c});
+  });
+  rows.sort(function(a,b){
+    var ao=trkOutstanding(a.c)?0:1,bo=trkOutstanding(b.c)?0:1;
+    return (ao-bo)||(a.t===b.t?0:(a.t==='training'?-1:1))||String(a.d.name).localeCompare(String(b.d.name))});
+  return rows;
+}
+function ckBuild(el2,rows){
+  _ck.rows=rows;_ck.el=el2;
+  var box=document.createElement('div');box.className='tab-checklist tabHide';
+  var h=document.createElement('div');h.className='sl';h.style.marginTop='4px';h.textContent='My checklist — training and policies';box.appendChild(h);
+  var sum=document.createElement('div');sum.id='ckSum';sum.style.cssText='font-size:14px;font-weight:800;margin:0 0 10px';box.appendChild(sum);
+  if(!rows.length){
+    var em=document.createElement('div');em.className='card';em.innerHTML='<div class="cr"><div class="cs">Nothing has been assigned to you yet.</div></div>';box.appendChild(em);el2.appendChild(box);
+    sum.textContent='';return;
+  }
+  var bar=document.createElement('div');bar.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:10px';
+  bar.innerHTML='<input class="mi" id="ckQ" type="text" placeholder="🔍 Search training or policy…" style="margin:0;font-size:16px" oninput="ckSet()"><div id="ckChips" style="display:flex;gap:6px;overflow-x:auto;white-space:nowrap"></div><div id="ckKey" style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:700"></div>';
+  box.appendChild(bar);
+  var wrap=document.createElement('div');wrap.id='ckWrap';wrap.style.cssText='border:1px solid var(--bd,#d7dee7);border-radius:10px;overflow:hidden;background:#fff';
+  wrap.onclick=function(e){var tr=e.target.closest?e.target.closest('tr[data-ck]'):null;if(tr)ckOpen(parseInt(tr.getAttribute('data-ck')))};
+  box.appendChild(wrap);
+  var hint=document.createElement('div');hint.style.cssText='font-size:11px;color:#5a6b7d;margin-top:8px';hint.textContent='Tap a row to open it. To sign or mark a policy as read, follow the buttons.';box.appendChild(hint);
+  el2.appendChild(box);
+  var key=q('ckKey');['signed','read','await','resign'].forEach(function(k){var s=document.createElement('span');s.style.cssText='padding:3px 8px;border-radius:6px;background:'+TRK_COL[k][0]+';color:'+TRK_COL[k][1];s.textContent=TRK_LAB[k];key.appendChild(s)});
+  ckChips();ckRender();
+}
+function ckChips(){
+  var c=q('ckChips');if(!c)return;c.innerHTML='';
+  [['all','All'],['training','📚 Training'],['policy','📋 Policy']].forEach(function(p){
+    var b=document.createElement('button');b.className='ebtn';b.style.cssText='flex:none;padding:8px 13px;font-size:13px;touch-action:manipulation';
+    var on=_ck.ty===p[0];b.style.background=on?'var(--nv)':'';b.style.color=on?'#fff':'';b.textContent=p[1];b.onclick=function(){_ck.ty=p[0];ckChips();ckRender()};c.appendChild(b)});
+  var o=document.createElement('button');o.className='ebtn';o.style.cssText='flex:none;padding:8px 13px;font-size:13px;touch-action:manipulation';
+  o.style.background=_ck.out?'var(--rd,#c0392b)':'';o.style.color=_ck.out?'#fff':'';o.textContent='⚠ Only outstanding';o.onclick=function(){_ck.out=!_ck.out;ckChips();ckRender()};c.appendChild(o);
+}
+function ckSet(){_ck.q=(q('ckQ').value||'').trim().toLowerCase();ckRender()}
+function ckRender(){
+  var w=q('ckWrap');if(!w)return;
+  var todo=_ck.rows.filter(function(r){return trkOutstanding(r.c)}).length;
+  var s=q('ckSum');if(s){s.style.color=todo?'#9a4a00':'#14683a';s.textContent=todo?('⏳ You have '+todo+' still to do'):'✅ You are all up to date'}
+  var rows=_ck.rows.filter(function(r){
+    if(_ck.ty!=='all'&&r.t!==_ck.ty)return false;
+    if(_ck.q&&String(r.d.name||'').toLowerCase().indexOf(_ck.q)===-1)return false;
+    if(_ck.out&&!trkOutstanding(r.c))return false;
+    return true});
+  if(!rows.length){w.innerHTML='<div style="padding:16px;font-size:13px;color:#5a6b7d">'+(_ck.out?'✅ Nothing outstanding.':'Nothing matches your search.')+'</div>';return}
+  var h='<table style="border-collapse:collapse;width:100%"><thead><tr><th style="background:#0a2540;color:#fff;font-size:12px;text-align:left;padding:9px 10px">Training / Policy</th><th style="background:#0a2540;color:#fff;font-size:12px;text-align:center;padding:9px 6px;width:42%">My status</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    h+='<tr data-ck="'+r.d.id+'" style="cursor:pointer"><td style="padding:10px;border-bottom:1px solid #e3e9ef;vertical-align:middle"><div style="font-size:13px;font-weight:700;color:#0a2540;line-height:1.25">'+esc(r.d.name)+((r.d.version||1)>1?' · v'+r.d.version:'')+'</div><div style="font-size:10px;font-weight:800;letter-spacing:.4px;color:'+(r.t==='training'?'#2b6cb0':'#1f9d55')+'">'+(r.t==='training'?'📚 TRAINING':'📋 POLICY')+'</div></td>'+
+      '<td style="background:'+TRK_COL[r.c.st][0]+';color:'+TRK_COL[r.c.st][1]+';font-size:12px;font-weight:800;text-align:center;padding:8px 6px;border-bottom:1px solid #e3e9ef">'+esc(trkText(r.c))+'</td></tr>'});
+  h+='</tbody></table>';w.innerHTML=h;
+}
+function ckOpen(id){
+  var r=_ck.rows.find(function(x){return x.d.id===id});if(!r)return;
+  var d=r.d;
+  if(r.needsSign&&r.c.st!=='signed'){openSign(d.id,d.name,d.url);return}
+  if(d.url)window.open(d.url,'_blank');
+  if(!r.needsSign&&r.c.st!=='read'&&r.c.st!=='signed'){_stTab='policy';if(_ck.el)stTabApply(_ck.el);toast('After reading, tap ✔ I have read this')}
 }
 
 // ----- admin: Policy read tab -----
