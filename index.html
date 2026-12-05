@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<!-- v72.0 — v71 + Must/Flexible setting on folders (create + settings), on documents uploaded into folders, and on each document (edit screen); folder default, document override. Previous: v71.0 — v70 + documents can be "Must finish before shift" (blocks sign-in until done) or "Flexible" (optional due date + 2-day reminder), set per document or per person; admin "Unlock" button (24h); red/orange Tracker + checklist states. Previous: v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
+<!-- v73.0 — v72 + Safety Reports: Hazard reports, extended Incident form (new types, injury/first-aid/medical fields, Vehicle section), follow-up workflow, staff notes, red banner, Excel, PDF. Previous: v72.0 — v71 + Must/Flexible setting on folders (create + settings), on documents uploaded into folders, and on each document (edit screen); folder default, document override. Previous: v71.0 — v70 + documents can be "Must finish before shift" (blocks sign-in until done) or "Flexible" (optional due date + 2-day reminder), set per document or per person; admin "Unlock" button (24h); red/orange Tracker + checklist states. Previous: v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
 <!-- v54.0 — v53 + signed PDF: tappable original-document link, file name / document ID / version, copy of the original attached inside the signed PDF when it is a PDF (pdf-lib); no SQL -->
 <!-- v53.0 — v52 + rename folders (in folder Settings) and rename documents (✏️ Rename button); no SQL -->
 <!-- v52.0 — v51 + Update document (version number, note, admin version history, notify, sign again); admin tabs: All removed, Signed by staff renamed Training signed -->
@@ -259,7 +259,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
 </div>
 <!-- PAGES -->
-<div class="pg" id="p-home"><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
+<div class="pg" id="p-home"><div id="HzBanH"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
   <button class="btn tl" id="RxBtn" style="margin:0 0 10px" onclick="openRosterExport()">&#11015;&#65039; Export roster</button>
@@ -310,6 +310,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="PayC"></div>
 </div>
 <div class="pg" id="p-admin">
+  <div id="HzBanA"></div>
   <div class="sl">Staff</div>
   <input class="mi" id="stSq" type="text" placeholder="🔍 Search staff…" oninput="filterRows('StaffList','stSq')" style="margin-bottom:10px;font-size:16px">
   <div class="card" id="StaffList"></div>
@@ -886,7 +887,7 @@ async function startApp(){
   await Promise.all([loadStaff(),loadSites()]);
   buildNav();tick();setInterval(tick,1000);
   setInterval(()=>{if(q('p-home').classList.contains('on')&&Date.now()>phHold)renderHome()},30000);
-  if(!CU.is_admin){checkTraining();plRefresh(false);try{rqRemind()}catch(e){}}
+  if(!CU.is_admin){checkTraining();plRefresh(false);try{rqRemind()}catch(e){}}else{try{hzBanner()}catch(e){}}
   loadNotifs();goHome();
   if(CU.must_change)openPinChange(true);   // v59
 }
@@ -916,13 +917,13 @@ function goPage(p){try{sgBarOff();dcBarOff()}catch(e){}
   const pg=q('p-'+p),nb=q('n-'+p);
   if(pg)pg.classList.add('on');if(nb)nb.classList.add('on');
   q('NP').classList.remove('on');
-  if(p==='home')renderHome();
+  if(p==='home'){renderHome();try{hzBanner()}catch(e){}}
   else if(p==='roster'){try{q('RxBtn').innerHTML=CU&&CU.is_admin?'&#11015;&#65039; Export roster (PDF / Excel)':'&#11015;&#65039; My roster (PDF)'}catch(e){}buildRTabs();renderRoster();}
   else if(p==='leave')renderLeave();
   else if(p==='docs')ohsSec(_ohsSec);
   else if(p==='photos')renderPhotos();
   else if(p==='payroll')initPayroll();
-  else if(p==='admin')renderAdmin();
+  else if(p==='admin'){renderAdmin();try{hzBanner()}catch(e){}}
   else if(p==='incidents')renderIncidents();
 }
 // Force home re-render — used after sign in/out, break, travel actions
@@ -5083,6 +5084,382 @@ function rqPInit(p,m,due){_rqP[p]=(m===true||m===false)?m:null;var e=q(p+'Due');
 function rqPGet(p){var m=_rqP[p]===undefined?null:_rqP[p];var e=q(p+'Due');return {m:m,due:m===false?((e&&e.value)||null):null}}
 function rqSuffix(m,due){return m===true?' Required before your next shift.':(m===false&&due?' Please finish by '+rqD(due)+'.':'')}
 
+// ═══ v73: SAFETY REPORTS — incidents (extended, vehicle section) + hazard reports, follow-up, banner, Excel, PDF ═══
+var SR={f:'all',s:'',data:[],cm:{},by:{},noHz:false},_srSig={};
+var SR_NUM='0432 635 667';
+var SR_CATS=['Chemical','Physical','Environmental','Vehicle','Electrical','Manual handling','Biological','Security / people','Fire / emergency','Other'];
+var SR_HINT={'Chemical':'wrong or unlabelled product, spill, missing safety data sheet, bad storage, mixing','Physical':'wet floor, trip hazard, damaged equipment, falling objects, heights, sharp edges','Environmental':'heat, weather, poor lighting, noise, dust or fumes, poor ventilation','Vehicle':'vehicle fault, unsafe driving or reversing, loading, parking','Electrical':'frayed leads, wet electrics, faulty machines, power outlets','Manual handling':'heavy or awkward loads, repetitive tasks','Biological':'needles or sharps, blood or body fluids, mould, pests','Security / people':'aggression, unsafe area, after-hours or working alone','Fire / emergency':'blocked exits, missing or expired extinguisher, alarms','Other':'anything else that could hurt someone'};
+var SR_CHK={
+ 'Chemical':['Is the product labelled?','Is the safety data sheet available?','Is it stored safely, in the right container?','Has any spill been contained and cleaned?','Was the right PPE worn?'],
+ 'Physical':['Is the area signed or barricaded?','Is anyone at risk right now?','Has the hazard been removed or made safe?','Has faulty equipment been tagged out?'],
+ 'Environmental':['Has work been stopped or adjusted?','Were water, rest or shade provided?','Are lighting and ventilation adequate?'],
+ 'Vehicle':['Is the vehicle safe to drive?','Has the vehicle been tagged or the keys removed?','Is the load secured?'],
+ 'Electrical':['Has the power been isolated?','Has the equipment been tagged out?','Has the area been made safe?'],
+ 'Manual handling':['Are aids available (trolley, lifting aid)?','Can the load be split or lifted by two people?'],
+ 'Biological':['Was a sharps container or PPE used?','Has the area been cleaned and disinfected?','Has the office been told?'],
+ 'Security / people':['Is anyone in immediate danger?','Have police or security been contacted?','Is it safe to continue working?'],
+ 'Fire / emergency':['Is the exit clear?','Are the extinguisher and alarm working?','Is an evacuation needed?'],
+ 'Other':['Is anyone at risk right now?','Has the area been made safe?']
+};
+function srKey(r){return (r.kind==='hazard'?'h':'i')+r.id}
+function srRef(r){return r.kind==='hazard'?r.hazard_number:r.incident_number}
+function srRiskCol(r){return r==='Urgent'?['#ffd0d0','#9c1c1c']:r==='High'?['#ffe0c2','#9a4a00']:r==='Medium'?['#fff6cc','#7a6000']:['#dff5e6','#14683a']}
+function srStat(s){if(!s||s==='Open')return 'Reported';if(s==='Reviewed')return 'Under review';return s}
+function srOpen(r){return srStat(r.status)!=='Closed'}
+function srHigh(r){return r.risk==='High'||r.risk==='Urgent'||(r.kind==='incident'&&r.injured==='Yes - Serious')}
+function srOverdue(r){return srHigh(r)&&srStat(r.status)==='Reported'&&(Date.now()-new Date(r.created_at).getTime())>24*3600e3}
+function srStaffName(id){var s=(allStaff||[]).find(function(x){return x.id===id});return s?s.name:''}
+function srDt(r){var d=r.kind==='hazard'?r.hazard_date:r.incident_date,t=r.kind==='hazard'?r.hazard_time:r.incident_time;return (d||'')+(t?' '+t:'')}
+function srPhotos(r){var a=Array.isArray(r.photos)?r.photos.slice():[];if(r.photo_url&&a.indexOf(r.photo_url)===-1)a.unshift(r.photo_url);return a}
+function srSigInit(id){
+  var cv=q(id);if(!cv)return;var ctx=cv.getContext('2d');ctx.strokeStyle='#0a2540';ctx.lineWidth=2;ctx.lineCap='round';ctx.clearRect(0,0,cv.width,cv.height);
+  _srSig[id]={ctx:ctx,drew:false};var dr=false;
+  function pt(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+  cv.style.touchAction='none';
+  cv.onpointerdown=function(e){dr=true;var p=pt(e);ctx.beginPath();ctx.moveTo(p[0],p[1]);try{cv.setPointerCapture(e.pointerId)}catch(x){}};
+  cv.onpointermove=function(e){if(!dr)return;var p=pt(e);ctx.lineTo(p[0],p[1]);ctx.stroke();_srSig[id].drew=true};
+  cv.onpointerup=cv.onpointercancel=function(){dr=false};
+}
+function srSigClear(id){var cv=q(id);if(cv&&_srSig[id]){_srSig[id].ctx.clearRect(0,0,cv.width,cv.height);_srSig[id].drew=false}}
+function srSigData(id){var cv=q(id);return (cv&&_srSig[id]&&_srSig[id].drew)?cv.toDataURL('image/png'):null}
+async function srUpPhotos(files,folder){
+  var out=[];var arr=Array.prototype.slice.call(files||[],0,5);
+  for(var i=0;i<arr.length;i++){
+    var f=arr[i],ext=((f.name||'photo.jpg').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    var fn=folder+'/'+CU.id+'_'+Date.now()+'_'+i+'.'+ext;
+    var up=await db.storage.from('rpc-photos').upload(fn,f,{contentType:f.type||'image/jpeg',upsert:true});   // original quality, not shrunk
+    if(!up.error)out.push(db.storage.from('rpc-photos').getPublicUrl(fn).data.publicUrl);
+  }
+  return out;
+}
+async function srNotifyAdmins(title,msg,icon){
+  try{var ad=(allStaff||[]).filter(function(s){return s.is_admin});if(ad.length)await db.from('rpc_notifications').insert(ad.map(function(a){return {staff_id:a.id,title:title,message:msg,icon:icon,is_read:false}}))}catch(e){}
+}
+// ---------- load + render the combined list ----------
+async function srLoad(){
+  var adm=CU.is_admin;
+  var qi=db.from('rpc_incidents').select('*').order('created_at',{ascending:false}),qh=db.from('rpc_hazards').select('*').order('created_at',{ascending:false}),qc=db.from('rpc_report_comments').select('*').order('created_at');
+  if(!adm){qi=qi.eq('reporter_id',CU.id);qh=qh.eq('reporter_id',CU.id)}
+  var rs=await Promise.all([qi,qh,qc]);
+  if(rs[0].error)throw rs[0].error;
+  SR.noHz=!!rs[1].error;
+  var inc=(rs[0].data||[]).map(function(i){return Object.assign({kind:'incident',risk:(i.details&&i.details.risk)||''},i)});
+  var hz=(rs[1].data||[]).map(function(h){return Object.assign({kind:'hazard'},h)});
+  SR.data=inc.concat(hz).sort(function(a,b){return String(b.created_at).localeCompare(String(a.created_at))});
+  SR.by={};SR.data.forEach(function(r){SR.by[srKey(r)]=r});
+  SR.cm={};(rs[2].error?[]:(rs[2].data||[])).forEach(function(c){var k=(c.kind==='hazard'?'h':'i')+c.report_id;if(SR.by[k])(SR.cm[k]=SR.cm[k]||[]).push(c)});
+}
+async function renderIncidents(){
+  var el2=q('IncidentsC');el2.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
+  try{await srLoad()}catch(e){el2.innerHTML='<div class="empty">Error loading. Run the v73 SQL in Supabase first.</div>';return}
+  srDraw();
+}
+function srSimilar(r){
+  if(r.kind!=='hazard'||!CU.is_admin)return 0;
+  var t=new Date(r.created_at).getTime(),n=0;
+  SR.data.forEach(function(o){if(o.kind==='hazard'&&o.id!==r.id&&String(o.site||'').trim().toLowerCase()===String(r.site||'').trim().toLowerCase()&&o.category===r.category){var d=t-new Date(o.created_at).getTime();if(d>0&&d<=30*864e5)n++}});
+  return n;
+}
+function srDraw(){
+  var el2=q('IncidentsC');el2.innerHTML='';
+  var adm=CU.is_admin;
+  var h=document.createElement('div');h.style.cssText='display:flex;gap:8px;margin-bottom:12px';
+  h.innerHTML='<button class="btn nv sm" style="margin:0;width:auto;flex:1 1 0;white-space:nowrap" onclick="openIncidentForm()">+ Incident</button><button class="btn tl sm" style="margin:0;width:auto;flex:1 1 0;white-space:nowrap" onclick="openHazardForm()">⚠️ + Hazard</button>'+(adm?'<button class="btn sc sm" style="margin:0;width:auto;flex:none;white-space:nowrap" onclick="srExcel()">⬇ Excel</button>':'');
+  el2.appendChild(h);
+  var data=SR.data;
+  if(adm){
+    var mon=todayStr().slice(0,7),openHz=data.filter(function(r){return r.kind==='hazard'&&srOpen(r)}),openIn=data.filter(function(r){return r.kind==='incident'&&srOpen(r)});
+    var mi=data.filter(function(r){return r.kind==='incident'&&String(r.created_at).slice(0,7)===mon}).length,mh=data.filter(function(r){return r.kind==='hazard'&&String(r.created_at).slice(0,7)===mon}).length;
+    var bs={};openHz.concat(openIn).forEach(function(r){var s=r.site||'(no site)';bs[s]=(bs[s]||0)+1});
+    var sites=Object.keys(bs).sort(function(a,b){return bs[b]-bs[a]}).slice(0,6).map(function(s){return esc(s)+' <b>'+bs[s]+'</b>'}).join(' · ');
+    var sm=document.createElement('div');sm.style.cssText='background:var(--sf);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.7;color:var(--t2)';
+    sm.innerHTML='<b>Open now:</b> '+openHz.length+' hazard'+(openHz.length!==1?'s':'')+' ('+openHz.filter(srHigh).length+' high/urgent) · '+openIn.length+' incident'+(openIn.length!==1?'s':'')+'<br><b>This month:</b> '+mi+' incident'+(mi!==1?'s':'')+', '+mh+' hazard'+(mh!==1?'s':'')+(sites?'<br><b>Open by site:</b> '+sites:'');
+    el2.appendChild(sm);
+  }
+  var fb=document.createElement('div');fb.style.cssText='display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;-webkit-overflow-scrolling:touch';
+  [['all','All'],['incident','🚨 Incidents'],['hazard','⚠️ Hazards'],['open','Open'],['high','High / urgent']].forEach(function(p){
+    var b=document.createElement('button');b.className='ebtn';b.style.cssText='flex:none;padding:8px 13px;font-size:13px;touch-action:manipulation';
+    var on=SR.f===p[0];b.style.background=on?'var(--nv)':'';b.style.color=on?'#fff':'';b.textContent=p[1];b.onclick=function(){SR.f=p[0];srDraw()};fb.appendChild(b)});
+  el2.appendChild(fb);
+  var sq=document.createElement('input');sq.className='mi';sq.type='text';sq.placeholder='🔍 Search site, type, name, reference…';sq.value=SR.s;sq.style.cssText='margin-bottom:10px;font-size:16px';
+  sq.oninput=function(){SR.s=sq.value;srList()};el2.appendChild(sq);
+  var lst=document.createElement('div');lst.id='SrList';el2.appendChild(lst);
+  var sp=document.createElement('div');sp.style.height='200px';el2.appendChild(sp);
+  srList();
+}
+function srList(){
+  var lst=q('SrList');if(!lst)return;lst.innerHTML='';
+  var t=(SR.s||'').trim().toLowerCase();
+  var rows=SR.data.filter(function(r){
+    if(SR.f==='incident'&&r.kind!=='incident')return false;
+    if(SR.f==='hazard'&&r.kind!=='hazard')return false;
+    if(SR.f==='open'&&!srOpen(r))return false;
+    if(SR.f==='high'&&!(srHigh(r)&&srOpen(r)))return false;
+    if(t){var hay=[srRef(r),r.site,r.category,r.incident_type,r.reporter_name,r.description,r.what_happened,r.location_desc].join(' ').toLowerCase();if(hay.indexOf(t)===-1)return false}
+    return true});
+  if(!rows.length){lst.innerHTML='<div class="empty">'+(SR.data.length?'Nothing matches.':'No reports yet.')+'</div>';return}
+  rows.forEach(function(r){lst.appendChild(srCard(r))});
+}
+function srCard(r){
+  var adm=CU.is_admin,k=srKey(r),hz=r.kind==='hazard',st=srStat(r.status),rc=srRiskCol(r.risk);
+  var card=document.createElement('div');card.className='inc-card';
+  var tags='<span class="inc-badge" style="background:'+(hz?'#fff0d6':'#fde4e4')+';color:'+(hz?'#8a5a00':'#9c1c1c')+'">'+(hz?'⚠️ HAZARD':'🚨 INCIDENT')+'</span> ';
+  if(r.risk)tags+='<span class="inc-badge" style="background:'+rc[0]+';color:'+rc[1]+'">'+esc(r.risk)+(r.risk_score?' · '+r.risk_score:'')+'</span> ';
+  tags+='<span class="inc-badge '+(st==='Closed'?'inc-reviewed':'inc-open')+'">'+esc(st)+'</span>';
+  if(srOverdue(r))tags+=' <span class="inc-badge" style="background:#ffd0d0;color:#9c1c1c">⏰ Overdue to review</span>';
+  var h='<div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:6px"><div>'+tags+'</div><span style="font-size:10px;color:var(--t3);white-space:nowrap">'+new Date(r.created_at).toLocaleDateString('en-AU')+'</span></div>';
+  h+='<div style="font-size:13px;font-weight:700;margin-bottom:2px">'+esc(hz?r.category:(r.incident_type||'Incident'))+' - '+esc(r.site||'')+'</div><div style="font-size:10px;color:var(--t3);margin-bottom:6px">'+esc(srRef(r)||'')+'</div>';
+  var m='<b>By:</b> '+esc(r.reporter_name||'')+'<br><b>Date:</b> '+esc(srDt(r))+(r.location_desc?'<br><b>Location:</b> '+esc(r.location_desc):'');
+  if(!hz){var d=r.details||{};m+='<br><b>Injured:</b> '+esc(r.injured||'No')+(r.injuries?' — '+esc(r.injuries):'')+(d.body_part?'<br><b>Body part:</b> '+esc(d.body_part):'')+(d.medical&&d.medical!=='None'?'<br><b>Medical:</b> '+esc(d.medical):'')+(d.vehicle&&d.vehicle.kind?'<br><b>Vehicle:</b> '+esc(d.vehicle.kind)+(r.vehicle_reg?' · '+esc(r.vehicle_reg):''):'')+(r.witness_names?'<br><b>Witnesses:</b> '+esc(r.witness_names):'')}
+  h+='<div style="font-size:11px;color:var(--t2);line-height:1.7;background:var(--sf);border-radius:6px;padding:8px;margin-bottom:6px">'+m+'</div>';
+  var tx=hz?r.description:r.what_happened;
+  if(tx)h+='<div style="font-size:12px;background:var(--sf);border-radius:6px;padding:8px;margin-bottom:6px"><b>'+(hz?'Hazard:':'What happened:')+'</b><br>'+esc(tx)+'</div>';
+  var ac=hz?r.immediate_action:r.action_taken;
+  if(ac)h+='<div style="font-size:12px;background:var(--sf);border-radius:6px;padding:8px;margin-bottom:6px"><b>Action taken straight away:</b><br>'+esc(ac)+'</div>';
+  if(hz&&Array.isArray(r.checklist)&&r.checklist.length){var no=r.checklist.filter(function(c){return c.a==='No'});h+='<div style="font-size:11px;color:var(--t2);margin-bottom:6px">✔ Checklist: '+r.checklist.filter(function(c){return c.a}).length+'/'+r.checklist.length+' answered'+(no.length?' · <b style="color:#9c1c1c">'+no.length+' "No": '+no.map(function(c){return esc(c.q)}).join('; ')+'</b>':'')+'</div>'}
+  var ph=srPhotos(r);
+  if(ph.length)h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'+ph.map(function(u){return '<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" loading="lazy" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--bd)"></a>'}).join('')+'</div>';
+  var fu='';
+  if(r.fu_assignee)fu+='<b>Assigned to:</b> '+esc(srStaffName(r.fu_assignee)||'staff');
+  if(r.fu_due)fu+=(fu?' · ':'')+'<b>Due:</b> '+esc(rqD(r.fu_due));
+  if(r.fu_done)fu+=(fu?'<br>':'')+'<b>What was done:</b> '+esc(r.fu_done);
+  if(r.admin_notes&&adm)fu+=(fu?'<br>':'')+'<b>Admin notes:</b> '+esc(r.admin_notes);
+  if(r.closed_at)fu+=(fu?'<br>':'')+'<b>Closed:</b> '+new Date(r.closed_at).toLocaleDateString('en-AU');
+  if(fu)h+='<div style="font-size:11px;color:#14532d;background:#e8f5e9;border-radius:6px;padding:8px;margin-bottom:6px;line-height:1.6">'+fu+'</div>';
+  var sim=srSimilar(r);if(sim)h+='<div style="font-size:11px;color:#9a4a00;margin-bottom:6px">🔁 '+sim+' similar report'+(sim>1?'s':'')+' (same site and category) in the last 30 days</div>';
+  (SR.cm[k]||[]).forEach(function(c){h+='<div style="font-size:11px;border-left:3px solid var(--bd);padding:2px 8px;margin-bottom:5px;color:var(--t2)"><b>'+esc(c.staff_name||'')+'</b> · '+new Date(c.created_at).toLocaleDateString('en-AU')+'<br>'+esc(c.body||'')+(Array.isArray(c.photos)&&c.photos.length?'<br>'+c.photos.map(function(u){return '<a href="'+esc(u)+'" target="_blank" rel="noopener">📷</a>'}).join(' '):'')+'</div>'});
+  h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sc sm" style="margin:0;width:auto;flex:1 1 auto" onclick="srPdf(\''+k+'\')">Download PDF</button>';
+  if(adm||r.reporter_id===CU.id)h+='<button class="btn sc sm" style="margin:0;width:auto;flex:1 1 auto" onclick="srNote(\''+k+'\')">💬 Add note</button>';
+  if(adm)h+='<button class="btn tl sm" style="margin:0;width:auto;flex:1 1 auto" onclick="srFu(\''+k+'\')">Follow up</button><button class="btn sc sm" style="margin:0;width:auto;flex:1 1 auto;color:#e53935;border-color:#e53935" onclick="srDel(\''+k+'\')">Delete</button>';
+  h+='</div>';
+  card.innerHTML=h;return card;
+}
+async function srDel(k){
+  var r=SR.by[k];if(!r||!CU.is_admin)return;
+  if(!confirm('Delete '+(r.kind==='hazard'?'hazard':'incident')+' report '+(srRef(r)||r.id)+'? This cannot be undone.'))return;
+  try{
+    await db.from(r.kind==='hazard'?'rpc_hazards':'rpc_incidents').delete().eq('id',r.id);
+    try{await db.from('rpc_report_comments').delete().eq('kind',r.kind).eq('report_id',r.id)}catch(e){}
+    toast('Deleted');renderIncidents();
+  }catch(e){toast('Error')}
+}
+// ---------- overlay helper ----------
+function srOverlay(id,html){
+  var o=q(id);if(o)o.remove();
+  o=document.createElement('div');o.id=id;o.style.cssText='position:fixed;inset:0;z-index:600;background:rgba(5,20,40,.6);display:flex;align-items:flex-end;justify-content:center;font-family:var(--fn)';
+  o.innerHTML='<div style="background:var(--sf,#fff);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto">'+html+'</div>';
+  o.onclick=function(e){if(e.target===o)o.remove()};document.body.appendChild(o);return o;
+}
+var SR_IN='width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);margin:4px 0 10px;font-size:15px;font-family:var(--fn);box-sizing:border-box';
+// ---------- admin follow-up ----------
+function srFu(k){
+  var r=SR.by[k];if(!r)return;
+  var st=srStat(r.status);
+  var opts=(allStaff||[]).map(function(s){return '<option value="'+s.id+'"'+(r.fu_assignee===s.id?' selected':'')+'>'+esc(s.name)+'</option>'}).join('');
+  var o=srOverlay('SrFuO','<div style="font-size:16px;font-weight:800;margin-bottom:2px">Follow up</div><div style="font-size:12px;color:var(--t2);margin-bottom:12px">'+esc(srRef(r)||'')+' · '+esc(r.kind==='hazard'?r.category:r.incident_type)+' · '+esc(r.site||'')+'</div>'+
+   '<label style="font-size:12px;font-weight:700">Status</label><select id="fuSt" style="'+SR_IN+'">'+['Reported','Under review','Action taken','Closed'].map(function(x){return '<option'+(x===st?' selected':'')+'>'+x+'</option>'}).join('')+'</select>'+
+   '<label style="font-size:12px;font-weight:700">Who will fix it (optional)</label><select id="fuWho" style="'+SR_IN+'"><option value="">Nobody assigned</option>'+opts+'</select>'+
+   '<label style="font-size:12px;font-weight:700">Due date (optional)</label><input id="fuDue" type="date" value="'+esc(r.fu_due||'')+'" style="'+SR_IN+'">'+
+   '<label style="font-size:12px;font-weight:700">What was done to fix it (needed to close)</label><textarea id="fuDone" rows="3" style="'+SR_IN+'">'+esc(r.fu_done||'')+'</textarea>'+
+   '<label style="font-size:12px;font-weight:700">Admin notes (only admins see these)</label><textarea id="fuNote" rows="2" style="'+SR_IN+'">'+esc(r.admin_notes||'')+'</textarea>'+
+   '<button class="btn tl" id="fuGo" style="width:100%">Save</button><button class="btn sc" id="fuX" style="width:100%;margin-top:8px">Cancel</button><div id="fuMsg" style="font-size:12px;color:#c0392b;margin-top:8px"></div>');
+  q('fuX').onclick=function(){o.remove()};
+  q('fuGo').onclick=async function(){
+    var s2=q('fuSt').value,done=q('fuDone').value.trim(),msg=q('fuMsg');
+    if(s2==='Closed'&&!done){msg.textContent='Please write what was done before closing.';return}
+    var who=q('fuWho').value?parseInt(q('fuWho').value):null;
+    var upd={status:s2==='Reported'?'Open':s2,fu_assignee:who,fu_due:q('fuDue').value||null,fu_done:done||null,admin_notes:q('fuNote').value.trim()||null,closed_at:s2==='Closed'?(r.closed_at||new Date().toISOString()):null};
+    q('fuGo').disabled=true;
+    try{
+      var e=await db.from(r.kind==='hazard'?'rpc_hazards':'rpc_incidents').update(upd).eq('id',r.id);if(e.error)throw e.error;
+      var ref=srRef(r)||'';
+      try{
+        if(srStat(upd.status)!==st&&r.reporter_id&&!(allStaff.find(function(x){return x.id===r.reporter_id})||{}).is_admin)await db.from('rpc_notifications').insert({staff_id:r.reporter_id,title:'Your report: '+s2,message:ref+' ('+(r.kind==='hazard'?r.category:r.incident_type)+' at '+(r.site||'')+') is now "'+s2+'".'+(done&&s2!=='Reported'?' '+done:''),icon:s2==='Closed'?'✅':'🛠️',is_read:false});
+        if(who&&who!==r.fu_assignee)await db.from('rpc_notifications').insert({staff_id:who,title:'Safety follow-up assigned',message:ref+': please fix "'+(r.kind==='hazard'?r.category:r.incident_type)+'" at '+(r.site||'')+(upd.fu_due?'. Due '+rqD(upd.fu_due):''),icon:'🛠️',is_read:false});
+      }catch(x){}
+      o.remove();toast('Saved ✅');renderIncidents();hzBanner();
+    }catch(x){q('fuGo').disabled=false;msg.textContent='Error: '+((x&&x.message)||'try again')}
+  };
+}
+// ---------- add a note / extra photos to a report ----------
+function srNote(k){
+  var r=SR.by[k];if(!r)return;
+  var o=srOverlay('SrNoteO','<div style="font-size:16px;font-weight:800;margin-bottom:10px">Add a note</div><textarea id="snTx" rows="3" placeholder="Extra detail, update, or what happened next…" style="'+SR_IN+'"></textarea><label style="font-size:12px;font-weight:700">Extra photos (optional, up to 3)</label><input id="snPh" type="file" accept="image/*" multiple style="'+SR_IN+'"><button class="btn tl" id="snGo" style="width:100%">Save note</button><button class="btn sc" id="snX" style="width:100%;margin-top:8px">Cancel</button><div id="snMsg" style="font-size:12px;color:#c0392b;margin-top:8px"></div>');
+  q('snX').onclick=function(){o.remove()};
+  q('snGo').onclick=async function(){
+    var tx=q('snTx').value.trim(),fl=q('snPh').files;
+    if(!tx&&!(fl&&fl.length)){q('snMsg').textContent='Write a note or add a photo.';return}
+    q('snGo').disabled=true;q('snMsg').style.color='var(--t2)';q('snMsg').textContent='Saving…';
+    try{
+      var ph=await srUpPhotos(Array.prototype.slice.call(fl,0,3),'incidents');
+      var e=await db.from('rpc_report_comments').insert({kind:r.kind,report_id:r.id,staff_id:CU.id,staff_name:CU.name,body:tx||null,photos:ph});if(e.error)throw e.error;
+      if(CU.is_admin){if(r.reporter_id&&r.reporter_id!==CU.id)try{await db.from('rpc_notifications').insert({staff_id:r.reporter_id,title:'Note on your report',message:(srRef(r)||'')+': '+(tx||'photo added'),icon:'💬',is_read:false})}catch(x){}}
+      else await srNotifyAdmins('Note on a report',CU.name+' added a note to '+(srRef(r)||''),'💬');
+      o.remove();toast('Saved ✅');renderIncidents();
+    }catch(x){q('snGo').disabled=false;q('snMsg').style.color='#c0392b';q('snMsg').textContent='Error: '+((x&&x.message)||'try again')}
+  };
+}
+// ---------- hazard form ----------
+function openHazardForm(){
+  var sl=q('srSites');if(sl)sl.innerHTML=(allSites||[]).map(function(s){return '<option value="'+esc(s.name)+'">'}).join('');
+  var td=todayStr(),nw=new Date().toTimeString().slice(0,5);
+  q('hzSite').value='';q('hzLoc').value='';q('hzDate').value=td;q('hzTime').value=nw;q('hzCat').value='';q('hzRisk').value='';q('hzLik').value='';q('hzSev').value='';
+  q('hzDesc').value='';q('hzAct').value='';q('hzPh').value='';q('hzErr').textContent='';
+  srHzCat();srHzScore();srHzRisk();openM('HazardM');setTimeout(function(){srSigInit('hzSigPad')},300);
+}
+function srHzCat(){
+  var c=q('hzCat').value,box=q('hzChk');box.innerHTML='';
+  q('hzCatHint').textContent=c?('Examples: '+SR_HINT[c]):'';
+  if(!c)return;
+  var h='<div class="mlbl">Safety checklist for '+esc(c)+'</div>';
+  SR_CHK[c].forEach(function(t,i){h+='<div style="margin-bottom:8px"><div style="font-size:13px;margin-bottom:3px">'+esc(t)+'</div><select class="msel hzCk" data-q="'+esc(t)+'" style="margin:0"><option value="">Select…</option><option>Yes</option><option>No</option><option>N/A</option></select></div>'});
+  box.innerHTML=h;
+}
+function srHzScore(){
+  var l=parseInt(q('hzLik').value)||0,s=parseInt(q('hzSev').value)||0;
+  q('hzScore').textContent=(l&&s)?('Risk score: '+(l*s)+' (out of 25)'):'Optional: choose both to get a score.';
+}
+function srHzRisk(){
+  var r=q('hzRisk').value;q('hzRiskHint').textContent=(r==='High'||r==='Urgent')?('High or Urgent: stop work in the area if it is unsafe, and phone the office now on '+SR_NUM+'.'):'';
+}
+async function submitHazard(){
+  var err=q('hzErr'),site=q('hzSite').value.trim(),cat=q('hzCat').value,risk=q('hzRisk').value,desc=q('hzDesc').value.trim();
+  if(!site||!cat||!risk||!desc){err.textContent='Please fill site, category, risk level and description.';return}
+  q('hzGo').disabled=true;err.style.color='var(--t2)';err.textContent='Submitting…';
+  try{
+    var ph=await srUpPhotos(q('hzPh').files,'incidents');
+    var chk=Array.prototype.map.call(document.querySelectorAll('#hzChk .hzCk'),function(s){return {q:s.getAttribute('data-q'),a:s.value}});
+    var l=parseInt(q('hzLik').value)||null,sv=parseInt(q('hzSev').value)||null;
+    var date=q('hzDate').value||todayStr(),num='HZ-'+date.replace(/-/g,'')+'-'+Math.floor(1000+Math.random()*9000);
+    var row={hazard_number:num,reporter_id:CU.id,reporter_name:CU.name,site:site,location_desc:q('hzLoc').value.trim()||null,hazard_date:date,hazard_time:q('hzTime').value||null,category:cat,risk:risk,risk_likelihood:l,risk_severity:sv,risk_score:(l&&sv)?l*sv:null,description:desc,immediate_action:q('hzAct').value.trim()||null,checklist:chk,photos:ph,sig_data:srSigData('hzSigPad'),status:'Open'};
+    var e=await db.from('rpc_hazards').insert(row);if(e.error)throw e.error;
+    var hi=risk==='High'||risk==='Urgent';
+    await srNotifyAdmins(hi?('🚨 '+risk+' hazard'):'Hazard reported',CU.name+' - '+cat+' ('+risk+') at '+site,hi?'🚨':'⚠️');
+    closeM('HazardM');toast(hi?('Submitted ('+num+'). Please phone the office now: '+SR_NUM):('Submitted! Ref: '+num));
+    q('hzGo').disabled=false;renderIncidents();
+  }catch(x){q('hzGo').disabled=false;err.style.color='#e53935';err.textContent='Error: '+((x&&x.message)||'try again')+(/hazards|relation|schema/i.test((x&&x.message)||'')?' — run the v73 SQL in Supabase first.':'')}
+}
+// ---------- incident form extras ----------
+function srIncType(){var v=q('incType').value;q('incVehBox').style.display=v==='Vehicle accident or damage'?'':'none';srIncVeh()}
+function srIncVeh(){var k=q('incVKind').value;q('incVOther').style.display=(k&&k!=='Single vehicle (no other vehicle or property)')?'':'none'}
+function srIncInj(){var v=q('incInjured').value;q('incNotif').style.display=(v==='Yes - Serious'||v==='Yes - Moderate')?'':'none'}
+function srIncReset(){
+  ['incBody','incFAby','incCause','incVDriver','incVPolice','incVOName','incVOPhone','incVOAddr','incVOLic','incVORego','incVOMake','incVOIns','incVOOwner','incVNote'].forEach(function(i){var e=q(i);if(e)e.value=''});
+  [['incFA','No'],['incMed','None'],['incTimeOff','No'],['incRisk',''],['incVKind',''],['incVDrive',''],['incVWork',''],['incVAmb','No']].forEach(function(p){var e=q(p[0]);if(e)e.value=p[1]});
+  var sl=q('srSites');if(sl)sl.innerHTML=(allSites||[]).map(function(s){return '<option value="'+esc(s.name)+'">'}).join('');
+  srIncType();srIncInj();
+}
+async function submitIncident(){
+  var given=q('incGiven').value.trim(),surname=q('incSurname').value.trim();
+  var date=q('incDate').value,site=q('incSite').value.trim();
+  var type=q('incType').value,what=q('incWhat').value.trim(),err=q('incErr');
+  if(!given||!surname||!date||!site||!type||!what){err.textContent='Fill all required fields';return;}
+  var isVeh=type==='Vehicle accident or damage';
+  if(isVeh&&!q('incVKind').value){err.textContent='Vehicle section: choose what happened';return}
+  err.textContent='Submitting...';
+  try{
+    var sigDataUrl=srSigData('incSigPad2');
+    var cv=q('incSigPad');if(!sigDataUrl&&cv&&incSigCtx){var bl=document.createElement('canvas');bl.width=cv.width;bl.height=cv.height;if(cv.toDataURL()!==bl.toDataURL())sigDataUrl=cv.toDataURL('image/png');}
+    var photos=await srUpPhotos(q('incPhoto').files,'incidents');
+    var incNum='INC-'+date.replace(/-/g,'')+'-'+Math.floor(1000+Math.random()*9000);
+    var v=function(i){return (q(i)&&q(i).value||'').trim()};
+    var details={risk:v('incRisk'),body_part:v('incBody'),first_aid:v('incFA'),first_aid_by:v('incFAby'),medical:v('incMed'),time_off:v('incTimeOff'),immediate_cause:v('incCause')};
+    if(isVeh)details.vehicle={kind:v('incVKind'),driver:v('incVDriver'),driveable:v('incVDrive'),work_trip:v('incVWork'),police:v('incVPolice'),ambulance:v('incVAmb'),other_name:v('incVOName'),other_phone:v('incVOPhone'),other_address:v('incVOAddr'),other_licence:v('incVOLic'),other_rego:v('incVORego'),other_vehicle:v('incVOMake'),other_insurer:v('incVOIns'),other_owner:v('incVOOwner'),note_left:v('incVNote')};
+    var {error}=await db.from('rpc_incidents').insert({reporter_id:CU.id,reporter_name:given+' '+surname,given_name:given,surname:surname,dob:q('incDOB').value,emp_id:q('incEmpID').value,incident_date:date,incident_time:q('incTime').value,weather:q('incWeather').value,site:site,location_desc:q('incLocation').value,incident_type:type,caused_by:q('incCaused').value,injured:q('incInjured').value,injuries:q('incInjuries').value,witness_names:q('incWitness').value,what_happened:what,action_taken:q('incAction').value,reported_to:q('incReportedTo').value,comp_damage:q('incCompDamage').value,vehicle_reg:q('incVehicleReg').value,trailer_reg:q('incTrailerReg').value,third_party:q('incThirdParty').value,third_injuries:q('incThirdInjuries').value,third_damage:q('incThirdDamage').value,ack_date:q('incAckDate').value,sig_data:sigDataUrl,photo_url:photos[0]||null,photos:photos,details:details,status:'Open',incident_number:incNum});
+    if(error)throw error;
+    var serious=q('incInjured').value==='Yes - Serious'||details.risk==='High'||details.risk==='Urgent';
+    await srNotifyAdmins(serious?'🚨 Serious incident reported':'Incident Reported',given+' '+surname+' - '+type+' at '+site,'🚨');
+    closeM('IncidentM');toast(serious?('Submitted ('+incNum+'). Please phone the office now: '+SR_NUM):('Submitted! Ref: '+incNum));renderIncidents();
+  }catch(e){err.textContent='Error: '+(e.message||'Try again')+(/column|details|photos/i.test((e&&e.message)||'')?' — run the v73 SQL in Supabase first.':'');}
+}
+// ---------- PDF (incident + hazard) ----------
+async function srImgData(url){
+  try{
+    var r=await fetch(url);var b=await r.blob();if(!/jpe?g|png/i.test(b.type))return null;
+    var d=await new Promise(function(res){var fr=new FileReader();fr.onload=function(e){res(e.target.result)};fr.readAsDataURL(b)});
+    var dim=await new Promise(function(res){var im=new Image();im.onload=function(){res([im.naturalWidth,im.naturalHeight])};im.onerror=function(){res(null)};im.src=d});
+    if(!dim)return null;return {d:d,w:dim[0],h:dim[1],f:/png/i.test(b.type)?'PNG':'JPEG'};
+  }catch(e){return null}
+}
+async function srPdf(k){
+  var r=SR.by[k];if(!r)return;
+  var hz=r.kind==='hazard';
+  var personal=hz?false:confirm('Include personal details (date of birth, employee ID) in this PDF?\n\nOK = include them\nCancel = leave them out (for example when sending to an insurer)');
+  if(!(await loadJsPDF())){toast('PDF failed. Try again.');return}
+  toast('Making PDF…');
+  try{
+    var K=rxPdfKit(hz?'HAZARD REPORT':'INCIDENT REPORT',srRef(r)||'',srDt(r)),doc=K.doc,MG=K.MG,CW=K.CW;
+    var row=function(label,val){if(val===undefined||val===null||val==='')return;K.need(6);var y1=K.y();doc.setFont('helvetica','bold');doc.setFontSize(8.8);doc.setTextColor(90,110,130);doc.text(phT(label),MG+2,y1);K.line(String(val),MG+48,CW-50,9.3,false)};
+    var d=r.details||{};
+    K.head('DETAILS');
+    row('Reference',srRef(r));row('Reported by',r.reporter_name);
+    if(!hz&&personal){row('Date of birth',r.dob);row('Employee ID',r.emp_id)}
+    row('Date and time',srDt(r));row('Site',r.site);row('Exact location',r.location_desc);row('Status',srStat(r.status));
+    if(hz){
+      row('Category',r.category);row('Risk level',r.risk+(r.risk_score?' (score '+r.risk_score+' of 25)':''));row('Hazard',r.description);row('Action taken straight away',r.immediate_action);
+      if(Array.isArray(r.checklist)&&r.checklist.length){K.setY(K.y()+2);K.head('SAFETY CHECKLIST');r.checklist.forEach(function(c){row(c.q,c.a||'Not answered')})}
+    }else{
+      row('Type',r.incident_type);row('Risk level',r.risk);row('Weather',r.weather);row('Who caused it',r.caused_by);
+      row('Anyone injured',r.injured);row('Nature of injuries',r.injuries);row('Body part injured',d.body_part);row('First aid',d.first_aid&&d.first_aid!=='No'?('Yes'+(d.first_aid_by?' - '+d.first_aid_by:'')):d.first_aid);row('Medical treatment',d.medical);row('Time off work',d.time_off);row('Immediate cause',d.immediate_cause);
+      row('Witnesses',r.witness_names);row('What happened',r.what_happened);row('Action taken',r.action_taken);row('Reported to',r.reported_to);
+      K.setY(K.y()+2);K.head('COMPANY PROPERTY');row('Extent of damage',r.comp_damage);row('Vehicle / equipment reg',r.vehicle_reg);row('Trailer reg',r.trailer_reg);
+      if(d.vehicle&&d.vehicle.kind){var v=d.vehicle;K.setY(K.y()+2);K.head('VEHICLE');row('What happened',v.kind);row('Driver',v.driver);row('Vehicle driveable',v.driveable);row('On a work trip',v.work_trip);row('Police',v.police);row('Ambulance attended',v.ambulance);
+        if(v.other_name||v.other_rego||v.other_owner||v.other_insurer){row('Other driver',v.other_name);row('Phone',v.other_phone);row('Address',v.other_address);row('Licence number',v.other_licence);row('Other vehicle (rego, make, colour)',[v.other_rego,v.other_vehicle].filter(Boolean).join(' - '));row('Insurer / policy',v.other_insurer);row('Owner (if parked or property)',v.other_owner);row('Note left / owner contacted',v.note_left)}}
+      K.setY(K.y()+2);K.head('THIRD PARTY');row('Name and contact',r.third_party);row('Their injuries',r.third_injuries);row('Their property damage',r.third_damage);
+    }
+    if(r.fu_assignee||r.fu_due||r.fu_done||r.closed_at){K.setY(K.y()+2);K.head('FOLLOW-UP');row('Assigned to',srStaffName(r.fu_assignee));row('Due',r.fu_due?fmtDate(r.fu_due):'');row('What was done',r.fu_done);row('Closed',r.closed_at?fmtDate(String(r.closed_at).slice(0,10)):'')}
+    var cm=SR.cm[k]||[];
+    if(cm.length){K.setY(K.y()+2);K.head('NOTES');cm.forEach(function(c){row(c.staff_name+' ('+new Date(c.created_at).toLocaleDateString('en-AU')+')',c.body||'(photo)')})}
+    var ph=srPhotos(r).slice(0,5);
+    if(ph.length){K.setY(K.y()+2);K.head('PHOTOS');
+      for(var i=0;i<ph.length;i++){
+        var im=await srImgData(ph[i]);
+        if(!im){row('Photo '+(i+1),'Could not be added to the PDF. See the app.');continue}
+        var w=Math.min(CW,im.w*0.2646),h=w*im.h/im.w;if(h>85){h=85;w=h*im.w/im.h}
+        K.need(h+4);doc.addImage(im.d,im.f,MG,K.y(),w,h);K.setY(K.y()+h+4);
+      }}
+    if(r.sig_data){K.need(30);K.setY(K.y()+2);doc.setFont('helvetica','bold');doc.setFontSize(8.8);doc.setTextColor(90,110,130);doc.text('Signature',MG+2,K.y());try{doc.addImage(r.sig_data,'PNG',MG+48,K.y()-3,50,18)}catch(e){}K.setY(K.y()+18)}
+    rxFooter(doc,K.PW,K.PH,MG);
+    rxSavePdf(doc,(hz?'Hazard_':'Incident_')+(srRef(r)||r.id)+'.pdf');toast('PDF ready ✅');
+  }catch(e){toast('PDF error: '+((e&&e.message)||'try again'))}
+}
+// ---------- Excel export (admin) ----------
+function srExcel(){
+  if(!CU.is_admin)return;
+  var H=function(a){return a.map(function(t){return {t:t,s:1}})},C=function(t,s){return {t:String(t===undefined||t===null?'':t),s:s||2}};
+  var hzR=SR.data.filter(function(r){return r.kind==='hazard'}),inR=SR.data.filter(function(r){return r.kind==='incident'});
+  var yn=function(r){return srOverdue(r)?'OVERDUE':''};
+  var hz=[H(['Reference','Date','Time','Site','Location','Category','Risk','Score','Status','Reported by','Hazard','Action straight away','Checklist "No" answers','Assigned to','Due','What was done','Closed','Photos','Overdue'])];
+  hzR.forEach(function(r){hz.push([C(r.hazard_number),C(r.hazard_date,3),C(r.hazard_time,3),C(r.site),C(r.location_desc),C(r.category),C(r.risk,srHigh(r)?4:3),C(r.risk_score,3),C(srStat(r.status),3),C(r.reporter_name),C(r.description),C(r.immediate_action),C((r.checklist||[]).filter(function(c){return c.a==='No'}).map(function(c){return c.q}).join('; ')),C(srStaffName(r.fu_assignee)),C(r.fu_due,3),C(r.fu_done),C(r.closed_at?String(r.closed_at).slice(0,10):'',3),C(srPhotos(r).length,3),C(yn(r),srOverdue(r)?4:3)])});
+  var ic=[H(['Reference','Date','Time','Site','Location','Type','Risk','Injured','Injuries','Body part','First aid','Medical','Time off','What happened','Action taken','Vehicle','Other driver / party','Status','Reported by','Assigned to','Due','What was done','Closed','Photos','Overdue'])];
+  inR.forEach(function(r){var d=r.details||{},v=d.vehicle||{};ic.push([C(r.incident_number),C(r.incident_date,3),C(r.incident_time,3),C(r.site),C(r.location_desc),C(r.incident_type),C(r.risk,srHigh(r)?4:3),C(r.injured,r.injured==='Yes - Serious'?4:3),C(r.injuries),C(d.body_part),C(d.first_aid),C(d.medical),C(d.time_off,3),C(r.what_happened),C(r.action_taken),C(v.kind?(v.kind+(r.vehicle_reg?' · '+r.vehicle_reg:'')):''),C(v.other_name?[v.other_name,v.other_phone,v.other_rego].filter(Boolean).join(' · '):r.third_party),C(srStat(r.status),3),C(r.reporter_name),C(srStaffName(r.fu_assignee)),C(r.fu_due,3),C(r.fu_done),C(r.closed_at?String(r.closed_at).slice(0,10):'',3),C(srPhotos(r).length,3),C(yn(r),srOverdue(r)?4:3)])});
+  var mo={},si={};
+  SR.data.forEach(function(r){var m=String(r.created_at).slice(0,7);var o=mo[m]=mo[m]||{i:0,h:0,hi:0,op:0};if(r.kind==='hazard')o.h++;else o.i++;if(srHigh(r))o.hi++;if(srOpen(r))o.op++;var s=r.site||'(no site)';var z=si[s]=si[s]||{i:0,h:0,op:0};if(r.kind==='hazard')z.h++;else z.i++;if(srOpen(r))z.op++});
+  var sm=[H(['Month','Incidents','Hazards','High / urgent','Still open'])];
+  Object.keys(mo).sort().reverse().forEach(function(m){var o=mo[m];sm.push([C(m,3),C(o.i,3),C(o.h,3),C(o.hi,o.hi?4:3),C(o.op,3)])});
+  sm.push([C('',2),C('',2),C('',2),C('',2),C('',2)]);sm.push(H(['Site','Incidents','Hazards','','Still open']));
+  Object.keys(si).sort().forEach(function(s){var z=si[s];sm.push([C(s),C(z.i,3),C(z.h,3),C('',2),C(z.op,3)])});
+  var blob=rxBook([{name:'Hazards',rows:hz,w:[20,12,8,24,24,16,10,7,13,20,40,32,34,18,12,34,12,8,10]},{name:'Incidents',rows:ic,w:[20,12,8,24,24,22,10,14,28,14,12,14,10,40,32,30,30,13,20,18,12,34,12,8,10]},{name:'Summary',rows:sm,w:[26,12,12,14,12]}]);
+  rxSaveBlob(blob,'RapidProClean_Safety_Reports_'+todayStr()+'.xlsx');toast('Excel downloaded ✅');
+}
+// ---------- red banner for high-risk reports that are still new (admin) ----------
+async function hzBanner(){
+  if(!CU||!CU.is_admin)return;
+  var els=[q('HzBanA'),q('HzBanH')].filter(Boolean);if(!els.length)return;
+  try{
+    var rs=await Promise.all([db.from('rpc_hazards').select('id,hazard_number,site,category,risk,created_at').in('risk',['High','Urgent']).eq('status','Open'),db.from('rpc_incidents').select('id,incident_number,site,incident_type,created_at').eq('injured','Yes - Serious').eq('status','Open')]);
+    var list=[];
+    if(!rs[0].error)(rs[0].data||[]).forEach(function(h){list.push({t:h.risk+' hazard: '+h.category+' at '+(h.site||''),c:h.created_at})});
+    if(!rs[1].error)(rs[1].data||[]).forEach(function(i){list.push({t:'Serious injury: '+(i.incident_type||'')+' at '+(i.site||''),c:i.created_at})});
+    var html='';
+    if(list.length){
+      var od=list.filter(function(x){return Date.now()-new Date(x.c).getTime()>24*3600e3}).length;
+      html='<div style="background:#ffe5e5;border:1.5px solid #e53935;border-radius:12px;padding:11px 13px;margin-bottom:12px"><div style="font-weight:800;color:#9c1c1c;font-size:14px">🚨 '+list.length+' high-risk report'+(list.length>1?'s':'')+' need'+(list.length>1?'':'s')+' review'+(od?' ('+od+' overdue)':'')+'</div><div style="font-size:12px;color:#7a1c1c;margin:5px 0 8px;line-height:1.5">'+list.slice(0,3).map(function(x){return esc(x.t)}).join('<br>')+(list.length>3?'<br>+ '+(list.length-3)+' more':'')+'</div><button class="btn sc sm" style="margin:0;border-color:#e53935;color:#9c1c1c" onclick="SR.f=\'high\';goPage(\'docs\');ohsSec(\'inc\')">Open reports</button></div>';
+    }
+    els.forEach(function(e){e.innerHTML=html});
+  }catch(e){}
+}
+
 function bkShowLast(){
   const el=q('BkLast');if(!el)return;
   let info=null;try{info=JSON.parse(localStorage.getItem('rpc_last_backup')||'null')}catch(e){}
@@ -5127,7 +5504,7 @@ async function doBackup(from,to,plabel){
       ['photos','rpc_photos','id','created_at'],['doc_folders','rpc_doc_folders','id',null],['documents','rpc_documents','id',null],['signed_docs','rpc_signed_docs','id',null],
       ['notifications','rpc_notifications','id','created_at'],['incidents','rpc_incidents','id',null],['photo_comments','rpc_photo_comments','id',null],
       ['folder_access','rpc_folder_access','id',null],['shift_files','rpc_shift_files','id',null],['job_types','rpc_job_types','id',null],
-      ['doc_assign','rpc_doc_assign','id',null],['held_hours','rpc_held_hours','id',null],['signed_history','rpc_signed_history','id',null],
+      ['doc_assign','rpc_doc_assign','id',null],['hazards','rpc_hazards','id',null],['report_comments','rpc_report_comments','id',null],['held_hours','rpc_held_hours','id',null],['signed_history','rpc_signed_history','id',null],
       ['policy_reads','rpc_policy_reads','id',null],['doc_versions','rpc_doc_versions','id',null]
     ];
     var labels=[],results=[],errors=[];
@@ -5286,14 +5663,14 @@ function ohsSec(s){
   _ohsSec=s;
   var bar=q('OhsBar');
   if(bar&&!bar.children.length){
-    [['docs','📚 Documents'],['inc','🚨 Incident Report']].forEach(function(x){var b=document.createElement('button');b.id='ohsB_'+x[0];b.textContent=x[1];b.onclick=function(){ohsSec(x[0])};bar.appendChild(b)});
+    [['docs','📚 Documents'],['inc','🛡️ Safety Reports']].forEach(function(x){var b=document.createElement('button');b.id='ohsB_'+x[0];b.textContent=x[1];b.onclick=function(){ohsSec(x[0])};bar.appendChild(b)});
   }
   ['docs','inc'].forEach(function(k){var b=q('ohsB_'+k);if(b)b.classList.toggle('on',_ohsSec===k)});
   q('DocsC').style.display=_ohsSec==='docs'?'':'none';
   q('IncidentsC').style.display=_ohsSec==='inc'?'':'none';
   if(_ohsSec==='inc')renderIncidents();else renderDocs();
 }
-async function renderIncidents(){
+async function renderIncidentsOld(){
   var el2=q('IncidentsC');el2.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
   try{
     var qb=db.from('rpc_incidents').select('*').order('created_at',{ascending:false});
@@ -5343,10 +5720,10 @@ function openIncidentForm(){
   q('incWitness').value='';q('incWhat').value='';q('incAction').value='';q('incReportedTo').value='';
   q('incCompDamage').value='';q('incVehicleReg').value='';q('incTrailerReg').value='';
   q('incThirdParty').value='';q('incThirdInjuries').value='';q('incThirdDamage').value='';
-  q('incPhoto').value='';q('incAckDate').value=today;q('incErr').textContent='';
+  q('incPhoto').value='';q('incAckDate').value=today;q('incErr').textContent='';srIncReset();
   openM('IncidentM');setTimeout(initIncSig,300);
 }
-async function submitIncident(){
+async function submitIncidentOld(){
   var given=q('incGiven').value.trim(),surname=q('incSurname').value.trim();
   var date=q('incDate').value,site=q('incSite').value.trim();
   var type=q('incType').value,what=q('incWhat').value.trim(),err=q('incErr');
@@ -6412,6 +6789,29 @@ async function publishShift(id){
   <button class="btn ol" style="margin-top:8px;width:100%;touch-action:manipulation" onclick="closeM('AddLvM')">Cancel</button>
 </div></div>
 
+<div class="mov" id="HazardM"><div class="msh"><div class="mh"></div><div class="mt">⚠️ Report a Hazard</div>
+  <div style="font-size:11px;color:var(--t2);margin-bottom:12px;line-height:1.5">Something that could hurt someone or cause damage, but has not yet. Report it before it becomes an incident.</div>
+  <div class="mlbl">Site *</div><input class="mi" id="hzSite" type="text" placeholder="e.g. Coles Westfield" list="srSites">
+  <div class="mlbl">Exact location</div><input class="mi" id="hzLoc" type="text" placeholder="e.g. Loading dock, near bin store">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">Date</div><input class="mi" id="hzDate" type="date"></div><div><div class="mlbl">Time</div><input class="mi" id="hzTime" type="time"></div></div>
+  <div class="mlbl">Hazard category *</div><select class="msel" id="hzCat" onchange="srHzCat()"><option value="">Select...</option><option>Chemical</option><option>Physical</option><option>Environmental</option><option>Vehicle</option><option>Electrical</option><option>Manual handling</option><option>Biological</option><option>Security / people</option><option>Fire / emergency</option><option>Other</option></select>
+  <div id="hzCatHint" style="font-size:11px;color:var(--t3);margin:-4px 0 8px"></div>
+  <div class="mlbl">What is the hazard? *</div><textarea class="mi" id="hzDesc" rows="3" style="resize:vertical" placeholder="Describe what you saw and who could be harmed…"></textarea>
+  <div class="mlbl">What did you do straight away?</div><textarea class="mi" id="hzAct" rows="2" style="resize:vertical" placeholder="e.g. Put up wet floor sign, told the site contact"></textarea>
+  <div class="mlbl">Risk level *</div><select class="msel" id="hzRisk" onchange="srHzRisk()"><option value="">Select...</option><option>Low</option><option>Medium</option><option>High</option><option>Urgent</option></select>
+  <div id="hzRiskHint" style="font-size:12px;color:#9c1c1c;font-weight:700;margin:-4px 0 8px;line-height:1.4"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">How likely? (optional)</div><select class="msel" id="hzLik" onchange="srHzScore()"><option value="">-</option><option value="1">1 - Rare</option><option value="2">2 - Unlikely</option><option value="3">3 - Possible</option><option value="4">4 - Likely</option><option value="5">5 - Almost certain</option></select></div><div><div class="mlbl">How serious? (optional)</div><select class="msel" id="hzSev" onchange="srHzScore()"><option value="">-</option><option value="1">1 - Minor</option><option value="2">2 - First aid</option><option value="3">3 - Medical</option><option value="4">4 - Serious</option><option value="5">5 - Fatal</option></select></div></div>
+  <div id="hzScore" style="font-size:11px;color:var(--t3);margin:-2px 0 10px"></div>
+  <div id="hzChk"></div>
+  <div class="mlbl">Photos (optional, up to 5, full quality)</div><input class="mi" id="hzPh" type="file" accept="image/*" multiple style="padding:8px">
+  <div class="mlbl">Signature (optional)</div>
+  <canvas id="hzSigPad" width="400" height="100" style="border:1px solid var(--bd);border-radius:8px;background:#fff;width:100%;touch-action:none"></canvas>
+  <button class="btn sc sm" style="margin:4px 0 10px" onclick="srSigClear('hzSigPad')">Clear Signature</button>
+  <div id="hzErr" style="color:#e53935;font-size:12px;margin-bottom:6px"></div>
+  <button class="btn nv" id="hzGo" onclick="submitHazard()">Submit Hazard Report</button>
+  <button class="btn sc" onclick="closeM('HazardM')">Cancel</button>
+</div></div>
+
 <div class="mov" id="IncidentM"><div class="msh"><div class="mh"></div><div class="mt">Report Incident</div>
   <div style="font-size:11px;color:var(--t2);margin-bottom:14px">Report within 24hrs. Serious: Rajesh 0432 635 667</div>
   <div class="sl" style="margin:0 0 8px;font-size:12px">SECTION 1 - DETAILS</div>
@@ -6419,16 +6819,41 @@ async function publishShift(id){
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">Date of Birth</div><input class="mi" id="incDOB" type="date"></div><div><div class="mlbl">Employee ID</div><input class="mi" id="incEmpID" type="text"></div></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">Date *</div><input class="mi" id="incDate" type="date"></div><div><div class="mlbl">Time *</div><input class="mi" id="incTime" type="time"></div></div>
   <div class="mlbl">Weather</div><select class="msel" id="incWeather"><option value="">Select...</option><option>Fine / Clear</option><option>Raining</option><option>Wet / Slippery</option><option>Windy</option><option>Hot</option><option>Indoor - N/A</option></select>
-  <div class="mlbl">Site *</div><input class="mi" id="incSite" type="text" placeholder="e.g. Coles Westfield">
+  <div class="mlbl">Site *</div><input class="mi" id="incSite" type="text" placeholder="e.g. Coles Westfield" list="srSites"><datalist id="srSites"></datalist>
   <div class="mlbl">Exact Location</div><input class="mi" id="incLocation" type="text" placeholder="e.g. Car park Level 2">
-  <div class="mlbl">Incident Type *</div><select class="msel" id="incType"><option value="">Select...</option><option>Slip / Trip / Fall</option><option>Chemical Exposure</option><option>Equipment Damage</option><option>Property Damage</option><option>Near Miss</option><option>Staff Conflict</option><option>Other</option></select>
+  <div class="mlbl">Incident Type *</div><select class="msel" id="incType" onchange="srIncType()"><option value="">Select...</option><option>Slip / Trip / Fall</option><option>Chemical Exposure</option><option>Equipment Damage</option><option>Property Damage</option><option>Near Miss</option><option>Staff Conflict</option><option>Vehicle accident or damage</option><option>Manual handling injury</option><option>Electrical</option><option>Fire</option><option>Biological / sharps</option><option>Aggression or threat</option><option>Working alone / security</option><option>Heat or weather</option><option>Other</option></select>
   <div class="mlbl">Who Caused It</div><input class="mi" id="incCaused" type="text" placeholder="Name of person">
   <div class="mlbl">Nature of Injuries</div><textarea class="mi" id="incInjuries" rows="2" style="resize:vertical" placeholder="Describe or N/A"></textarea>
-  <div class="mlbl">Was Anyone Injured?</div><select class="msel" id="incInjured"><option value="No">No</option><option value="Yes - Minor">Yes - Minor</option><option value="Yes - Moderate">Yes - Moderate</option><option value="Yes - Serious">Yes - Serious</option></select>
+  <div class="mlbl">Was Anyone Injured?</div><select class="msel" id="incInjured" onchange="srIncInj()"><option value="No">No</option><option value="Yes - Minor">Yes - Minor</option><option value="Yes - Moderate">Yes - Moderate</option><option value="Yes - Serious">Yes - Serious</option></select>
+
+  <div id="incNotif" style="display:none;font-size:12px;color:#9c1c1c;background:#ffe5e5;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.5">Serious injuries or dangerous incidents may have to be reported to WorkSafe WA. Please phone the office now: 0432 635 667.</div>
+  <div class="mlbl">Body part injured</div><input class="mi" id="incBody" type="text" placeholder="e.g. lower back, right hand, or N/A">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">First aid given?</div><select class="msel" id="incFA"><option>No</option><option>Yes</option></select></div><div><div class="mlbl">First aid by</div><input class="mi" id="incFAby" type="text" placeholder="Name"></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">Medical treatment</div><select class="msel" id="incMed"><option>None</option><option>Doctor / GP</option><option>Hospital</option><option>Ambulance</option></select></div><div><div class="mlbl">Time off work?</div><select class="msel" id="incTimeOff"><option>No</option><option>Yes</option><option>Unknown</option></select></div></div>
+  <div class="mlbl">Immediate cause</div><input class="mi" id="incCause" type="text" placeholder="e.g. wet floor, no warning sign">
+  <div class="mlbl">Risk level</div><select class="msel" id="incRisk"><option value="">Select...</option><option>Low</option><option>Medium</option><option>High</option><option>Urgent</option></select>
   <div class="mlbl">Witnesses</div><input class="mi" id="incWitness" type="text" placeholder="Leave blank if none">
   <div class="mlbl">What Happened? *</div><textarea class="mi" id="incWhat" rows="3" style="resize:vertical" placeholder="Describe in detail..."></textarea>
   <div class="mlbl">Action Taken</div><textarea class="mi" id="incAction" rows="2" style="resize:vertical" placeholder="What was done after?"></textarea>
   <div class="mlbl">Reported To</div><input class="mi" id="incReportedTo" type="text" placeholder="Manager/Supervisor">
+  <div id="incVehBox" style="display:none">
+  <div class="sl" style="margin:12px 0 8px;font-size:12px">VEHICLE DETAILS</div>
+  <div style="font-size:11px;color:var(--t2);margin-bottom:8px;line-height:1.5">Do not admit fault. Take photos of the scene and exchange details if another vehicle or property is involved.</div>
+  <div class="mlbl">What happened? *</div><select class="msel" id="incVKind" onchange="srIncVeh()"><option value="">Select...</option><option>Single vehicle (no other vehicle or property)</option><option>Hit another vehicle</option><option>Hit a parked or unattended vehicle</option><option>Hit property (fence, gate, building)</option><option>Another vehicle hit us</option></select>
+  <div class="mlbl">Driver</div><input class="mi" id="incVDriver" type="text" placeholder="Name of driver">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">Vehicle driveable?</div><select class="msel" id="incVDrive"><option value="">Select...</option><option>Yes</option><option>No - towed</option></select></div><div><div class="mlbl">On a work trip?</div><select class="msel" id="incVWork"><option value="">Select...</option><option>Yes</option><option>No</option></select></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">Police attended / report no.</div><input class="mi" id="incVPolice" type="text" placeholder="No, or report number"></div><div><div class="mlbl">Ambulance attended?</div><select class="msel" id="incVAmb"><option>No</option><option>Yes</option></select></div></div>
+  <div id="incVOther" style="display:none">
+    <div class="sl" style="margin:12px 0 8px;font-size:12px">OTHER DRIVER / VEHICLE / PROPERTY</div>
+    <div class="mlbl">Other driver name</div><input class="mi" id="incVOName" type="text">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">Phone</div><input class="mi" id="incVOPhone" type="tel"></div><div><div class="mlbl">Licence number</div><input class="mi" id="incVOLic" type="text"></div></div>
+    <div class="mlbl">Address</div><input class="mi" id="incVOAddr" type="text">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="mlbl">Their rego</div><input class="mi" id="incVORego" type="text"></div><div><div class="mlbl">Make, model, colour</div><input class="mi" id="incVOMake" type="text"></div></div>
+    <div class="mlbl">Their insurer and policy number</div><input class="mi" id="incVOIns" type="text">
+    <div class="mlbl">Owner details (if parked car or property, driver not there)</div><input class="mi" id="incVOOwner" type="text">
+    <div class="mlbl">Did you leave a note or contact the owner?</div><input class="mi" id="incVNote" type="text" placeholder="e.g. Left note on windscreen, called owner">
+    <div style="font-size:11px;color:var(--t3);margin-top:-4px">Use the Third Party section below for their injuries and property damage.</div>
+  </div></div>
   <div class="sl" style="margin:12px 0 8px;font-size:12px">SECTION 2 - COMPANY PROPERTY</div>
   <div class="mlbl">Extent of Damage</div><textarea class="mi" id="incCompDamage" rows="2" style="resize:vertical" placeholder="Describe or N/A"></textarea>
   <div class="mlbl">Vehicle/Equipment Reg</div><input class="mi" id="incVehicleReg" type="text" placeholder="e.g. ABC123 or N/A">
@@ -6438,7 +6863,7 @@ async function publishShift(id){
   <div class="mlbl">Their Injuries</div><textarea class="mi" id="incThirdInjuries" rows="2" style="resize:vertical" placeholder="Describe or N/A"></textarea>
   <div class="mlbl">Their Property Damage</div><textarea class="mi" id="incThirdDamage" rows="2" style="resize:vertical" placeholder="Describe or N/A"></textarea>
   <div class="sl" style="margin:12px 0 8px;font-size:12px">SECTION 4 - PHOTO</div>
-  <div class="mlbl">Attach Photo (optional)</div><input class="mi" id="incPhoto" type="file" accept="image/*" style="padding:8px">
+  <div class="mlbl">Attach Photos (optional, up to 5, full quality)</div><input class="mi" id="incPhoto" type="file" accept="image/*" multiple style="padding:8px">
   <div class="sl" style="margin:12px 0 8px;font-size:12px">SECTION 5 - ACKNOWLEDGEMENT</div>
   <div style="font-size:11px;color:var(--t2);margin-bottom:8px">I acknowledge this information is true and correct.</div>
   <div class="mlbl">Signature</div>
