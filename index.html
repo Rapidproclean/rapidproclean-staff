@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<!-- v71.0 — v70 + documents can be "Must finish before shift" (blocks sign-in until done) or "Flexible" (optional due date + 2-day reminder), set per document or per person; admin "Unlock" button (24h); red/orange Tracker + checklist states. Previous: v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
+<!-- v72.0 — v71 + Must/Flexible setting on folders (create + settings), on documents uploaded into folders, and on each document (edit screen); folder default, document override. Previous: v71.0 — v70 + documents can be "Must finish before shift" (blocks sign-in until done) or "Flexible" (optional due date + 2-day reminder), set per document or per person; admin "Unlock" button (24h); red/orange Tracker + checklist states. Previous: v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
 <!-- v54.0 — v53 + signed PDF: tappable original-document link, file name / document ID / version, copy of the original attached inside the signed PDF when it is a PDF (pdf-lib); no SQL -->
 <!-- v53.0 — v52 + rename folders (in folder Settings) and rename documents (✏️ Rename button); no SQL -->
 <!-- v52.0 — v51 + Update document (version number, note, admin version history, notify, sign again); admin tabs: All removed, Signed by staff renamed Training signed -->
@@ -566,6 +566,10 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn sc sm" id="dfTyT" style="flex:1;margin:0" onclick="dfSetType('training')">📚 Training</button><button class="btn sc sm" id="dfTyP" style="flex:1;margin:0" onclick="dfSetType('policy')">📋 Policy</button></div>
   <div class="mlbl">Requires signature before sign in?</div>
   <select class="msel" id="dfSg"><option value="no">No — read only</option><option value="yes">Yes — must sign before sign in</option></select>
+  <div class="mlbl">When must they finish it?</div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn sc sm" id="dfRqN" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('df',null)">Not set</button><button class="btn sc sm" id="dfRqM" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('df',true)">🔒 Must finish before shift</button><button class="btn sc sm" id="dfRqF" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('df',false)">🕒 Flexible</button></div>
+  <div id="dfRqT" style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:8px"></div>
+  <div id="dfDueBox" style="display:none;margin-bottom:10px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Due date (optional)</div><input class="mi" id="dfDue" type="date" style="margin:0"></div>
   <div class="mlbl">Who can see this folder?</div>
   <label style="display:flex;align-items:center;gap:10px;padding:6px 2px 10px;font-size:14px;font-weight:600;cursor:pointer"><input type="checkbox" id="dfAll" checked onchange="dfToggleAll()" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">All Staff</label>
   <div id="dfPickBox" style="display:none">
@@ -595,6 +599,11 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <select class="msel" id="acSg"><option value="no">No — read only</option><option value="yes">Yes — must sign before sign in</option></select>
   </div>
   <div id="acPersonal" style="display:none;font-size:12px;color:var(--t3);margin-bottom:10px">🗂 Personal folder. It shows under "My documents" for that staff member.</div>
+  <div id="acRqBox"><div class="mlbl">When must they finish it?</div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn sc sm" id="acRqN" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ac',null)">Not set</button><button class="btn sc sm" id="acRqM" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ac',true)">🔒 Must finish before shift</button><button class="btn sc sm" id="acRqF" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ac',false)">🕒 Flexible</button></div>
+  <div id="acRqT" style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:8px"></div>
+  <div id="acDueBox" style="display:none;margin-bottom:10px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Due date (optional)</div><input class="mi" id="acDue" type="date" style="margin:0"></div>
+</div>
   <div class="mlbl">Who can see this folder?</div>
   <label style="display:flex;align-items:center;gap:10px;padding:6px 2px 10px;font-size:14px;font-weight:600;cursor:pointer"><input type="checkbox" id="acAll" onchange="acToggleAll()" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">All Staff</label>
   <div id="acPickBox" style="display:none">
@@ -602,7 +611,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ebtn" onclick="pkAll('acList','acSq')">Select all</button><button class="ebtn" onclick="pkClear('acList','acSq')">Clear</button><span id="acListN" style="font-size:11px;color:var(--t3);margin-left:auto">0 selected</span></div>
     <div id="acList" style="max-height:260px;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 8px;margin-bottom:12px"></div>
   </div>
-  <label style="display:flex;align-items:center;gap:10px;padding:4px 2px 12px;font-size:13px;cursor:pointer"><input type="checkbox" id="acNt" checked style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">Notify newly added staff</label>
+  <label style="display:flex;align-items:center;gap:10px;padding:4px 2px 12px;font-size:13px;cursor:pointer"><input type="checkbox" id="acNt" checked style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">Notify staff (newly added staff, and everyone if the finish setting changed)</label>
   <button class="btn pu" onclick="saveFolderAccess()">Save Settings</button>
   <button class="btn sc" onclick="closeM('ACM')">Cancel</button>
 </div></div>
@@ -613,6 +622,10 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="mlbl">Files (PDF, Word, Image — multiple OK)</div>
   <input type="file" id="udFile" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" multiple style="margin-bottom:6px;font-size:13px">
   <div style="font-size:10px;color:var(--t3);margin-bottom:10px">Multiple files allowed</div>
+  <div class="mlbl">When must they finish it?</div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn sc sm" id="udRqN" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ud',null)">Same as folder</button><button class="btn sc sm" id="udRqM" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ud',true)">🔒 Must finish before shift</button><button class="btn sc sm" id="udRqF" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ud',false)">🕒 Flexible</button></div>
+  <div id="udRqT" style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:8px"></div>
+  <div id="udDueBox" style="display:none;margin-bottom:10px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Due date (optional)</div><input class="mi" id="udDue" type="date" style="margin:0"></div>
   <div class="mlbl">Require signature before sign in?</div>
   <select class="msel" id="udSg"><option value="no">No</option><option value="yes">Yes — must sign before sign in</option></select>
   <label style="display:flex;align-items:center;gap:10px;padding:2px 2px 12px;font-size:13px;cursor:pointer"><input type="checkbox" id="udNt" checked style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">Notify the staff who can see this folder</label>
@@ -983,7 +996,7 @@ async function checkTraining(){
     }).concat(docs.filter(function(d){
       return d.audience && d.doc_type==='training' && (d.audience==='all'||myAsg.indexOf(d.id)!==-1) && signed.indexOf(d.id)===-1;
     }));
-    try{var rqm=await rqMine_();needed=needed.filter(function(d){return rqFor(d,rqm[d.id]).m!==false})}catch(e){}   // v71: flexible = never blocks
+    try{var rqm=await rqMine_();needed=needed.filter(function(d){return rqFor(d,rqm[d.id],folders.find(function(x){return x.id===d.folder_id})).m!==false})}catch(e){}   // v71: flexible = never blocks
     if(!needed.length)return false;
     var tbl=q('TBL');tbl.innerHTML='';
     needed.forEach(function(d){
@@ -2430,7 +2443,7 @@ async function renderAdminDocs(el2){
   var cb=document.createElement('button');cb.className='btn pu sm';cb.style.cssText='margin:0;flex:1';cb.textContent='+ Create Folder';
   cb.onclick=function(){
     q('dfNm').value='';q('dfDs').value='';q('dfSg').value='no';q('dfFile').value='';q('dfSq').value='';q('dfXq').value='';
-    q('dfAll').checked=true;q('dfNt').checked=true;q('dfPickBox').style.display='none';_dfType=null;dfPaintType();
+    q('dfAll').checked=true;q('dfNt').checked=true;q('dfPickBox').style.display='none';_dfType=null;dfPaintType();rqPInit('df',null,'');
     pkInit('dfList',staffPickItems(),[]);pkRender('dfList','dfSq');
     var fnm={};folders.forEach(function(f){fnm[f.id]=f.name});
     pkInit('dfX',docs.map(function(d){return {id:d.id,label:d.name,sub:'in '+(fnm[d.folder_id]||'a folder')}}),[]);pkRender('dfX','dfXq');
@@ -2686,6 +2699,7 @@ async function saveDocFolder(){
   toast('Creating folder...');
   try{
     var frow={name:nm,description:ds||null,requires_signature:sg,staff_folder_id:all?null:ids[0],folder_type:_dfType};
+    var rqf=rqPGet('df');if(rqf.m!==null){frow.must_before_shift=rqf.m;frow.due_date=rqf.due}
     var ins=await db.from('rpc_doc_folders').insert(frow).select();
     if(ins.error&&/folder_type/i.test(ins.error.message||'')){delete frow.folder_type;ins=await db.from('rpc_doc_folders').insert(frow).select();toast('Folder created, but its type was not saved. Run the one-time database step (SQL) first.')}
     if(ins.error)throw ins.error;
@@ -2714,8 +2728,8 @@ async function saveDocFolder(){
       try{
         var rc=all?allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id}):ids;
         if(rc.length){
-          var msg='Folder "'+nm+'" is available'+(added?' ('+added+' document'+(added>1?'s':'')+')':'')+(sg==='yes'?'. Signature required.':'. Please review.');
-          await db.from('rpc_notifications').insert(rc.map(function(i){return {staff_id:i,title:'New Folder',message:msg,icon:'📁',is_read:false}}));
+          var msg='Folder "'+nm+'" is available'+(added?' ('+added+' document'+(added>1?'s':'')+')':'')+(sg==='yes'?'. Signature required.':'. Please review.')+rqSuffix(rqf.m,rqf.due);
+          await db.from('rpc_notifications').insert(rc.map(function(i){return {staff_id:i,title:rqf.m===true?'Required before shift':'New Folder',message:msg,icon:'📁',is_read:false}}));
         }
       }catch(e){}
     }
@@ -2738,6 +2752,7 @@ async function openFolderAccess(fid){
   _acPrev=isAll?null:cur.slice();
   q('acT').textContent='Settings — '+f.name;q('acNm').value=f.name||'';
   _acType=fType(f);q('acSg').value=f.requires_signature==='yes'?'yes':'no';q('acTypeBox').style.display=_acType==='personal'?'none':'';q('acPersonal').style.display=_acType==='personal'?'block':'none';acPaint();
+  q('acRqBox').style.display=_acType==='personal'?'none':'';rqPInit('ac',f.must_before_shift,f.due_date);
   q('acAll').checked=isAll;q('acSq').value='';q('acNt').checked=true;
   q('acPickBox').style.display=isAll?'none':'block';
   pkInit('acList',staffPickItems(),cur);pkRender('acList','acSq');
@@ -2767,6 +2782,8 @@ async function saveFolderAccess(){
     }
     if(all&&hasT){var d2=await db.from('rpc_folder_access').delete().eq('folder_id',fid);if(d2.error)throw d2.error}
     var fu={staff_folder_id:all?null:ids[0]};if(renamed)fu.name=newName;if(typeChanged)fu.folder_type=typeNew;if(sigChanged)fu.requires_signature=sigNew;
+    var rqa=rqPGet('ac'),rqChg=_acType!=='personal'&&((rqa.m!==((f.must_before_shift===true||f.must_before_shift===false)?f.must_before_shift:null))||((rqa.due||'')!==(f.due_date||'')));
+    if(rqChg){fu.must_before_shift=rqa.m;fu.due_date=rqa.due}
     var u=await db.from('rpc_doc_folders').update(fu).eq('id',fid);
     if(u.error)throw u.error;
     if(q('acNt').checked){
@@ -2776,7 +2793,11 @@ async function saveFolderAccess(){
         var added=now.filter(function(i){return before.indexOf(i)===-1});
         if(added.length){
           var msg='You now have access to "'+newName+'"'+(f.requires_signature==='yes'?'. Signature required.':'. Please review.');
-          await db.from('rpc_notifications').insert(added.map(function(i){return {staff_id:i,title:'New Folder',message:msg,icon:'📁',is_read:false}}));
+          await db.from('rpc_notifications').insert(added.map(function(i){return {staff_id:i,title:'New Folder',message:msg+rqSuffix(rqa.m,rqa.due),icon:'📁',is_read:false}}));
+        }
+        if(rqChg&&rqa.m!==null&&(rqa.m===true||rqa.due)){
+          var rest=now.filter(function(i){return added.indexOf(i)===-1});
+          if(rest.length)await db.from('rpc_notifications').insert(rest.map(function(i){return {staff_id:i,title:rqa.m===true?'Required before shift':'Due date set',message:'Folder "'+newName+'":'+rqSuffix(rqa.m,rqa.due),icon:rqa.m===true?'🔒':'🕒',is_read:false}}));
         }
       }catch(e){}
     }
@@ -2797,14 +2818,14 @@ async function openUploadDoc(fid){
     if(error)throw error;
     if(!folders||!folders.length){toast('Create a folder first, or use Send Doc to send without a folder');return}
     _udFolders=folders;q('udFq').value='';udFill(fid);
-    q('udNm').value='';q('udFile').value='';q('udSg').value='no';q('udNt').checked=true;openM('UDM');
+    q('udNm').value='';q('udFile').value='';q('udSg').value='no';q('udNt').checked=true;rqPInit('ud',null,'');openM('UDM');
   }catch(e){toast('Error loading folders: '+(e.message||'Check database setup'))}
 }
 
 async function saveDocUpload(){
   const fidRaw=q('udFd').value,fid=parseInt(fidRaw);
   if(fidRaw===''||isNaN(fid)){toast('Select a folder first');return}
-  const nm=q('udNm').value.trim(),files=q('udFile').files,sg=q('udSg').value;
+  const nm=q('udNm').value.trim(),files=q('udFile').files,sg=q('udSg').value;const rqu=rqPGet('ud');
   if(!files||!files.length){toast('Select at least one file');return}
   toast('Uploading '+files.length+' file'+(files.length>1?'s':'')+'...');
   let cnt=0;const staff=allStaff.filter(s=>!s.is_admin);const upNames=[];const newIds=[];
@@ -2817,14 +2838,14 @@ async function saveDocUpload(){
       const {error:ue}=await db.storage.from('rpc-photos').upload(fn,file,{contentType:file.type,upsert:true});
       if(ue){toast('Upload failed: '+ue.message);continue}
       const {data:ud}=db.storage.from('rpc-photos').getPublicUrl(fn);
-      const {data:insD,error:ie}=await db.from('rpc_documents').insert({folder_id:fid||null,name,url:ud.publicUrl,storage_path:fn}).select('id');
+      const {data:insD,error:ie}=await db.from('rpc_documents').insert(Object.assign({folder_id:fid||null,name,url:ud.publicUrl,storage_path:fn},rqu.m!==null?{must_before_shift:rqu.m,due_date:rqu.due}:{})).select('id');
       if(ie){toast('Save failed: '+ie.message);continue}
       if(sg==='yes'&&fid)await db.from('rpc_doc_folders').update({requires_signature:'yes'}).eq('id',fid);
       if(!fid&&insD&&insD[0])newIds.push(insD[0].id);
       cnt++;upNames.push(name);
     }catch(e){toast('Error: '+(e.message||'Upload failed'))}
   }
-  if(cnt>0&&fid&&q('udNt').checked){try{const rc=await folderRecipients(fid);if(rc.length){const msg=upNames.length===1?'"'+upNames[0]+'" uploaded. Please review.':upNames.length+' new documents uploaded. Please review.';await db.from('rpc_notifications').insert(rc.map(function(id){return {staff_id:id,title:'New Document',message:msg,icon:'📄',is_read:false}}))}}catch(e){}}
+  if(cnt>0&&fid&&q('udNt').checked){try{const rc=await folderRecipients(fid);if(rc.length){let rqm2=rqu.m,rqd2=rqu.due;if(rqm2===null){try{const fr2=await db.from('rpc_doc_folders').select('must_before_shift,due_date').eq('id',fid).limit(1);const fo2=fr2.data&&fr2.data[0];if(fo2&&(fo2.must_before_shift===true||fo2.must_before_shift===false)){rqm2=fo2.must_before_shift;rqd2=fo2.due_date}}catch(e){}}const msg=(upNames.length===1?'"'+upNames[0]+'" uploaded. Please review.':upNames.length+' new documents uploaded. Please review.')+rqSuffix(rqm2,rqd2);await db.from('rpc_notifications').insert(rc.map(function(id){return {staff_id:id,title:rqm2===true?'Required before shift':'New Document',message:msg,icon:rqm2===true?'🔒':'📄',is_read:false}}))}}catch(e){}}
   if(cnt>0){closeM('UDM');toast(cnt+' document'+(cnt>1?'s':'')+' uploaded ✅');renderDocs();loadNotifs();if(newIds.length)openSend(newIds);}
   else toast('No files were uploaded. Check the errors above.');
 }
@@ -4924,13 +4945,14 @@ function rxShowLast(){
 var _rqSd={must:null},_rqMine={},_asgRq={};
 function rqD(due){try{return new Date(due+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}catch(e){return due}}
 function rqDays(due){return Math.round((Date.parse(due+'T00:00:00Z')-Date.parse(todayStr()+'T00:00:00Z'))/864e5)}
-function rqFor(d,row){
+function rqFor(d,row,fo){
   var m=d?d.must_before_shift:null,due=(d&&d.due_date)||'';
   if(d&&d.audience==='selected'&&row&&row.must_before_shift!==null&&row.must_before_shift!==undefined){m=row.must_before_shift;due=row.due_date||''}
+  else if(d&&!d.audience&&m!==true&&m!==false&&fo&&(fo.must_before_shift===true||fo.must_before_shift===false)){m=fo.must_before_shift;due=fo.due_date||''}   // v72: folder default
   return {m:(m===true||m===false)?m:null,due:due}
 }
-function rqState(c,d,row){
-  var f=rqFor(d,row);c.req=f.m===true?'must':(f.m===false?'flex':'');c.due=f.due;
+function rqState(c,d,row,fo){
+  var f=rqFor(d,row,fo);c.req=f.m===true?'must':(f.m===false?'flex':'');c.due=f.due;
   if(c.st==='await'||c.st==='resign'){
     c.base=c.st;
     if(c.req==='must')c.st='must';
@@ -5047,6 +5069,19 @@ async function rqRemind(){
     loadNotifs();
   }catch(e){}
 }
+
+// ═══ v72: Must/Flexible picker for folders and for documents inside folders ═══
+var _rqP={};
+function rqPaint(p){
+  var m=_rqP[p]===undefined?null:_rqP[p];
+  [['N',null],['M',true],['F',false]].forEach(function(a){var b=q(p+'Rq'+a[0]);if(!b)return;var on=m===a[1];b.style.background=on?'var(--nv)':'';b.style.color=on?'#fff':''});
+  var bx=q(p+'DueBox');if(bx)bx.style.display=m===false?'':'none';
+  var t=q(p+'RqT');if(t)t.textContent=m===true?'Staff cannot sign in to their next shift until they finish it. You can unlock a person from the Admin page.':(m===false?'Staff can finish it later. Optional due date, with a reminder 2 days before.':(p==='ud'||p==='rn'?'Follows the folder setting (if the folder has none, it works as before).':'Not set, so it works as before (training that needs a signature stops sign-in, policies show a reminder).'));
+}
+function rqPSet(p,m){_rqP[p]=m;rqPaint(p)}
+function rqPInit(p,m,due){_rqP[p]=(m===true||m===false)?m:null;var e=q(p+'Due');if(e)e.value=due||'';rqPaint(p)}
+function rqPGet(p){var m=_rqP[p]===undefined?null:_rqP[p];var e=q(p+'Due');return {m:m,due:m===false?((e&&e.value)||null):null}}
+function rqSuffix(m,due){return m===true?' Required before your next shift.':(m===false&&due?' Please finish by '+rqD(due)+'.':'')}
 
 function bkShowLast(){
   const el=q('BkLast');if(!el)return;
@@ -5646,17 +5681,20 @@ async function openDocStatus(did){
 var _rnId=null;
 function openRenameDoc(id){
   var d=(_docsCache||[]).find(function(x){return x.id===id});if(!d)return;
-  _rnId=id;q('rnNm').value=d.name||'';openM('RnM');
+  _rnId=id;q('rnNm').value=d.name||'';q('rnRqBox').style.display=d.audience?'none':'';q('rnRqNote').style.display=d.audience?'':'none';rqPInit('rn',d.must_before_shift,d.due_date);openM('RnM');
 }
 async function saveRenameDoc(){
   var d=(_docsCache||[]).find(function(x){return x.id===_rnId});if(!d)return;
   var nm=(q('rnNm').value||'').trim();
   if(!nm){toast('Name cannot be empty');return}
-  if(nm===d.name){closeM('RnM');return}
+  var rqr=rqPGet('rn'),rqOld=(d.must_before_shift===true||d.must_before_shift===false)?d.must_before_shift:null;
+  var rqCh=!d.audience&&(rqr.m!==rqOld||(rqr.due||'')!==(d.due_date||''));
+  if(nm===d.name&&!rqCh){closeM('RnM');return}
   try{
-    var r=await db.from('rpc_documents').update({name:nm}).eq('id',d.id);
+    var rup={};if(nm!==d.name)rup.name=nm;if(rqCh){rup.must_before_shift=rqr.m;rup.due_date=rqr.due}
+    var r=await db.from('rpc_documents').update(rup).eq('id',d.id);
     if(r.error)throw r.error;
-    closeM('RnM');toast('Renamed ✅');renderDocs();
+    closeM('RnM');toast('Saved ✅');renderDocs();
   }catch(e){toast('Error: '+((e&&e.message)||'try again'))}
 }
 // v52: Update document — replaces the file on the same document, keeps the old file as a version
@@ -5837,7 +5875,7 @@ function trkCompute(docs,folders,signed,accMap,asgIds,rdRows){
       else if(!needsSign&&rd[d.id]&&rd[d.id][i])c={st:'read',at:rd[d.id][i]};
       else if(sgOld[d.id]&&sgOld[d.id][i])c={st:'resign',at:sgOld[d.id][i]};
       else c={st:'await',at:null};
-      rqState(c,d,_asgRq[d.id]&&_asgRq[d.id][i]);
+      rqState(c,d,_asgRq[d.id]&&_asgRq[d.id][i],f);
       if(c.st==='signed'||c.st==='read')done++;
       cells[i]=c;
     });
@@ -6012,7 +6050,7 @@ function ckCompute(dAll,allFolders,signedRows,readsMine,myAsg,accIds){
     else if(!needsSign&&readsMine[d.id])c={st:'read',at:readsMine[d.id]};
     else if(sgOld[d.id])c={st:'resign',at:sgOld[d.id]};
     else c={st:'await',at:null};
-    rqState(c,d,_rqMine[d.id]);
+    rqState(c,d,_rqMine[d.id],f);
     rows.push({d:d,t:t,needsSign:needsSign,c:c});
   });
   rows.sort(function(a,b){
@@ -6553,11 +6591,17 @@ async function publishShift(id){
   <button class="btn sc" id="sdStop" style="display:none" onclick="sdStop()">Stop sending (follow the folder again)</button>
   <button class="btn sc" onclick="closeM('SendM')">Cancel</button>
 </div></div>
-<div class="mov" id="RnM"><div class="msh"><div class="mh"></div><div class="mt">✏️ Rename document</div>
+<div class="mov" id="RnM"><div class="msh"><div class="mh"></div><div class="mt">✏️ Edit document</div>
   <div class="mlbl">Document name</div>
   <input class="mi" id="rnNm" type="text" maxlength="160" placeholder="Document name" style="margin-bottom:6px">
-  <div style="font-size:10px;color:var(--t3);margin-bottom:12px">Only the name changes. The file, staff and signatures stay the same. Signed PDFs already made keep the old name written inside them.</div>
-  <button class="btn nv" id="rnGo" onclick="saveRenameDoc()">Save name</button>
+  <div style="font-size:10px;color:var(--t3);margin-bottom:12px">Only the name and the finish setting change. The file, staff and signatures stay the same. Signed PDFs already made keep the old name written inside them.</div>
+  <div id="rnRqBox" style="margin-top:6px"><div class="mlbl">When must they finish it?</div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn sc sm" id="rnRqN" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('rn',null)">Same as folder</button><button class="btn sc sm" id="rnRqM" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('rn',true)">🔒 Must finish before shift</button><button class="btn sc sm" id="rnRqF" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('rn',false)">🕒 Flexible</button></div>
+  <div id="rnRqT" style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:8px"></div>
+  <div id="rnDueBox" style="display:none;margin-bottom:10px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Due date (optional)</div><input class="mi" id="rnDue" type="date" style="margin:0"></div>
+</div>
+  <div id="rnRqNote" style="display:none;font-size:11px;color:var(--t3);margin-bottom:12px">This document was sent directly to staff. Change its Must / Flexible setting from "Send document".</div>
+  <button class="btn nv" id="rnGo" onclick="saveRenameDoc()">Save</button>
   <button class="btn sc" onclick="closeM('RnM')">Cancel</button>
 </div></div>
 <div class="mov" id="UpdM"><div class="msh"><div class="mh"></div><div class="mt">🔄 Update document</div>
