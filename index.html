@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<!-- v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
+<!-- v71.0 — v70 + documents can be "Must finish before shift" (blocks sign-in until done) or "Flexible" (optional due date + 2-day reminder), set per document or per person; admin "Unlock" button (24h); red/orange Tracker + checklist states. Previous: v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
 <!-- v54.0 — v53 + signed PDF: tappable original-document link, file name / document ID / version, copy of the original attached inside the signed PDF when it is a PDF (pdf-lib); no SQL -->
 <!-- v53.0 — v52 + rename folders (in folder Settings) and rename documents (✏️ Rename button); no SQL -->
 <!-- v52.0 — v51 + Update document (version number, note, admin version history, notify, sign again); admin tabs: All removed, Signed by staff renamed Training signed -->
@@ -873,7 +873,7 @@ async function startApp(){
   await Promise.all([loadStaff(),loadSites()]);
   buildNav();tick();setInterval(tick,1000);
   setInterval(()=>{if(q('p-home').classList.contains('on')&&Date.now()>phHold)renderHome()},30000);
-  if(!CU.is_admin){checkTraining();plRefresh(false)}
+  if(!CU.is_admin){checkTraining();plRefresh(false);try{rqRemind()}catch(e){}}
   loadNotifs();goHome();
   if(CU.must_change)openPinChange(true);   // v59
 }
@@ -983,6 +983,7 @@ async function checkTraining(){
     }).concat(docs.filter(function(d){
       return d.audience && d.doc_type==='training' && (d.audience==='all'||myAsg.indexOf(d.id)!==-1) && signed.indexOf(d.id)===-1;
     }));
+    try{var rqm=await rqMine_();needed=needed.filter(function(d){return rqFor(d,rqm[d.id]).m!==false})}catch(e){}   // v71: flexible = never blocks
     if(!needed.length)return false;
     var tbl=q('TBL');tbl.innerHTML='';
     needed.forEach(function(d){
@@ -1333,8 +1334,10 @@ async function doTog(staffId,staffName,isIn,shiftId,site){
   // SAFETY: always enforce today's date — never allow signing in/out against a past shift
   const today=todayStr();
   const _plSk=_plSkip;_plSkip=false;
-  if(!isIn&&staffId===CU.id){const t=await checkTraining();if(t){toast('⚠️ Complete training before signing in');return}}
-  if(!isIn&&staffId===CU.id&&!CU.is_admin&&!_plSk){if(await plRefresh(true)){_plResume=function(){doTog(staffId,staffName,isIn,shiftId,site)};return}}
+  if(!isIn&&staffId===CU.id&&!CU.is_admin){if(await rqGate())return}   // v71: required-before-shift items
+  const _unl=(!isIn&&staffId===CU.id&&!CU.is_admin)?(await rqUnlockSt()==='yes'):false;
+  if(!isIn&&staffId===CU.id&&!_unl){const t=await checkTraining();if(t){toast('⚠️ Complete training before signing in');return}}
+  if(!isIn&&staffId===CU.id&&!CU.is_admin&&!_plSk&&!_unl){if(await plRefresh(true)){_plResume=function(){doTog(staffId,staffName,isIn,shiftId,site)};return}}
   toast('📍 Getting location...');
   const gps=await getGPS();
   const now=new Date().toISOString();
@@ -2373,6 +2376,7 @@ async function renderStaffDocs(el2){
   if(!readsRows.length){rdCard.innerHTML='<div class="cr"><div class="cs">No policies marked as read yet</div></div>'}
   else readsRows.forEach(function(r){var row=document.createElement('div');row.className='cr';row.innerHTML='<div><div class="cl" style="font-size:13px">'+esc(rdName[r.doc_id]||'Policy')+'</div><div class="cs">Read '+fmtD(r.read_at)+'</div></div>';rdCard.appendChild(row)});
   el2.appendChild(rdCard);
+  try{_rqMine=await rqMine_()}catch(e){}
   try{ckBuild(el2,ckCompute(dR.data||[],allFolders,signed,readsMine,myAsg,accIds))}catch(e){console.error('checklist',e)}
   if(Object.keys(_stTabs).length)stTabApply(el2);
 }
@@ -2393,6 +2397,7 @@ async function renderAdminDocs(el2){
   }
   var folders=fR.data||[],docs=dR.data||[],signed=sR.data||[];
   _docsCache=docs;_foldersCache=folders;
+  try{_asgRq={};var gRq=await db.from('rpc_doc_assign').select('doc_id,staff_id,must_before_shift,due_date');if(!gRq.error)(gRq.data||[]).forEach(function(r){(_asgRq[r.doc_id]=_asgRq[r.doc_id]||{})[r.staff_id]=r})}catch(e){}
   var asgMap={},asgIds={};try{var gR0=await db.from('rpc_doc_assign').select('doc_id,staff_id');(gR0.data||[]).forEach(function(r){asgMap[r.doc_id]=(asgMap[r.doc_id]||0)+1;(asgIds[r.doc_id]=asgIds[r.doc_id]||[]).push(r.staff_id)})}catch(e){}
   var hist=[];try{var hhA=await db.from('rpc_signed_history').select('*').order('archived_at',{ascending:false});hist=hhA.data||[]}catch(e){}
   var rdRows=[];try{var rrA=await db.from('rpc_policy_reads').select('*');rdRows=rrA.data||[]}catch(e){}
@@ -3758,7 +3763,7 @@ async function renderAdmin(){
   try{bkShowLast()}catch(e){}
   try{rxShowLast()}catch(e){}
   ensureJobTypes(true).then(renderJtList);
-  q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).map(s=>{const av=AV[s.color||'a']||AV.a;return'<div class="cr" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:8px;flex:1">'+(s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>')+'<div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+' · PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div></div></div><div style="display:flex;gap:2px;flex-shrink:0">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
+  q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).map(s=>{const av=AV[s.color||'a']||AV.a;return'<div class="cr" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:8px;flex:1">'+(s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>')+'<div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+' · PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div></div></div><div style="display:flex;gap:2px;flex-shrink:0">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
   q('SiteList').innerHTML=allSites.map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
   filterRows('StaffList','stSq');filterRows('SiteList','siSq');
   // Bottom spacer
@@ -4914,6 +4919,135 @@ function rxShowLast(){
   }
 }
 
+// ═══ v71: MUST FINISH BEFORE SHIFT / FLEXIBLE (documents) ═══
+// rpc_documents.must_before_shift (true / false / empty = old behaviour), due_date; rpc_doc_assign.must_before_shift, due_date (per person); rpc_doc_unlock (admin unlock)
+var _rqSd={must:null},_rqMine={},_asgRq={};
+function rqD(due){try{return new Date(due+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}catch(e){return due}}
+function rqDays(due){return Math.round((Date.parse(due+'T00:00:00Z')-Date.parse(todayStr()+'T00:00:00Z'))/864e5)}
+function rqFor(d,row){
+  var m=d?d.must_before_shift:null,due=(d&&d.due_date)||'';
+  if(d&&d.audience==='selected'&&row&&row.must_before_shift!==null&&row.must_before_shift!==undefined){m=row.must_before_shift;due=row.due_date||''}
+  return {m:(m===true||m===false)?m:null,due:due}
+}
+function rqState(c,d,row){
+  var f=rqFor(d,row);c.req=f.m===true?'must':(f.m===false?'flex':'');c.due=f.due;
+  if(c.st==='await'||c.st==='resign'){
+    c.base=c.st;
+    if(c.req==='must')c.st='must';
+    else if(c.req==='flex'&&c.due&&rqDays(c.due)<0)c.st='overdue';
+  }
+  return c;
+}
+async function rqMine_(){
+  var out={};
+  try{var r=await db.from('rpc_doc_assign').select('doc_id,must_before_shift,due_date').eq('staff_id',CU.id);
+    if(r.error)r=await db.from('rpc_doc_assign').select('doc_id').eq('staff_id',CU.id);
+    (r.data||[]).forEach(function(x){out[x.doc_id]=x})}catch(e){}
+  return out;
+}
+function rqSet(m){
+  _rqSd.must=m;
+  var a=q('sdRqM'),b=q('sdRqF');
+  if(a){a.style.background=m===true?'var(--nv)':'';a.style.color=m===true?'#fff':''}
+  if(b){b.style.background=m===false?'var(--nv)':'';b.style.color=m===false?'#fff':''}
+  var db2=q('sdDueBox');if(db2)db2.style.display=m===false?'':'none';
+  var t=q('sdRqT');if(t)t.textContent=m===true?'Staff cannot sign in to their next shift until they finish it. You can unlock a person from the Admin page if needed.':(m===false?'Staff can finish it later. Optionally set a due date, and they get a reminder 2 days before.':'Choose one.');
+}
+function rqInitSend(d0,all){
+  var m=null,due='';
+  if(d0&&all){var f=rqFor(d0,null);m=f.m;due=f.due}
+  rqSet(m);var de=q('sdDue');if(de)de.value=due||'';
+  var ch=q('sdChg');if(ch)ch.checked=false;
+  var cb=q('sdChgBox');if(cb)cb.style.display=all?'none':'';
+}
+function rqSdAllChg(){var cb=q('sdChgBox');if(cb)cb.style.display=q('sdAll').checked?'none':''}
+// ---------- admin: unlock sign-in for a person (24 hours) ----------
+async function rqUnlock(id){
+  var st=allStaff.find(function(x){return x.id===id});if(!st)return;
+  if(!confirm('Let '+st.name+' sign in for the next 24 hours without finishing required items? Their items stay outstanding.'))return;
+  try{
+    var until=new Date(Date.now()+24*3600*1000).toISOString();
+    var r=await db.from('rpc_doc_unlock').insert({staff_id:id,until_at:until,by_name:CU.name});
+    if(r.error)throw r.error;
+    try{await db.from('rpc_notifications').insert({staff_id:id,title:'Sign-in unlocked',message:'The office has unlocked your sign-in for 24 hours. Please still finish your required items soon.',icon:'🔓',is_read:false})}catch(e){}
+    toast('Unlocked for '+st.name+' (24 hours) ✅');
+  }catch(e){toast(/relation|schema cache|column/i.test((e&&e.message)||'')?'One-time database step needed: run the v71 SQL in Supabase, then try again.':'Error: '+((e&&e.message)||'try again'))}
+}
+async function rqUnlockSt(){
+  try{
+    var r=await db.from('rpc_doc_unlock').select('until_at').eq('staff_id',CU.id).gt('until_at',new Date().toISOString()).limit(1);
+    if(r.error)return 'err';
+    return (r.data||[]).length?'yes':'no';
+  }catch(e){return 'err'}
+}
+// ---------- staff: what is outstanding ----------
+async function rqRows(){
+  var accIds=await myFolderAccessIds();
+  var rs=await Promise.all([
+    db.from('rpc_documents').select('*'),
+    db.from('rpc_doc_folders').select('*'),
+    db.from('rpc_signed_docs').select('doc_id,signed_at').eq('staff_id',CU.id),
+    db.from('rpc_policy_reads').select('doc_id,read_at').eq('staff_id',CU.id),
+    rqMine_()
+  ]);
+  if(rs[0].error||rs[1].error||rs[2].error)throw new Error('load');
+  var reads={};(rs[3].data||[]).forEach(function(r){reads[r.doc_id]=r.read_at});
+  _rqMine=rs[4];
+  return ckCompute(rs[0].data||[],rs[1].data||[],rs[2].data||[],reads,Object.keys(rs[4]).map(Number),accIds);
+}
+// returns true when sign-in must be stopped (a required item is outstanding and the person is not unlocked)
+async function rqGate(){
+  if(!CU||CU.is_admin)return false;
+  try{
+    var rows=await rqRows();
+    var items=rows.filter(function(r){return r.c.st==='must'});
+    if(!items.length)return false;
+    if((await rqUnlockSt())!=='no')return false;     // unlocked, or could not check: never lock anyone out
+    rqShow(items);return true;
+  }catch(e){return false}
+}
+function rqShow(items){
+  var o=q('RqO');if(o)o.remove();
+  o=document.createElement('div');o.id='RqO';
+  o.style.cssText='position:fixed;inset:0;z-index:650;background:rgba(5,20,40,.65);display:flex;align-items:flex-end;justify-content:center;font-family:var(--fn)';
+  var box=document.createElement('div');
+  box.style.cssText='background:var(--sf,#fff);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto';
+  box.innerHTML='<div style="font-size:16px;font-weight:800;color:#9c1c1c;margin-bottom:4px">🔒 Please finish these before your shift</div><div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:12px">You cannot sign in until these are done. Finish them below, then tap Sign In again. If you are stuck, call the office, they can unlock your sign-in.</div>';
+  var list=document.createElement('div');box.appendChild(list);
+  function draw(){
+    list.innerHTML='';
+    items.forEach(function(r){
+      var d=r.d,div=document.createElement('div');div.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:11px 12px;margin-bottom:9px;background:var(--cd)';
+      div.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--nv)">'+(r.t==='training'?'📚 ':'📋 ')+esc(d.name)+((d.version||1)>1?' (v'+d.version+')':'')+'</div><div style="font-size:11px;color:#9c1c1c;font-weight:700;margin-top:2px">'+(r.c.base==='resign'?'Updated — please '+(r.needsSign?'sign':'read')+' again':(r.needsSign?'Read and sign':'Read'))+'</div>';
+      var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:9px';
+      var rb=document.createElement('button');rb.className='btn sc sm';rb.style.cssText='margin:0;flex:1';rb.textContent='📖 Read';rb.onclick=function(){if(d.url)window.open(d.url,'_blank')};
+      var ab=document.createElement('button');ab.className='btn tl sm';ab.style.cssText='margin:0;flex:1';
+      if(r.needsSign){ab.textContent='✍️ Sign now';ab.onclick=function(){o.remove();openSign(d.id,d.name,d.url)}}
+      else{ab.textContent='✔ I have read this';ab.onclick=async function(){ab.disabled=true;var ok=await plMarkRead(d.id);if(!ok){ab.disabled=false;return}items=items.filter(function(x){return x.d.id!==d.id});if(!items.length){o.remove();toast('Thank you ✅ Now tap Sign In again');return}draw()}}
+      row.appendChild(rb);row.appendChild(ab);div.appendChild(row);list.appendChild(div);
+    });
+  }
+  draw();
+  var cl=document.createElement('button');cl.className='btn sc';cl.style.cssText='width:100%;margin-top:4px';cl.textContent='Close';cl.onclick=function(){o.remove()};box.appendChild(cl);
+  o.appendChild(box);document.body.appendChild(o);
+}
+// ---------- staff: reminder 2 days before a flexible due date (once per item, per phone) ----------
+async function rqRemind(){
+  if(!CU||CU.is_admin)return;
+  try{
+    var rows=await rqRows();
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i];
+      if(!(r.c.st==='await'||r.c.st==='resign'||r.c.st==='overdue')||r.c.req!=='flex'||!r.c.due)continue;
+      var dd=rqDays(r.c.due);if(dd>2)continue;
+      var key='rpc_rq_'+CU.id+'_'+r.d.id+'_'+r.c.due;
+      try{if(localStorage.getItem(key))continue;localStorage.setItem(key,'1')}catch(e){}
+      await db.from('rpc_notifications').insert({staff_id:CU.id,title:dd<0?'Overdue':'Due soon',message:'"'+r.d.name+'" '+(dd<0?'was due on ':'is due on ')+rqD(r.c.due)+(r.needsSign?'. Please read and sign it.':'. Please read it.'),icon:'⏰',is_read:false});
+    }
+    loadNotifs();
+  }catch(e){}
+}
+
 function bkShowLast(){
   const el=q('BkLast');if(!el)return;
   let info=null;try{info=JSON.parse(localStorage.getItem('rpc_last_backup')||'null')}catch(e){}
@@ -5385,6 +5519,7 @@ async function openSend(ids){
   q('sdAll').checked=all;sdToggleAll();q('sdSq').value='';q('sdMsg').value='';q('sdNt').checked=true;q('sdRe').checked=!d0.audience;
   q('sdStop').style.display=(_sdDocs.length===1&&d0.audience)?'':'none';
   pkInit('sdList',staffPickItems(),pre);pkRender('sdList','sdSq');
+  rqInitSend(d0,all);
   openM('SendM');
 }
 async function openSendNew(){
@@ -5396,11 +5531,14 @@ async function openSendNew(){
   sdSrc('up');
   q('sdAll').checked=true;sdToggleAll();q('sdSq').value='';q('sdMsg').value='';q('sdNt').checked=true;q('sdRe').checked=true;q('sdStop').style.display='none';
   pkInit('sdList',staffPickItems(),[]);pkRender('sdList','sdSq');
+  rqInitSend(null,true);
   openM('SendM');
 }
 async function saveSend(){
   var all=q('sdAll').checked,sel=pkGet('sdList'),type=_sdType;
   if(!type){toast('Choose Training or Policy');return}
+  if(_rqSd.must!==true&&_rqSd.must!==false){toast('Choose: Must finish before shift, or Flexible');return}
+  var rqDue=_rqSd.must===false?(q('sdDue').value||null):null,rqChg=!all&&q('sdChg')&&q('sdChg').checked;
   if(!all&&!sel.length){toast('Tick at least one staff member, or choose All staff');return}
   var notify=q('sdNt').checked,note=q('sdMsg').value.trim();
   var staffAll=allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id});
@@ -5434,6 +5572,7 @@ async function saveSend(){
     for(var i=0;i<_sdDocs.length;i++){
       var d=_sdDocs[i];
       var upv={doc_type:type,audience:all?'all':'selected'};
+      if(all){upv.must_before_shift=_rqSd.must;upv.due_date=rqDue}   // 'selected': each person's own setting is stored on their assignment
       if(q('sdRe').checked)upv.issued_at=new Date().toISOString();
       var up=await db.from('rpc_documents').update(upv).eq('id',d.id);
       if(up.error)throw up.error;
@@ -5447,14 +5586,15 @@ async function saveSend(){
         toAdd=sel.filter(function(s){return prev.indexOf(s)===-1});
         var toRem=prev.filter(function(s){return sel.indexOf(s)===-1});
         if(toRem.length){var dl=await db.from('rpc_doc_assign').delete().eq('doc_id',d.id).in('staff_id',toRem);if(dl.error)throw dl.error}
-        if(toAdd.length){var ins=await db.from('rpc_doc_assign').upsert(toAdd.map(function(s){return {doc_id:d.id,staff_id:s}}),{onConflict:'doc_id,staff_id'});if(ins.error)throw ins.error}
+        var wr=rqChg?sel:toAdd;
+        if(wr.length){var ins=await db.from('rpc_doc_assign').upsert(wr.map(function(s){return {doc_id:d.id,staff_id:s,must_before_shift:_rqSd.must,due_date:rqDue}}),{onConflict:'doc_id,staff_id'});if(ins.error)throw ins.error}
       }
       if(notify){
         var rc=all?staffAll:toAdd;
         if(rc.length){
           var again=q('sdRe').checked;
-          var msg=(again?(type==='training'?'Updated — please read and sign again: "':'Updated — please read again: "'):(type==='training'?'Please read and sign "':'Please read "'))+d.name+'"'+(note?' — '+note:'');
-          try{await db.from('rpc_notifications').insert(rc.map(function(s){return {staff_id:s,title:type==='training'?'Training to sign':'New policy',message:msg,icon:type==='training'?'📚':'📋',is_read:false}}))}catch(e){}
+          var msg=(again?(type==='training'?'Updated — please read and sign again: "':'Updated — please read again: "'):(type==='training'?'Please read and sign "':'Please read "'))+d.name+'"'+(_rqSd.must?' — required before your next shift':(rqDue?' — please finish by '+rqD(rqDue):''))+(note?' — '+note:'');
+          try{await db.from('rpc_notifications').insert(rc.map(function(s){return {staff_id:s,title:_rqSd.must?'Required before shift':(type==='training'?'Training to sign':'New policy'),message:msg,icon:_rqSd.must?'🔒':(type==='training'?'📚':'📋'),is_read:false}}))}catch(e){}
         }
       }
     }
@@ -5611,7 +5751,8 @@ async function plData(){
   var iss={};docs.forEach(function(d){iss[d.id]=d.issued_at});
   (res[1].data||[]).forEach(function(r){read[r.doc_id]=1});(res[3].data||[]).forEach(function(r){if(sigValid(r.signed_at,iss[r.doc_id]))read[r.doc_id]=1});
   var mine={};(res[2].data||[]).forEach(function(r){mine[r.doc_id]=1});
-  return docs.filter(function(d){return d.doc_type==='policy'&&(d.audience==='all'||(d.audience==='selected'&&mine[d.id]))&&!read[d.id]});
+  var rqm={};try{rqm=await rqMine_()}catch(e){}
+  return docs.filter(function(d){return d.doc_type==='policy'&&(d.audience==='all'||(d.audience==='selected'&&mine[d.id]))&&!read[d.id]&&rqFor(d,rqm[d.id]).m!==false});
 }
 async function plRefresh(show){
   if(!CU||CU.is_admin)return false;
@@ -5656,11 +5797,17 @@ function plLater(){
   if(_plResume){var f=_plResume;_plResume=null;_plSkip=true;f()}
 }
 // ═══ v68: Training & Policy TRACKER (who has done what) ═══
-var _trk={A:null,qd:'',qs:'',ty:'all',out:false,box:null};
-var TRK_LAB={signed:'Signed',read:'Read',await:'Awaiting',resign:'Needs re-sign'};
-var TRK_COL={signed:['#d8f3e3','#14683a'],read:['#dbeafe','#1e4e9a'],await:['#fff4c2','#7a5a00'],resign:['#ffe0c2','#9a4a00']};
+var _trk={A:null,qd:'',qs:'',ty:'all',out:false,rq:'',box:null};
+var TRK_LAB={signed:'Signed',read:'Read',await:'Awaiting',resign:'Needs re-sign',must:'Required',overdue:'Overdue'};
+var TRK_COL={signed:['#d8f3e3','#14683a'],read:['#dbeafe','#1e4e9a'],await:['#fff4c2','#7a5a00'],resign:['#ffe0c2','#9a4a00'],must:['#ffd0d0','#9c1c1c'],overdue:['#ffc58a','#7a3300']};
 function trkDate(iso){try{return new Date(iso).toLocaleDateString('en-AU',{day:'numeric',month:'short'})}catch(e){return ''}}
-function trkText(c){return c?(TRK_LAB[c.st]+((c.st==='signed'||c.st==='read')&&c.at?' '+trkDate(c.at):'')):''}
+function trkText(c){
+  if(!c)return '';
+  if(c.st==='must')return c.base==='resign'?'Required · sign/read again':'Required · not done';
+  if(c.st==='overdue')return 'Overdue · due '+rqD(c.due);
+  var t=TRK_LAB[c.st]+((c.st==='signed'||c.st==='read')&&c.at?' '+trkDate(c.at):'');
+  if((c.st==='await'||c.st==='resign')&&c.due)t+=' · due '+rqD(c.due);
+  return t}
 function trkCompute(docs,folders,signed,accMap,asgIds,rdRows){
   var staff=allStaff.filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name))});
   var ids=staff.map(function(s){return s.id});
@@ -5690,6 +5837,7 @@ function trkCompute(docs,folders,signed,accMap,asgIds,rdRows){
       else if(!needsSign&&rd[d.id]&&rd[d.id][i])c={st:'read',at:rd[d.id][i]};
       else if(sgOld[d.id]&&sgOld[d.id][i])c={st:'resign',at:sgOld[d.id][i]};
       else c={st:'await',at:null};
+      rqState(c,d,_asgRq[d.id]&&_asgRq[d.id][i]);
       if(c.st==='signed'||c.st==='read')done++;
       cells[i]=c;
     });
@@ -5715,7 +5863,7 @@ function trkBuild(el2,A){
   var wrap=document.createElement('div');wrap.id='trkWrap';wrap.style.cssText='overflow:auto;max-height:66vh;border:1px solid var(--bd,#d7dee7);border-radius:10px;-webkit-overflow-scrolling:touch;background:#fff';box.appendChild(wrap);
   var dl=document.createElement('button');dl.className='btn tl';dl.style.cssText='margin:12px 0 0;width:100%';dl.textContent='⬇ Download Excel (all training & policies, all staff)';dl.onclick=trkExcel;box.appendChild(dl);
   el2.appendChild(box);
-  var key=q('trkKey');['signed','read','await','resign'].forEach(function(k){var s=document.createElement('span');s.style.cssText='padding:3px 8px;border-radius:6px;background:'+TRK_COL[k][0]+';color:'+TRK_COL[k][1];s.textContent=TRK_LAB[k];key.appendChild(s)});
+  var key=q('trkKey');['signed','read','await','resign','must','overdue'].forEach(function(k){var s=document.createElement('span');s.style.cssText='padding:3px 8px;border-radius:6px;background:'+TRK_COL[k][0]+';color:'+TRK_COL[k][1];s.textContent=TRK_LAB[k];key.appendChild(s)});
   var kb=document.createElement('span');kb.style.cssText='padding:3px 8px;border-radius:6px;background:#f4f6f8;color:#5a6b7d';kb.textContent='Blank = not assigned';key.appendChild(kb);
   trkChips();trkRender();
 }
@@ -5726,19 +5874,22 @@ function trkChips(){
     var on=_trk.ty===p[0];b.style.background=on?'var(--nv)':'';b.style.color=on?'#fff':'';b.textContent=p[1];b.onclick=function(){_trk.ty=p[0];trkChips();trkRender()};c.appendChild(b)});
   var o=document.createElement('button');o.className='ebtn';o.style.cssText='flex:none;padding:8px 13px;font-size:13px;touch-action:manipulation';
   o.style.background=_trk.out?'var(--rd,#c0392b)':'';o.style.color=_trk.out?'#fff':'';o.textContent='⚠ Only outstanding';o.onclick=function(){_trk.out=!_trk.out;trkChips();trkRender()};c.appendChild(o);
+  [['must','🔒 Required'],['overdue','⏰ Overdue']].forEach(function(p){var b=document.createElement('button');b.className='ebtn';b.style.cssText='flex:none;padding:8px 13px;font-size:13px;touch-action:manipulation';var on=_trk.rq===p[0];b.style.background=on?'var(--rd,#c0392b)':'';b.style.color=on?'#fff':'';b.textContent=p[1];b.onclick=function(){_trk.rq=on?'':p[0];trkChips();trkRender()};c.appendChild(b)});
 }
 function trkSet(){_trk.qd=(q('trkQd').value||'').trim().toLowerCase();_trk.qs=(q('trkQs').value||'').trim().toLowerCase();trkRender()}
-function trkOutstanding(c){return !!c&&(c.st==='await'||c.st==='resign')}
+function trkOutstanding(c){return !!c&&(c.st==='await'||c.st==='resign'||c.st==='must'||c.st==='overdue')}
 function trkRender(){
   var A=_trk.A,w=q('trkWrap');if(!A||!w)return;
   var rows=A.rows.filter(function(r){
     if(_trk.ty!=='all'&&r.t!==_trk.ty)return false;
     if(_trk.qd&&String(r.d.name||'').toLowerCase().indexOf(_trk.qd)===-1)return false;
     if(_trk.out&&!r.rec.some(function(i){return trkOutstanding(r.cells[i])}))return false;
+    if(_trk.rq&&!r.rec.some(function(i){return r.cells[i]&&r.cells[i].st===_trk.rq}))return false;
     return true});
   var cols=A.staff.filter(function(s){
     if(_trk.qs&&String(s.name||'').toLowerCase().indexOf(_trk.qs)===-1)return false;
     if(_trk.out&&!rows.some(function(r){return trkOutstanding(r.cells[s.id])}))return false;
+    if(_trk.rq&&!rows.some(function(r){return r.cells[s.id]&&r.cells[s.id].st===_trk.rq}))return false;
     return true});
   if(!rows.length||!cols.length){w.innerHTML='<div style="padding:16px;font-size:13px;color:#5a6b7d">'+(_trk.out?'✅ Nothing outstanding for this search.':'Nothing matches your search.')+'</div>';return}
   var TH='position:sticky;top:0;z-index:3;background:#0a2540;color:#fff;font-size:12px;font-weight:700;padding:8px 6px;min-width:96px;max-width:110px;text-align:center;border-right:1px solid #1d3a5c;vertical-align:bottom';
@@ -5783,7 +5934,7 @@ function trkX(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,
 function trkColL(n){var s='';n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
 function trkXlsx(A){
   // styles: 1 header, 2 document name, 3 signed, 4 read, 5 awaiting, 6 re-sign, 7 not assigned, 8 plain centred
-  var SM={signed:3,read:4,await:5,resign:6};
+  var SM={signed:3,read:4,await:5,resign:6,must:9,overdue:6};
   var hdr=['Training / Policy','Type'].concat(A.staff.map(function(s){return s.name}),['Done']);
   var rowsX=[];
   rowsX.push(hdr.map(function(t){return {t:t,s:1}}));
@@ -5801,10 +5952,10 @@ function trkXlsx(A){
   sh+='</sheetData></worksheet>';
   function fill(rgb){return '<fill><patternFill patternType="solid"><fgColor rgb="FF'+rgb+'"/><bgColor indexed="64"/></patternFill></fill>'}
   var st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
-   '<fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF14683A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1E4E9A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF7A5A00"/><name val="Calibri"/></font></fonts>'+
-   '<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('0A2540')+fill('D8F3E3')+fill('DBEAFE')+fill('FFF4C2')+fill('FFE0C2')+fill('F4F6F8')+'</fills>'+
+   '<fonts count="7"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF14683A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1E4E9A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF7A5A00"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF9C1C1C"/><name val="Calibri"/></font></fonts>'+
+   '<fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('0A2540')+fill('D8F3E3')+fill('DBEAFE')+fill('FFF4C2')+fill('FFE0C2')+fill('F4F6F8')+fill('FFD0D0')+'</fills>'+
    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFC9D3DF"/></left><right style="thin"><color rgb="FFC9D3DF"/></right><top style="thin"><color rgb="FFC9D3DF"/></top><bottom style="thin"><color rgb="FFC9D3DF"/></bottom><diagonal/></border></borders>'+
-   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9">'+
+   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10">'+
    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
    '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
    '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'+
@@ -5814,6 +5965,7 @@ function trkXlsx(A){
    '<xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
    '<xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>'+
    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+   '<xf numFmtId="0" fontId="6" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   return trkZip([
    {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
@@ -5860,10 +6012,11 @@ function ckCompute(dAll,allFolders,signedRows,readsMine,myAsg,accIds){
     else if(!needsSign&&readsMine[d.id])c={st:'read',at:readsMine[d.id]};
     else if(sgOld[d.id])c={st:'resign',at:sgOld[d.id]};
     else c={st:'await',at:null};
+    rqState(c,d,_rqMine[d.id]);
     rows.push({d:d,t:t,needsSign:needsSign,c:c});
   });
   rows.sort(function(a,b){
-    var ao=trkOutstanding(a.c)?0:1,bo=trkOutstanding(b.c)?0:1;
+    var ao=a.c.st==='must'?0:(trkOutstanding(a.c)?1:2),bo=b.c.st==='must'?0:(trkOutstanding(b.c)?1:2);
     return (ao-bo)||(a.t===b.t?0:(a.t==='training'?-1:1))||String(a.d.name).localeCompare(String(b.d.name))});
   return rows;
 }
@@ -5884,7 +6037,7 @@ function ckBuild(el2,rows){
   box.appendChild(wrap);
   var hint=document.createElement('div');hint.style.cssText='font-size:11px;color:#5a6b7d;margin-top:8px';hint.textContent='Tap a row to open it. To sign or mark a policy as read, follow the buttons.';box.appendChild(hint);
   el2.appendChild(box);
-  var key=q('ckKey');['signed','read','await','resign'].forEach(function(k){var s=document.createElement('span');s.style.cssText='padding:3px 8px;border-radius:6px;background:'+TRK_COL[k][0]+';color:'+TRK_COL[k][1];s.textContent=TRK_LAB[k];key.appendChild(s)});
+  var key=q('ckKey');['signed','read','await','resign','must','overdue'].forEach(function(k){var s=document.createElement('span');s.style.cssText='padding:3px 8px;border-radius:6px;background:'+TRK_COL[k][0]+';color:'+TRK_COL[k][1];s.textContent=TRK_LAB[k];key.appendChild(s)});
   ckChips();ckRender();
 }
 function ckChips(){
@@ -5896,10 +6049,16 @@ function ckChips(){
   o.style.background=_ck.out?'var(--rd,#c0392b)':'';o.style.color=_ck.out?'#fff':'';o.textContent='⚠ Only outstanding';o.onclick=function(){_ck.out=!_ck.out;ckChips();ckRender()};c.appendChild(o);
 }
 function ckSet(){_ck.q=(q('ckQ').value||'').trim().toLowerCase();ckRender()}
+function rqTag(c){
+  if(!c||!c.req)return '';
+  if(c.st==='signed'||c.st==='read')return '';
+  if(c.req==='must')return '<div style="font-size:10px;font-weight:800;color:#9c1c1c;margin-top:2px">🔒 REQUIRED BEFORE SHIFT</div>';
+  return '<div style="font-size:10px;font-weight:700;color:#5a6b7d;margin-top:2px">'+(c.due?'🕒 Flexible · due '+rqD(c.due):'🕒 Flexible · no rush')+'</div>';
+}
 function ckRender(){
   var w=q('ckWrap');if(!w)return;
-  var todo=_ck.rows.filter(function(r){return trkOutstanding(r.c)}).length;
-  var s=q('ckSum');if(s){s.style.color=todo?'#9a4a00':'#14683a';s.textContent=todo?('⏳ You have '+todo+' still to do'):'✅ You are all up to date'}
+  var todo=_ck.rows.filter(function(r){return trkOutstanding(r.c)}).length,must=_ck.rows.filter(function(r){return r.c.st==='must'}).length;
+  var s=q('ckSum');if(s){s.style.color=must?'#9c1c1c':(todo?'#9a4a00':'#14683a');s.textContent=must?('🔒 '+must+' required before your next shift'+(todo>must?' · '+(todo-must)+' more to do':'')):(todo?('⏳ You have '+todo+' still to do'):'✅ You are all up to date')}
   var rows=_ck.rows.filter(function(r){
     if(_ck.ty!=='all'&&r.t!==_ck.ty)return false;
     if(_ck.q&&String(r.d.name||'').toLowerCase().indexOf(_ck.q)===-1)return false;
@@ -5908,7 +6067,7 @@ function ckRender(){
   if(!rows.length){w.innerHTML='<div style="padding:16px;font-size:13px;color:#5a6b7d">'+(_ck.out?'✅ Nothing outstanding.':'Nothing matches your search.')+'</div>';return}
   var h='<table style="border-collapse:collapse;width:100%"><thead><tr><th style="background:#0a2540;color:#fff;font-size:12px;text-align:left;padding:9px 10px">Training / Policy</th><th style="background:#0a2540;color:#fff;font-size:12px;text-align:center;padding:9px 6px;width:42%">My status</th></tr></thead><tbody>';
   rows.forEach(function(r){
-    h+='<tr data-ck="'+r.d.id+'" style="cursor:pointer"><td style="padding:10px;border-bottom:1px solid #e3e9ef;vertical-align:middle"><div style="font-size:13px;font-weight:700;color:#0a2540;line-height:1.25">'+esc(r.d.name)+((r.d.version||1)>1?' · v'+r.d.version:'')+'</div><div style="font-size:10px;font-weight:800;letter-spacing:.4px;color:'+(r.t==='training'?'#2b6cb0':'#1f9d55')+'">'+(r.t==='training'?'📚 TRAINING':'📋 POLICY')+'</div></td>'+
+    h+='<tr data-ck="'+r.d.id+'" style="cursor:pointer"><td style="padding:10px;border-bottom:1px solid #e3e9ef;vertical-align:middle"><div style="font-size:13px;font-weight:700;color:#0a2540;line-height:1.25">'+esc(r.d.name)+((r.d.version||1)>1?' · v'+r.d.version:'')+'</div><div style="font-size:10px;font-weight:800;letter-spacing:.4px;color:'+(r.t==='training'?'#2b6cb0':'#1f9d55')+'">'+(r.t==='training'?'📚 TRAINING':'📋 POLICY')+'</div>'+rqTag(r.c)+'</td>'+
       '<td style="background:'+TRK_COL[r.c.st][0]+';color:'+TRK_COL[r.c.st][1]+';font-size:12px;font-weight:800;text-align:center;padding:8px 6px;border-bottom:1px solid #e3e9ef">'+esc(trkText(r.c))+'</td></tr>'});
   h+='</tbody></table>';w.innerHTML=h;
 }
@@ -6372,13 +6531,21 @@ async function publishShift(id){
     <button class="btn sc" id="sdTyT" style="margin:0;flex:1" onclick="sdSetType('training')">📚 Training<br><span style="font-size:10px;font-weight:500">read and sign</span></button>
     <button class="btn sc" id="sdTyP" style="margin:0;flex:1" onclick="sdSetType('policy')">📋 Policy<br><span style="font-size:10px;font-weight:500">read only</span></button>
   </div>
+  <div class="mlbl">When must they finish it?</div>
+  <div style="display:flex;gap:8px;margin-bottom:6px">
+    <button class="btn sc" id="sdRqM" style="margin:0;flex:1" onclick="rqSet(true)">🔒 Must finish<br><span style="font-size:10px;font-weight:500">before their shift</span></button>
+    <button class="btn sc" id="sdRqF" style="margin:0;flex:1" onclick="rqSet(false)">🕒 Flexible<br><span style="font-size:10px;font-weight:500">can finish later</span></button>
+  </div>
+  <div id="sdRqT" style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:8px">Choose one.</div>
+  <div id="sdDueBox" style="display:none;margin-bottom:10px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Due date (optional)</div><input class="mi" id="sdDue" type="date" style="margin:0"></div>
   <div class="mlbl">Who gets it?</div>
-  <label style="display:flex;align-items:center;gap:10px;padding:6px 2px 10px;font-size:14px;font-weight:600;cursor:pointer"><input type="checkbox" id="sdAll" checked onchange="sdToggleAll()" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">All staff (including new staff added later)</label>
+  <label style="display:flex;align-items:center;gap:10px;padding:6px 2px 10px;font-size:14px;font-weight:600;cursor:pointer"><input type="checkbox" id="sdAll" checked onchange="sdToggleAll();rqSdAllChg()" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">All staff (including new staff added later)</label>
   <div id="sdPickBox" style="display:none">
     <input class="mi" id="sdSq" type="text" placeholder="🔍 Search staff…" oninput="pkRender('sdList','sdSq')" style="margin-bottom:6px;font-size:16px">
     <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ebtn" onclick="pkAll('sdList','sdSq')">Select all shown</button><button class="ebtn" onclick="pkClear('sdList','sdSq')">Clear</button><span id="sdListN" style="font-size:12px;color:var(--t3);margin-left:auto"></span></div>
     <div id="sdList" style="max-height:190px;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 8px;margin-bottom:12px"></div>
   </div>
+  <label id="sdChgBox" style="display:none;align-items:flex-start;gap:10px;padding:2px 2px 10px;font-size:13px;line-height:1.4;cursor:pointer"><input type="checkbox" id="sdChg" style="width:18px;height:18px;flex:none;accent-color:var(--nv2);margin-top:2px"><span>Also change this setting for staff who already have the document. Untick to keep their current setting and only apply it to newly added staff.</span></label>
   <label style="display:flex;align-items:flex-start;gap:10px;padding:2px 2px 10px;font-size:13px;line-height:1.4;cursor:pointer"><input type="checkbox" id="sdRe" style="width:18px;height:18px;flex:none;accent-color:var(--nv2);margin-top:2px"><span id="sdReT">Staff must sign again (training) or read again (policy). Earlier signatures become Outdated. Untick if you are only adding more staff.</span></label>
   <label style="display:flex;align-items:center;gap:10px;padding:2px 2px 8px;font-size:13px;cursor:pointer"><input type="checkbox" id="sdNt" checked style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">Send a notification to the staff</label>
   <input class="mi" id="sdMsg" type="text" placeholder="Optional message to staff" style="margin-bottom:12px">
