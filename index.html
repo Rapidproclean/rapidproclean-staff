@@ -96,7 +96,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 .sn{font-size:28px;font-weight:900;line-height:1}.sn.b{color:var(--nv)}.sn.g{color:var(--tl)}.sn.r{color:var(--rd)}
 .sl2{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--t3);margin-top:4px}
 .card{background:var(--cd);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:12px}
-.cr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--bd)}.cr:last-child{border-bottom:none}
+.cr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--bd)}.cr:last-child{border-bottom:none}.cr.stRow{display:block;padding:0}
 .cl{font-size:14px;font-weight:600;color:var(--tx)}.cs{font-size:11px;color:var(--t3);margin-top:2px;line-height:1.4}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .scard{background:var(--cd);border:1.5px solid var(--bd);border-radius:var(--r);padding:13px;box-shadow:var(--sh);position:relative;overflow:hidden}
@@ -3941,7 +3941,11 @@ async function renderAdmin(){
   try{bkShowLast()}catch(e){}
   try{rxShowLast()}catch(e){}
   ensureJobTypes(true).then(renderJtList);
-  q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).sort(adAZ).map(s=>{const av=AV[s.color||'a']||AV.a;return'<div class="cr" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:8px;flex:1">'+(s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>')+'<div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+' · PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div></div></div><div style="display:flex;gap:2px;flex-shrink:0">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
+  q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).sort(adAZ).map(s=>{const av=AV[s.color||'a']||AV.a;
+  const pic=s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>';
+  return '<div class="cr stRow" id="stR_'+s.id+'"><div onclick="stTog('+s.id+')" style="display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer">'+pic+'<div style="flex:1;min-width:0"><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+'</div></div><div class="stArr" style="font-size:16px;color:var(--t2);transition:transform .15s">▸</div></div>'
+  +'<div class="sdet" style="display:none;padding:0 14px 12px 56px"><div class="cs">PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div><div class="skl cs" style="margin-top:2px;color:var(--t2)"></div>'
+  +'<div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;margin-left:-8px">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
   q('SiteList').innerHTML=allSites.slice().sort(adAZ).map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
   adF('staff');adF('site');
   try{skAdminLoad()}catch(e){}
@@ -4131,7 +4135,7 @@ function adT(k){AD_OPEN[k]=!AD_OPEN[k];adF(k)}
 function adF(k){
   var c=AD_CFG[k];if(!c)return;var list=q(c.l),inp=q(c.i);if(!list||!inp)return;
   var t=(inp.value||'').trim().toLowerCase(),total=c.cnt(),open=!!c.all||!!AD_OPEN[k]||!!t,shown=0;
-  Array.prototype.forEach.call(list.children,function(r){var ok=!t||r.textContent.toLowerCase().indexOf(t)!==-1;r.style.display=ok?'':'none';if(ok&&r.querySelector('.ebtn'))shown++});
+  Array.prototype.forEach.call(list.children,function(r){var ok=!t||r.textContent.toLowerCase().indexOf(t)!==-1;r.style.display=ok?'':'none';if(ok&&r.querySelector('.ebtn'))shown++;if(k==='staff'&&r.id&&r.id.indexOf('stR_')===0){var _x=r.querySelector('.sdet'),_y=r.querySelector('.stArr');if(_x){var _o=!!t&&ok&&shown<=5;if(t||r._stS){_x.style.display=_o?'':'none';if(_y)_y.style.transform=_o?'rotate(90deg)':'';}r._stS=!!t}}});
   list.style.display=open?'':'none';
   var h=q(c.h);if(h)h.textContent=c.t+' ('+(t?shown+' of '+total:total)+')';
   var tb=q('adT_'+k);if(tb)tb.textContent=({staff:'Staff',site:'Sites',jt:'Job Types'})[k]+' '+total;
@@ -4782,13 +4786,16 @@ function skLine(id){
 function skFillLines(){
   var list=q('StaffList');if(!list||SK.err||!SK.loaded)return;
   Array.prototype.forEach.call(list.children,function(r){
-    var b=r.querySelector('button[onclick^="openEditStaff("]');if(!b)return;
-    var m=/\d+/.exec(b.getAttribute('onclick'));if(!m)return;
-    var cl=r.querySelector('.cl');if(!cl||!cl.parentNode)return;var host=cl.parentNode;
-    var d=host.querySelector('.skl');if(!d){d=document.createElement('div');d.className='cs skl';d.style.cssText='margin-top:2px;color:var(--t2)';host.appendChild(d)}
-    d.innerHTML=skLine(+m[0]);
+    var m=/^stR_(\d+)$/.exec(r.id||'');if(!m)return;
+    var d=r.querySelector('.skl');if(d)d.innerHTML=skLine(+m[1]);
   });
   try{adF('staff')}catch(e){}
+}
+function stTog(id,force){
+  var r=q('stR_'+id);if(!r)return;var d=r.querySelector('.sdet'),ar=r.querySelector('.stArr');if(!d)return;
+  var open=force!==undefined?force:d.style.display==='none';
+  if(open&&force===undefined){Array.prototype.forEach.call(q('StaffList').children,function(o){if(o!==r){var x=o.querySelector('.sdet'),y=o.querySelector('.stArr');if(x)x.style.display='none';if(y)y.style.transform=''}})}
+  d.style.display=open?'':'none';if(ar)ar.style.transform=open?'rotate(90deg)':'';
 }
 async function skAdminLoad(){
   try{if(!SK.loaded)await skLoad();else await skLoad();skFillLines()}catch(e){}
