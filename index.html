@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v77.0 — v76 + extra space at the bottom of the Skills and Jobs pages so the last buttons are not hidden behind the menu bar -->
 <!-- v76.0 — v75 + Jobs & Auto-Roster: type a job, app suggests DRAFT shifts by skills/availability/leave/limits, public holidays, publish per job -->
 <!-- v75.0 — v74 + Staff Skills & Availability page, Skills Tracker, My skills (staff), holiday periods -->
 <!-- v73.0 — v72 + Safety Reports: Hazard reports, extended Incident form (new types, injury/first-aid/medical fields, Vehicle section), follow-up workflow, staff notes, red banner, Excel, PDF. Previous: v72.0 — v71 + Must/Flexible setting on folders (create + settings), on documents uploaded into folders, and on each document (edit screen); folder default, document override. Previous: v71.0 — v70 + documents can be "Must finish before shift" (blocks sign-in until done) or "Flexible" (optional due date + 2-day reminder), set per document or per person; admin "Unlock" button (24h); red/orange Tracker + checklist states. Previous: v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
@@ -332,6 +333,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <select class="msel" id="skTrkF" onchange="skTrkDraw()"></select>
   <div class="card" id="SkTrk" style="margin-bottom:10px"></div>
   <button class="btn nv" onclick="skExcel()">⬇️ Download skills (Excel)</button>
+  <div style="height:150px"></div>
 </div>
 <div class="pg" id="p-jobs">
   <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin')">← Back to Admin</button>
@@ -347,6 +349,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div class="cs" style="margin:-4px 0 8px">Used to flag (or skip) public holidays in a draft.</div>
     <div class="card" id="JbPh"></div>
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn nv" style="margin:0" onclick="jbOpenPh()">+ Add date</button><button class="btn sc" style="margin:0" onclick="jbAddWa()">Add WA list</button></div>
+    <div style="height:150px"></div>
   </div>
 </div>
 <div class="pg" id="p-admin">
