@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v78.0 — v77 + Admin page rebuilt with tabs: Staff | Sites | Job Types | Roster | Tools (full lists again, search + add button at top of each) -->
 <!-- v77.0 — v76 + extra space at the bottom of the Skills and Jobs pages so the last buttons are not hidden behind the menu bar -->
 <!-- v76.0 — v75 + Jobs & Auto-Roster: type a job, app suggests DRAFT shifts by skills/availability/leave/limits, public holidays, publish per job -->
 <!-- v75.0 — v74 + Staff Skills & Availability page, Skills Tracker, My skills (staff), holiday periods -->
@@ -354,53 +355,68 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 </div>
 <div class="pg" id="p-admin">
   <div id="HzBanA"></div>
-  <div class="sl" id="adH_staff">Staff</div>
-  <input class="mi" id="stSq" type="text" placeholder="🔍 Search staff…" oninput="adF('staff')" style="margin-bottom:8px;font-size:16px">
-  <button class="btn sc" id="adB_staff" style="margin:0 0 8px" onclick="adT('staff')">Show full list</button>
-  <div class="cs" id="adN_staff" style="margin-bottom:8px"></div>
-  <div class="card" id="StaffList" style="display:none"></div>
-  <button class="btn tl" onclick="openAddStaff()">+ Add New Staff Member</button>
-  <div class="sl" style="margin-top:18px">Manual Attendance Override</div>
-  <button class="btn am" onclick="openManual()">&#9999;&#65039; Add / Edit Attendance</button>
-  <div class="sl" id="adH_site" style="margin-top:4px">Job Sites</div>
-  <input class="mi" id="siSq" type="text" placeholder="🔍 Search sites…" oninput="adF('site')" style="margin-bottom:8px;font-size:16px">
-  <button class="btn sc" id="adB_site" style="margin:0 0 8px" onclick="adT('site')">Show full list</button>
-  <div class="cs" id="adN_site" style="margin-bottom:8px"></div>
-  <div class="card" id="SiteList" style="display:none"></div>
-  <button class="btn nv" style="margin-top:10px" onclick="openAddSite()">+ Add Job Site</button>
-  <div class="sl" id="adH_jt" style="margin-top:18px">Job Types</div>
-  <input class="mi" id="jtSq" type="text" placeholder="🔍 Search job types…" oninput="adF('jt')" style="margin-bottom:8px;font-size:16px">
-  <button class="btn sc" id="adB_jt" style="margin:0 0 8px" onclick="adT('jt')">Show full list</button>
-  <div class="cs" id="adN_jt" style="margin-bottom:8px"></div>
-  <div class="card" id="JtList" style="display:none"></div>
-  <button class="btn nv" style="margin-top:10px" onclick="openJt(0)">+ Add Job Type</button>
-  <div class="sl" style="margin-top:18px">Skills &amp; Availability</div>
-  <button class="btn nv" onclick="openSkills()">🧰 Staff Skills &amp; Availability</button>
-  <button class="btn nv" style="margin-top:8px" onclick="openJobs()">📋 Jobs &amp; Auto-Roster (draft)</button>
-  <div class="sl" style="margin-top:18px">Assign Shifts</div>
-  <button class="btn nv" onclick="openAssign()">+ Assign Shift to Staff</button>
-  <div class="sl" style="margin-top:18px">Notifications</div>
-  <button class="btn sc" onclick="openNotif()">&#128226; Send Notification</button>
-  <div class="sl" style="margin-top:18px">Data Backup</div>
-  <div class="card"><div style="padding:12px 14px">
-    <div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">Download a full backup of all your data — staff, attendance, shifts, leave, documents, photos and signed records. Save it to your phone or email it to yourself weekly.</div>
-    <div id="BkLast" style="font-size:12px;font-weight:700;margin-bottom:10px"></div>
-    <button class="btn tl" style="margin:0" onclick="openBackup()">&#11015;&#65039; Download Full Backup</button>
-  </div></div>
-  <div class="sl" style="margin-top:18px">Roster Copy</div>
-  <div class="card"><div style="padding:12px 14px">
+  <div class="ohsBar" id="AdTabs" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+    <button id="adT_staff" class="on" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('staff')">Staff</button>
+    <button id="adT_site" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('site')">Sites</button>
+    <button id="adT_jt" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('jt')">Job Types</button>
+    <button id="adT_rost" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('rost')">Roster</button>
+    <button id="adT_tools" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('tools')">Tools</button>
+  </div>
+  <div id="adP_staff">
+    <input class="mi" id="stSq" type="text" placeholder="🔍 Search staff…" oninput="adF('staff')" style="margin-bottom:8px;font-size:16px">
+    <button class="btn tl" style="margin:0 0 8px" onclick="openAddStaff()">+ Add New Staff Member</button>
+    <div class="cs" id="adN_staff" style="margin-bottom:8px"></div>
+    <div class="card" id="StaffList"></div>
+  </div>
+  <div id="adP_site" style="display:none">
+    <input class="mi" id="siSq" type="text" placeholder="🔍 Search sites…" oninput="adF('site')" style="margin-bottom:8px;font-size:16px">
+    <button class="btn nv" style="margin:0 0 8px" onclick="openAddSite()">+ Add Job Site</button>
+    <div class="cs" id="adN_site" style="margin-bottom:8px"></div>
+    <div class="card" id="SiteList"></div>
+  </div>
+  <div id="adP_jt" style="display:none">
+    <input class="mi" id="jtSq" type="text" placeholder="🔍 Search job types…" oninput="adF('jt')" style="margin-bottom:8px;font-size:16px">
+    <button class="btn nv" style="margin:0 0 8px" onclick="openJt(0)">+ Add Job Type</button>
+    <div class="cs" id="adN_jt" style="margin-bottom:8px"></div>
+    <div class="card" id="JtList"></div>
+  </div>
+  <div id="adP_rost" style="display:none">
+    <div class="sl">Assign Shifts</div>
+    <button class="btn nv" onclick="openAssign()">+ Assign Shift to Staff</button>
+    <div class="sl" style="margin-top:18px">Jobs &amp; Auto-Roster</div>
+    <button class="btn nv" onclick="openJobs()">📋 Jobs &amp; Auto-Roster (draft)</button>
+    <div class="sl" style="margin-top:18px">Skills &amp; Availability</div>
+    <button class="btn nv" onclick="openSkills()">🧰 Staff Skills &amp; Availability</button>
+    <div class="sl" style="margin-top:18px">Roster Copy</div>
+    <div class="card"><div style="padding:12px 14px">
     <div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">Keep a copy of the roster outside the app (PDF or Excel) so you always have it, even if the internet is down.</div>
     <div id="RxLast" style="font-size:12px;font-weight:700;margin-bottom:10px"></div>
     <button class="btn tl" style="margin:0" onclick="openRosterExport()">&#11015;&#65039; Export Roster</button>
   </div></div>
-  <div class="sl" style="margin-top:18px">App Info</div>
-  <div class="card">
+
+  </div>
+  <div id="adP_tools" style="display:none">
+    <div class="sl">Manual Attendance Override</div>
+    <button class="btn am" onclick="openManual()">&#9999;&#65039; Add / Edit Attendance</button>
+    <div class="sl" style="margin-top:18px">Notifications</div>
+    <button class="btn sc" onclick="openNotif()">&#128226; Send Notification</button>
+    <div class="sl" style="margin-top:18px">Data Backup</div>
+    <div class="card"><div style="padding:12px 14px">
+    <div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">Download a full backup of all your data — staff, attendance, shifts, leave, documents, photos and signed records. Save it to your phone or email it to yourself weekly.</div>
+    <div id="BkLast" style="font-size:12px;font-weight:700;margin-bottom:10px"></div>
+    <button class="btn tl" style="margin:0" onclick="openBackup()">&#11015;&#65039; Download Full Backup</button>
+  </div></div>
+
+    <div class="sl" style="margin-top:18px">App Info</div>
+    <div class="card">
     <div class="cr"><div class="cl">Logged in as</div><div style="font-size:13px;color:var(--t2)" id="AW">—</div></div>
     <div class="cr"><div class="cl">My PIN</div><button class="ebtn" onclick="openPinChange(false)">&#128273; Change my PIN</button></div>
     <div class="cr"><div class="cl">Photo size</div><button class="ebtn" onclick="openShrink()">&#128476; Shrink old photos</button></div>
     <div class="cr"><div class="cl">Database</div><div style="font-size:13px;color:var(--tl);font-weight:700">&#128994; Connected</div></div>
   </div>
-  <button class="btn rd" onclick="doLogout()">Log Out</button>
+
+    <button class="btn rd" onclick="doLogout()">Log Out</button>
+  </div>
 </div>
 <nav class="bnav" id="MNav" style="display:none"></nav>
 
@@ -4095,26 +4111,30 @@ var _homeQ='';
 
 /* v74 Admin tidy-up: collapsed lists with count, search, A-Z */
 var AD_OPEN={};
-var AD_CFG={staff:{l:'StaffList',i:'stSq',h:'adH_staff',b:'adB_staff',n:'adN_staff',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
- site:{l:'SiteList',i:'siSq',h:'adH_site',b:'adB_site',n:'adN_site',t:'Job Sites',w:'sites',cnt:function(){return allSites.length}},
+var AD_CFG={staff:{all:1,l:'StaffList',i:'stSq',h:'adH_staff',b:'adB_staff',n:'adN_staff',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
+ site:{all:1,l:'SiteList',i:'siSq',h:'adH_site',b:'adB_site',n:'adN_site',t:'Job Sites',w:'sites',cnt:function(){return allSites.length}},
  skst:{l:'SkStList',i:'skSq',h:'adH_skst',b:'adB_skst',n:'adN_skst',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
- jt:{l:'JtList',i:'jtSq',h:'adH_jt',b:'adB_jt',n:'adN_jt',t:'Job Types',w:'job types',cnt:function(){return (typeof allJobTypes!=='undefined'?allJobTypes.length:0)}}};
+ jt:{all:1,l:'JtList',i:'jtSq',h:'adH_jt',b:'adB_jt',n:'adN_jt',t:'Job Types',w:'job types',cnt:function(){return (typeof allJobTypes!=='undefined'?allJobTypes.length:0)}}};
 function adAZ(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())}
-function adReset(){AD_OPEN={};Object.keys(AD_CFG).forEach(function(k){var e=q(AD_CFG[k].i);if(e)e.value=''})}
+function adReset(){AD_OPEN={};Object.keys(AD_CFG).forEach(function(k){var e=q(AD_CFG[k].i);if(e)e.value=''});try{adTab('staff')}catch(e){}}
 function adT(k){AD_OPEN[k]=!AD_OPEN[k];adF(k)}
 function adF(k){
   var c=AD_CFG[k];if(!c)return;var list=q(c.l),inp=q(c.i);if(!list||!inp)return;
-  var t=(inp.value||'').trim().toLowerCase(),total=c.cnt(),open=!!AD_OPEN[k]||!!t,shown=0;
+  var t=(inp.value||'').trim().toLowerCase(),total=c.cnt(),open=!!c.all||!!AD_OPEN[k]||!!t,shown=0;
   Array.prototype.forEach.call(list.children,function(r){var ok=!t||r.textContent.toLowerCase().indexOf(t)!==-1;r.style.display=ok?'':'none';if(ok&&r.querySelector('.ebtn'))shown++});
   list.style.display=open?'':'none';
-  q(c.h).textContent=c.t+' ('+(t?shown+' of '+total:total)+')';
-  q(c.b).textContent=(AD_OPEN[k]?'Hide full list':'Show full list')+' ('+total+')';
-  var n=q(c.n);
+  var h=q(c.h);if(h)h.textContent=c.t+' ('+(t?shown+' of '+total:total)+')';
+  var tb=q('adT_'+k);if(tb)tb.textContent=({staff:'Staff',site:'Sites',jt:'Job Types'})[k]+' '+total;
+  var bt=q(c.b);if(bt)bt.textContent=(AD_OPEN[k]?'Hide full list':'Show full list')+' ('+total+')';
+  var n=q(c.n);if(!n)return;
   if(!open)n.textContent='List is hidden. Type in the search box, or tap Show full list.';
   else if(t&&!shown)n.textContent='No '+c.w+' match "'+inp.value.trim()+'".';
-  else n.textContent='';
+  else n.textContent=t?('Showing '+shown+' of '+total):(total+' '+c.w);
 }
-
+function adTab(k){
+  ['staff','site','jt','rost','tools'].forEach(function(x){var p=q('adP_'+x),b=q('adT_'+x);if(p)p.style.display=x===k?'':'none';if(b)b.className=x===k?'on':''});
+  window.scrollTo(0,0);
+}
 // ═══ v75: STAFF SKILLS & AVAILABILITY ═══
 var SK={skills:[],links:[],avail:[],hol:[],err:false,loaded:false};
 var SKE=null;
