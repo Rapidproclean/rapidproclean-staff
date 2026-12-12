@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v79.0 — v78 + Roster: new Blocks tab (staff or site grid, Day/Week/Range, Published vs Draft colours, leave, availability tint, hour totals, not-rostered list) -->
 <!-- v78.0 — v77 + Admin page rebuilt with tabs: Staff | Sites | Job Types | Roster | Tools (full lists again, search + add button at top of each) -->
 <!-- v77.0 — v76 + extra space at the bottom of the Skills and Jobs pages so the last buttons are not hidden behind the menu bar -->
 <!-- v76.0 — v75 + Jobs & Auto-Roster: type a job, app suggests DRAFT shifts by skills/availability/leave/limits, public holidays, publish per job -->
@@ -1640,14 +1641,14 @@ async function saveTrv(){
 // ROSTER
 function buildRTabs(){
   const tabs=q('RTabs');
-  const views=CU.is_admin?[['day','📅 Day'],['week','📋 Week'],['staff','👤 By Staff'],['range','📆 Range']]:[['week','📋 Week'],['staff','👤 By Staff']];
+  const views=CU.is_admin?[['day','📅 Day'],['week','📋 Week'],['staff','👤 By Staff'],['range','📆 Range'],['blocks','🧱 Blocks']]:[['week','📋 Week'],['staff','👤 By Staff']];
   tabs.innerHTML=views.map(([v,l],i)=>'<button class="vtab'+(i===0?' on':'')+'" id="rt_'+v+'" onclick="setRV(\''+v+'\')">'+l+'</button>').join('');
-  rV=views[0][0];q('WNav').style.display=(rV==='day'||rV==='range')?'none':'flex';
+  rV=views[0][0];q('WNav').style.display=(rV==='day'||rV==='range'||rV==='blocks')?'none':'flex';
 }
 function setRV(v){
   rV=v;document.querySelectorAll('#RTabs .vtab').forEach(t=>t.classList.remove('on'));
-  const tb=q('rt_'+v);if(tb)tb.classList.add('on');
-  q('WNav').style.display=(v==='day'||v==='range')?'none':'flex';renderRoster();
+  const tb=q('rt_'+v);if(tb){tb.classList.add('on');try{tb.parentNode.scrollLeft=Math.max(0,tb.offsetLeft-30)}catch(e){}}
+  q('WNav').style.display=(v==='day'||v==='range'||v==='blocks')?'none':'flex';renderRoster();
 }
 function chgWk(d){wkOff+=d;renderRoster()}
 async function renderRoster(){
@@ -1656,6 +1657,7 @@ async function renderRoster(){
     if(rV==='day')await renderDay(el2);
     else if(rV==='week')await renderWeek(el2);
     else if(rV==='staff')await renderByStaff(el2);
+    else if(rV==='blocks')await renderBlocks(el2);
     else await renderRange(el2);
   }catch(e){el2.innerHTML='<div class="empty"><div class="empty-ico">📅</div>Error loading roster.</div>'}
 }
@@ -4607,6 +4609,116 @@ async function jbPublish(id){
       await db.from('rpc_notifications').insert({staff_id:+sid,title:'Shifts Confirmed ✅',message:ds.length===1?('Your shift at '+job.site+' on '+fmtDate(ds[0])+' is now confirmed.'):(ds.length+' shifts at '+job.site+' are now confirmed: '+fmtDate(ds[0])+' to '+fmtDate(ds[ds.length-1])+'. Check your Roster.'),icon:'📅',is_read:false})}
   }catch(e){toast('Error: '+(e.message||e));return}
   await jbLoad();jbRender();toast('Published — staff notified ✅');
+}
+
+// ═══ v79: BLOCKS ROSTER (admin) ═══
+var BLK={mode:'week',from:'',to:'',by:'staff',stat:'both',q:'',tint:true,sh:[],lv:[]};
+function bkMon(ds){return jbS(jbD(ds)-(jbDow(ds)-1))}
+function bkSetMode(m){
+  var t=todayStr();
+  if(m==='day'){BLK.from=BLK.to=(BLK.from&&BLK.mode!=='range'?BLK.from:t)}
+  else if(m==='week'){BLK.from=bkMon(BLK.from||t);BLK.to=jbS(jbD(BLK.from)+6)}
+  else{if(!BLK.from){BLK.from=bkMon(t);BLK.to=jbS(jbD(BLK.from)+13)}}
+  BLK.mode=m;renderRoster();
+}
+function bkNav(d){
+  var span=BLK.mode==='day'?1:BLK.mode==='week'?7:(jbD(BLK.to)-jbD(BLK.from)+1);
+  BLK.from=jbS(jbD(BLK.from)+d*span);BLK.to=jbS(jbD(BLK.to)+d*span);renderRoster();
+}
+function bkDates(){
+  var f=q('bkF').value,t=q('bkT')?q('bkT').value:f;if(!f)return;
+  if(BLK.mode==='day'){BLK.from=BLK.to=f}
+  else if(BLK.mode==='week'){BLK.from=bkMon(f);BLK.to=jbS(jbD(BLK.from)+6)}
+  else{if(!t||t<f)t=f;if(jbD(t)-jbD(f)>30){toast('Please keep the range to 31 days or less');t=jbS(jbD(f)+30)}BLK.from=f;BLK.to=t}
+  renderRoster();
+}
+function bkSet(k,v){BLK[k]=v;if(k==='q')bkDraw();else renderRoster()}
+function bkBtn(on,label,fn){return '<button onclick="'+fn+'" style="flex:1 1 auto;border:1.5px solid '+(on?'var(--nv)':'var(--bd)')+';background:'+(on?'var(--nv)':'var(--sf)')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:8px;padding:8px 6px;font-size:12px;font-weight:700;font-family:var(--fn);cursor:pointer">'+label+'</button>'}
+async function renderBlocks(el){
+  if(!BLK.from){BLK.mode='week';BLK.from=bkMon(todayStr());BLK.to=jbS(jbD(BLK.from)+6)}
+  var rng=BLK.mode==='range';
+  var lbl=BLK.mode==='day'?fmtDate(BLK.from):(fmtDate(BLK.from)+' – '+fmtDate(BLK.to));
+  el.innerHTML='<div style="display:flex;gap:6px;margin-bottom:8px">'+bkBtn(BLK.mode==='day','Day',"bkSetMode('day')")+bkBtn(BLK.mode==='week','Week',"bkSetMode('week')")+bkBtn(BLK.mode==='range','Range',"bkSetMode('range')")+'</div>'
+   +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button class="ebtn" style="font-size:16px;padding:6px 14px" onclick="bkNav(-1)">◀</button><div style="flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--tx)">'+esc(lbl)+'</div><button class="ebtn" style="font-size:16px;padding:6px 14px" onclick="bkNav(1)">▶</button></div>'
+   +'<div style="display:flex;gap:6px;margin-bottom:8px;align-items:center"><input class="mi" type="date" id="bkF" value="'+BLK.from+'" onchange="bkDates()" style="margin:0;flex:1.4;padding:7px;font-size:13px;min-width:0">'+(rng?'<input class="mi" type="date" id="bkT" value="'+BLK.to+'" onchange="bkDates()" style="margin:0;flex:1.4;padding:7px;font-size:13px;min-width:0">':'')+bkBtn(BLK.by==='staff','Staff',"bkSet('by','staff')")+bkBtn(BLK.by==='site','Site',"bkSet('by','site')")+'</div>'
+   +'<div style="display:flex;gap:6px;margin-bottom:8px">'+bkBtn(BLK.stat==='both','Both',"bkSet('stat','both')")+bkBtn(BLK.stat==='pub','Published',"bkSet('stat','pub')")+bkBtn(BLK.stat==='draft','Draft',"bkSet('stat','draft')")+'</div>'
+   +'<input class="mi" id="bkQ" type="text" placeholder="🔍 Search staff or site…" value="'+esc(BLK.q)+'" oninput="BLK.q=this.value;bkDraw()" style="margin-bottom:8px;font-size:16px;padding:9px 12px">'
+   +'<div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--t2);margin-bottom:6px"><span><span style="display:inline-block;width:12px;height:12px;background:#d4f3e6;border-left:4px solid #0a9e7a;vertical-align:middle"></span> Published</span><span><span style="display:inline-block;width:12px;height:12px;background:#fff1de;border:1.5px dashed #e65100;vertical-align:middle"></span> Draft</span><span><span style="display:inline-block;width:12px;height:12px;background:#dfe3e8;vertical-align:middle"></span> Leave</span><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" '+(BLK.tint?'checked ':'')+'onchange="BLK.tint=this.checked;bkDraw()" style="width:15px;height:15px;accent-color:var(--nv2)"><span style="display:inline-block;width:12px;height:12px;background:#eefaf4;border:1px solid #bfe8d4"></span> Available, not rostered</label></div>'
+   +'<div id="BkGrid"><div class="loader"><div class="spin"></div>Loading...</div></div>';
+  var f=BLK.from,t=BLK.to;
+  try{
+    var sh=await bkFetchAll('rpc_shifts','id','shift_date',f,t);
+    var lv=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',t).gte('end_date',f);
+    if(!SK.loaded)await skLoad();
+    BLK.sh=sh||[];BLK.lv=(lv&&lv.data)||[];bkDraw();
+  }catch(e){var g=q('BkGrid');if(g)g.innerHTML='<div class="empty">Error loading the roster.</div>'}
+}
+function bkAvail(sid,date){
+  if(!SK.avail||!SK.avail.length)return false;
+  var mine=SK.avail.filter(function(a){return a.staff_id===sid});if(!mine.length)return false;
+  var inHol=(SK.hol||[]).some(function(h){return h.start_date<=date&&date<=h.end_date});
+  var hol=mine.filter(function(a){return a.mode==='holiday'}),mode=(inHol&&hol.length)?'holiday':'term',dw=jbDow(date);
+  return mine.some(function(a){return (a.mode==='holiday'?'holiday':'term')===mode&&a.dow===dw});
+}
+function bkHrs(s){var a=jbM(s.start_time),b=jbM(s.end_time);return (a!==null&&b!==null&&b>a)?(b-a)/60:0}
+function bkShort(n,k){n=String(n||'');return n.length>k?n.slice(0,k-1)+'…':n}
+function bkDraw(){
+  var g=q('BkGrid');if(!g)return;
+  var f=BLK.from,t=BLK.to,days=[];for(var n=jbD(f);n<=jbD(t);n++)days.push(jbS(n));
+  var today=todayStr(),qv=(BLK.q||'').trim().toLowerCase();
+  var shifts=BLK.sh.filter(function(s){return BLK.stat==='both'||(BLK.stat==='pub'?s.status==='published':s.status!=='published')});
+  var byS=BLK.by==='staff';
+  var staff=allStaff.filter(function(s){return !s.is_admin}).sort(adAZ);
+  var rows=[];
+  if(byS)rows=staff.map(function(s){return {key:s.id,name:s.name,s:s}});
+  else{var seen={};shifts.forEach(function(s){if(s.site)seen[s.site]=1});rows=Object.keys(seen).sort().map(function(n){return {key:n,name:n}})}
+  var smap={};staff.forEach(function(s){smap[s.id]=s});
+  var cell={},tot={};
+  shifts.forEach(function(s){var k=byS?s.staff_id:s.site;var c=k+'|'+s.shift_date;(cell[c]=cell[c]||[]).push(s);tot[k]=(tot[k]||0)+bkHrs(s)});
+  var leave={};BLK.lv.forEach(function(l){if(!byS)return;days.forEach(function(d){if(l.start_date<=d&&d<=l.end_date&&l.staff_id)leave[l.staff_id+'|'+d]=1})});
+  var shown=rows.filter(function(r){
+    if(!qv)return true;if(r.name.toLowerCase().indexOf(qv)>-1)return true;
+    return shifts.some(function(s){var k=byS?s.staff_id:s.site;return k===r.key&&(String(s.site||'').toLowerCase().indexOf(qv)>-1||(smap[s.staff_id]&&smap[s.staff_id].name.toLowerCase().indexOf(qv)>-1))});
+  });
+  var none=rows.filter(function(r){return !days.some(function(d){return cell[r.key+'|'+d]})});
+  if(!byS){var all={};(allSites||[]).forEach(function(s){all[s.name]=1});none=Object.keys(all).sort().filter(function(n){return !shifts.some(function(s){return s.site===n})}).map(function(n){return {name:n}})}
+  var colW=BLK.mode==='day'?220:96;
+  var h='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:var(--cd)"><table style="border-collapse:separate;border-spacing:0;font-size:11px;min-width:100%"><tr><th style="position:sticky;left:0;z-index:3;background:var(--cd);min-width:84px;max-width:84px;text-align:left;padding:8px 6px;border-bottom:2px solid var(--bd);border-right:1px solid var(--bd)">'+(byS?'Staff':'Site')+'</th>';
+  days.forEach(function(d){var wk=jbDow(d)>=6,td=d===today;h+='<th style="min-width:'+colW+'px;padding:6px 4px;text-align:center;border-bottom:2px solid var(--bd);background:'+(td?'#0a2540':wk?'#f1f3f6':'var(--cd)')+';color:'+(td?'#fff':'var(--tx)')+'">'+SK_DAYS[jbDow(d)].slice(0,3)+'<div style="font-size:10px;font-weight:500">'+d.slice(8)+'/'+d.slice(5,7)+'</div></th>'});
+  h+='<th style="min-width:62px;padding:6px 4px;border-bottom:2px solid var(--bd);text-align:center">Hours</th></tr>';
+  shown.forEach(function(r){
+    h+='<tr><td style="position:sticky;left:0;z-index:2;background:var(--cd);padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:700;color:var(--tx);min-width:84px;max-width:84px;word-break:break-word">'+esc(bkShort(r.name,22))+'</td>';
+    days.forEach(function(d){
+      var list=cell[r.key+'|'+d]||[],lv=leave[r.key+'|'+d],td=d===today;
+      var bg=td?'#f3f8ff':'transparent';
+      if(!list.length&&!lv&&byS&&BLK.tint&&bkAvail(r.key,d))bg='#eefaf4';
+      var inner='';
+      if(lv)inner+='<div style="background:#dfe3e8;border-radius:4px;padding:3px 4px;margin-bottom:3px;font-weight:700;color:#4b5563">Leave</div>';
+      list.sort(function(a,b){return String(a.start_time||'').localeCompare(String(b.start_time||''))}).forEach(function(s){
+        var pub=s.status==='published',tm=s.start_time?skT(String(s.start_time).slice(0,5))+(s.end_time?'–'+skT(String(s.end_time).slice(0,5)):''):'No time';
+        var sub=byS?s.site:((smap[s.staff_id]&&smap[s.staff_id].name)||'?');
+        inner+='<div onclick="bkEdit('+s.id+')" style="cursor:pointer;border-radius:4px;padding:3px 4px;margin-bottom:3px;text-align:left;'+(pub?'background:#d4f3e6;border-left:4px solid #0a9e7a':'background:#fff1de;border:1.5px dashed #e65100')+'"><div style="font-weight:800;color:#0a2540">'+esc(tm)+'</div><div style="font-size:10px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:'+(colW-14)+'px">'+esc(bkShort(sub,18))+'</div></div>'});
+      h+='<td onclick="'+(list.length||lv?'':'bkAdd(\''+String(r.key).replace(/'/g,"\\'")+'\',\''+d+'\')')+'" style="vertical-align:top;padding:3px;border-bottom:1px solid var(--bd);background:'+bg+';'+(list.length||lv?'':'cursor:pointer')+'">'+(inner||'<div style="min-height:34px"></div>')+'</td>';
+    });
+    var hr=tot[r.key]||0,lim=null,over=false;
+    if(byS&&r.s&&days.length<=14){var mid=days[Math.floor(days.length/2)],inH=(SK.hol||[]).some(function(x){return x.start_date<=mid&&mid<=x.end_date});lim=inH?r.s.holiday_hours_fortnight:r.s.max_hours_fortnight;over=lim&&hr>lim}
+    h+='<td style="text-align:center;padding:6px 4px;border-bottom:1px solid var(--bd);font-weight:800;color:'+(over?'var(--rd)':'var(--tx)')+'">'+(hr?(Math.round(hr*10)/10)+'h':'–')+(lim?'<div style="font-size:9px;font-weight:500;color:'+(over?'var(--rd)':'var(--t3)')+'">of '+lim+'h</div>':'')+'</td></tr>';
+  });
+  h+='</table></div>';
+  if(!shown.length)h='<div class="empty"><div class="empty-ico">📅</div>Nothing matches.</div>';
+  if(none.length)h+='<div style="margin-top:12px"><div class="sl">'+(byS?'Not rostered in this period':'Sites with no shifts in this period')+' ('+none.length+')</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+none.map(function(r){return '<span style="background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:5px 10px;font-size:12px;font-weight:600;color:var(--t2)">'+esc(r.name)+'</span>'}).join('')+'</div></div>';
+  g.innerHTML=h+'<div style="height:150px"></div>';
+}
+function bkEdit(id){var s=BLK.sh.find(function(x){return x.id===id});if(s)openEditShift(s)}
+function bkAdd(key,date){
+  openAssign();
+  setTimeout(function(){
+    try{q('shDt').value=date;
+      if(BLK.by==='staff'){var cb=q('shSt').querySelector('input[value="'+key+'"]');if(cb){cb.checked=true}}
+      else{q('shSiQ').value='';fillSiteSel('shSi','shSiQ',key);q('shSi').value=key;try{fillSiteContact('sh')}catch(e){}}
+      if(q('shDt').onchange)q('shDt').onchange();
+    }catch(e){}
+  },50);
 }
 function filterRows(listId,inputId){var t=(q(inputId).value||'').trim().toLowerCase();Array.prototype.forEach.call(q(listId).children,function(r){r.style.display=(!t||r.textContent.toLowerCase().indexOf(t)!==-1)?'':'none'})}
 function filterHomeStaff(){var t=_homeQ.trim().toLowerCase();document.querySelectorAll('#StaffGrid .scard').forEach(function(c){c.style.display=(!t||(c.getAttribute('data-n')||'').indexOf(t)!==-1)?'':'none'})}
