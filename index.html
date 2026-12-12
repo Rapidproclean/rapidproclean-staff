@@ -319,26 +319,34 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="PayC"></div>
 </div>
 <div class="pg" id="p-skills">
-  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin')">← Back to Admin</button>
-  <div class="sl" style="font-size:13px;letter-spacing:.5px">Staff Skills &amp; Availability</div>
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('rost')}catch(e){}},80)">← Back to Admin</button>
+  <div class="sl" id="SkTitle" style="font-size:13px;letter-spacing:.5px">Staff Skills &amp; Availability</div>
   <div class="card" id="SkErr" style="display:none;padding:14px;font-size:13px;line-height:1.5"></div>
   <div id="SkC" style="display:none"></div>
+  <div id="skS_skills">
   <div class="sl" id="SkCnt">Skills</div>
   <div class="card" style="padding:12px 14px;margin-bottom:10px"><div class="mlbl">Add a skill</div><div style="display:flex;gap:8px"><input class="mi" id="skNew" type="text" placeholder="e.g. Tile and grout" maxlength="60" style="margin:0;flex:1;font-size:16px"><button class="btn tl" style="width:auto;margin:0;padding:0 18px" onclick="skAdd()">Add</button></div></div>
   <div class="card" id="SkList"></div>
+  </div>
+  <div id="skS_hol">
   <div class="sl" style="margin-top:18px">Holiday periods</div>
   <div class="cs" style="margin:-4px 0 8px">Uni / school holidays. Each person's Holiday hours and Holiday availability apply on these dates.</div>
   <div class="card" id="SkHol"></div>
   <button class="btn nv" style="margin-top:10px" onclick="skOpenHol(0)">+ Add holiday period</button>
+  </div>
+  <div id="skS_staff">
   <div class="sl" id="adH_skst" style="margin-top:18px">Staff</div>
   <input class="mi" id="skSq" type="text" placeholder="🔍 Search staff…" oninput="adF('skst')" style="margin-bottom:8px;font-size:16px">
-  <button class="btn sc" id="adB_skst" style="margin:0 0 8px" onclick="adT('skst')">Show full list</button>
+  <button class="btn sc" id="adB_skst" style="display:none;margin:0 0 8px" onclick="adT('skst')">Show full list</button>
   <div class="cs" id="adN_skst" style="margin-bottom:8px"></div>
   <div class="card" id="SkStList" style="display:none"></div>
+  </div>
+  <div id="skS_trk">
   <div class="sl" style="margin-top:18px">Skills Tracker</div>
   <select class="msel" id="skTrkF" onchange="skTrkDraw()"></select>
   <div class="card" id="SkTrk" style="margin-bottom:10px"></div>
   <button class="btn nv" onclick="skExcel()">⬇️ Download skills (Excel)</button>
+  </div>
   <div style="height:150px"></div>
 </div>
 <div class="pg" id="p-jobs">
@@ -391,7 +399,10 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div class="sl" style="margin-top:18px">Jobs &amp; Auto-Roster</div>
     <button class="btn nv" onclick="openJobs()">📋 Jobs &amp; Auto-Roster (draft)</button>
     <div class="sl" style="margin-top:18px">Skills &amp; Availability</div>
-    <button class="btn nv" onclick="openSkills()">🧰 Staff Skills &amp; Availability</button>
+    <button class="btn nv" onclick="openSkills('skills')">🧰 Skills list</button>
+    <button class="btn nv" onclick="openSkills('hol')">📅 Holiday periods</button>
+    <button class="btn nv" onclick="openSkills('staff')">👥 Staff skills &amp; availability</button>
+    <button class="btn nv" onclick="openSkills('trk')">📊 Skills Tracker</button>
     <div class="sl" style="margin-top:18px">Roster Copy</div>
     <div class="card"><div style="padding:12px 14px">
     <div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">Keep a copy of the roster outside the app (PDF or Excel) so you always have it, even if the internet is down.</div>
@@ -4127,7 +4138,7 @@ var _homeQ='';
 var AD_OPEN={};
 var AD_CFG={staff:{all:1,l:'StaffList',i:'stSq',h:'adH_staff',b:'adB_staff',n:'adN_staff',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
  site:{all:1,l:'SiteList',i:'siSq',h:'adH_site',b:'adB_site',n:'adN_site',t:'Job Sites',w:'sites',cnt:function(){return allSites.length}},
- skst:{l:'SkStList',i:'skSq',h:'adH_skst',b:'adB_skst',n:'adN_skst',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
+ skst:{all:1,l:'SkStList',i:'skSq',h:'adH_skst',b:'adB_skst',n:'adN_skst',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
  jt:{all:1,l:'JtList',i:'jtSq',h:'adH_jt',b:'adB_jt',n:'adN_jt',t:'Job Types',w:'job types',cnt:function(){return (typeof allJobTypes!=='undefined'?allJobTypes.length:0)}}};
 function adAZ(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())}
 function adReset(){AD_OPEN={};Object.keys(AD_CFG).forEach(function(k){var e=q(AD_CFG[k].i);if(e)e.value=''});try{adTab('staff')}catch(e){}}
@@ -4163,8 +4174,18 @@ async function skLoad(){
     SK.skills=(r[0].data||[]).slice().sort(adAZ);SK.links=r[1].data||[];SK.avail=r[2].data||[];SK.hol=r[3].data||[];SK.loaded=true;
   }catch(e){SK.err=true;SK.loaded=true}
 }
-async function openSkills(){
+var SK_SEC='';
+function skShowSec(sec){
+  SK_SEC=sec||'';
+  var T={skills:'Skills list',hol:'Holiday periods',staff:'Staff skills & availability',trk:'Skills Tracker'};
+  ['skills','hol','staff','trk'].forEach(function(k){var e=q('skS_'+k);if(e)e.style.display=(!sec||sec===k)?'':'none'});
+  var t=q('SkTitle');if(t){t.textContent=sec&&T[sec]?T[sec]:'Staff Skills & Availability';t.style.display=sec?'none':''}
+  // first visible heading needs no top gap
+  var f=q('skS_'+(sec||'skills'));var h=f&&f.querySelector('.sl');if(h&&sec)h.style.marginTop='0';
+}
+async function openSkills(sec){
   goPage('skills');try{adReset()}catch(e){}
+  skShowSec(sec);
   q('SkC').innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
   await skLoad();skRenderAll();
 }
@@ -4356,7 +4377,7 @@ async function skMine(){
 }
 var _skRH=renderHome;renderHome=function(){var r=_skRH.apply(this,arguments);try{skMine()}catch(e){}return r};
 function skDelStaff(id){try{db.from('rpc_staff_skills').delete().eq('staff_id',id).then(function(){});db.from('rpc_availability').delete().eq('staff_id',id).then(function(){})}catch(e){}}
-async function skFromEdit(){var id=parseInt(q('eId').value);closeM('EM');await openSkills();skOpenStaff(id)}
+async function skFromEdit(){var id=parseInt(q('eId').value);closeM('EM');await openSkills('staff');skOpenStaff(id)}
 
 // ═══ v76: JOBS & AUTO-DRAFT ROSTER ═══
 var JB={jobs:[],ph:[],shifts:[],err:false,plan:null,edit:0};
