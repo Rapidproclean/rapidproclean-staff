@@ -6,6 +6,10 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v83.0 — v82 + Staff list: skills and availability line under each person (search finds skills); Edit Staff: read-only skills/availability summary with Edit button -->
+<!-- v82.0 — v81 + shared "last backup" and "last roster download" (all admins/phones, shows who and when), amber after 5 days, red after 7 days, red dot on the Roster/Tools tab -->
+<!-- v81.0 — v80 + Blocks: separate Limit column after the hours (term / holiday / hard limit) -->
+<!-- v80.0 — v79 + Blocks: amber when near the hours limit, Rostered / Worked hours switch, Term vs Holiday limit by the holiday periods -->
 <!-- v79.0 — v78 + Roster: new Blocks tab (staff or site grid, Day/Week/Range, Published vs Draft colours, leave, availability tint, hour totals, not-rostered list) -->
 <!-- v78.0 — v77 + Admin page rebuilt with tabs: Staff | Sites | Job Types | Roster | Tools (full lists again, search + add button at top of each) -->
 <!-- v77.0 — v76 + extra space at the bottom of the Skills and Jobs pages so the last buttons are not hidden behind the menu bar -->
@@ -459,7 +463,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <input class="mi" id="eEm" placeholder="Email address" type="email">
   <div class="mlbl">Max Hours Per Fortnight</div><input class="mi" id="eMH" placeholder="e.g. 45" type="number" min="0">
   <input type="hidden" id="eId">
-  <button class="btn sc" onclick="skFromEdit()">🧰 Skills &amp; Availability</button>
+  <div class="mlbl">Skills &amp; availability</div>
+  <div id="eSk" style="border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;margin-bottom:10px;background:var(--sf)"></div>
+  <button class="btn sc" onclick="skFromEdit()">🧰 Edit skills &amp; availability</button>
   <button class="btn tl" onclick="saveEditStaff()">Save Changes</button>
   <button class="btn sc" onclick="closeM('EM')">Cancel</button>
 </div></div>
@@ -3931,12 +3937,14 @@ async function exportCSV(from,to,sessions,travels,brkBy,trvBy){
 // ADMIN
 async function renderAdmin(){
   q('AW').textContent=CU.name;
+  try{xlogLoad().then(function(){bkShowLast();rxShowLast()})}catch(e){}
   try{bkShowLast()}catch(e){}
   try{rxShowLast()}catch(e){}
   ensureJobTypes(true).then(renderJtList);
   q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).sort(adAZ).map(s=>{const av=AV[s.color||'a']||AV.a;return'<div class="cr" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:8px;flex:1">'+(s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>')+'<div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+' · PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div></div></div><div style="display:flex;gap:2px;flex-shrink:0">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
   q('SiteList').innerHTML=allSites.slice().sort(adAZ).map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
   adF('staff');adF('site');
+  try{skAdminLoad()}catch(e){}
   // Bottom spacer
   const adminPage=q('p-admin');if(adminPage){const sp=document.createElement('div');sp.style.height='200px';adminPage.appendChild(sp);}
 }
@@ -4612,7 +4620,7 @@ async function jbPublish(id){
 }
 
 // ═══ v79: BLOCKS ROSTER (admin) ═══
-var BLK={mode:'week',from:'',to:'',by:'staff',stat:'both',q:'',tint:true,sh:[],lv:[]};
+var BLK={mode:'week',from:'',to:'',by:'staff',stat:'both',hm:'rost',worked:{},q:'',tint:true,sh:[],lv:[]};
 function bkMon(ds){return jbS(jbD(ds)-(jbDow(ds)-1))}
 function bkSetMode(m){
   var t=todayStr();
@@ -4642,6 +4650,7 @@ async function renderBlocks(el){
    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button class="ebtn" style="font-size:16px;padding:6px 14px" onclick="bkNav(-1)">◀</button><div style="flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--tx)">'+esc(lbl)+'</div><button class="ebtn" style="font-size:16px;padding:6px 14px" onclick="bkNav(1)">▶</button></div>'
    +'<div style="display:flex;gap:6px;margin-bottom:8px;align-items:center"><input class="mi" type="date" id="bkF" value="'+BLK.from+'" onchange="bkDates()" style="margin:0;flex:1.4;padding:7px;font-size:13px;min-width:0">'+(rng?'<input class="mi" type="date" id="bkT" value="'+BLK.to+'" onchange="bkDates()" style="margin:0;flex:1.4;padding:7px;font-size:13px;min-width:0">':'')+bkBtn(BLK.by==='staff','Staff',"bkSet('by','staff')")+bkBtn(BLK.by==='site','Site',"bkSet('by','site')")+'</div>'
    +'<div style="display:flex;gap:6px;margin-bottom:8px">'+bkBtn(BLK.stat==='both','Both',"bkSet('stat','both')")+bkBtn(BLK.stat==='pub','Published',"bkSet('stat','pub')")+bkBtn(BLK.stat==='draft','Draft',"bkSet('stat','draft')")+'</div>'
+   +'<div style="display:flex;gap:6px;margin-bottom:8px;align-items:center"><span style="font-size:12px;font-weight:700;color:var(--t2);padding-right:2px">Hours:</span>'+bkBtn(BLK.hm==='rost','Rostered',"bkSet('hm','rost')")+bkBtn(BLK.hm==='work','Worked (signed in)',"bkSet('hm','work')")+'</div>'
    +'<input class="mi" id="bkQ" type="text" placeholder="🔍 Search staff or site…" value="'+esc(BLK.q)+'" oninput="BLK.q=this.value;bkDraw()" style="margin-bottom:8px;font-size:16px;padding:9px 12px">'
    +'<div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--t2);margin-bottom:6px"><span><span style="display:inline-block;width:12px;height:12px;background:#d4f3e6;border-left:4px solid #0a9e7a;vertical-align:middle"></span> Published</span><span><span style="display:inline-block;width:12px;height:12px;background:#fff1de;border:1.5px dashed #e65100;vertical-align:middle"></span> Draft</span><span><span style="display:inline-block;width:12px;height:12px;background:#dfe3e8;vertical-align:middle"></span> Leave</span><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" '+(BLK.tint?'checked ':'')+'onchange="BLK.tint=this.checked;bkDraw()" style="width:15px;height:15px;accent-color:var(--nv2)"><span style="display:inline-block;width:12px;height:12px;background:#eefaf4;border:1px solid #bfe8d4"></span> Available, not rostered</label></div>'
    +'<div id="BkGrid"><div class="loader"><div class="spin"></div>Loading...</div></div>';
@@ -4650,7 +4659,9 @@ async function renderBlocks(el){
     var sh=await bkFetchAll('rpc_shifts','id','shift_date',f,t);
     var lv=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',t).gte('end_date',f);
     if(!SK.loaded)await skLoad();
-    BLK.sh=sh||[];BLK.lv=(lv&&lv.data)||[];bkDraw();
+    BLK.sh=sh||[];BLK.lv=(lv&&lv.data)||[];BLK.worked={};
+    if(BLK.hm==='work'&&BLK.by==='staff')await bkWorked(f,t);
+    bkDraw();
   }catch(e){var g=q('BkGrid');if(g)g.innerHTML='<div class="empty">Error loading the roster.</div>'}
 }
 function bkAvail(sid,date){
@@ -4685,9 +4696,11 @@ function bkDraw(){
   var colW=BLK.mode==='day'?220:96;
   var h='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:var(--cd)"><table style="border-collapse:separate;border-spacing:0;font-size:11px;min-width:100%"><tr><th style="position:sticky;left:0;z-index:3;background:var(--cd);min-width:84px;max-width:84px;text-align:left;padding:8px 6px;border-bottom:2px solid var(--bd);border-right:1px solid var(--bd)">'+(byS?'Staff':'Site')+'</th>';
   days.forEach(function(d){var wk=jbDow(d)>=6,td=d===today;h+='<th style="min-width:'+colW+'px;padding:6px 4px;text-align:center;border-bottom:2px solid var(--bd);background:'+(td?'#0a2540':wk?'#f1f3f6':'var(--cd)')+';color:'+(td?'#fff':'var(--tx)')+'">'+SK_DAYS[jbDow(d)].slice(0,3)+'<div style="font-size:10px;font-weight:500">'+d.slice(8)+'/'+d.slice(5,7)+'</div></th>'});
-  h+='<th style="min-width:62px;padding:6px 4px;border-bottom:2px solid var(--bd);text-align:center">Hours</th></tr>';
+  h+='<th style="min-width:62px;padding:6px 4px;border-bottom:2px solid var(--bd);text-align:center">'+(BLK.hm==='work'&&byS?'Worked':'Hours')+'</th>'+(byS?'<th style="min-width:66px;padding:6px 4px;border-bottom:2px solid var(--bd);text-align:center">Limit</th>':'')+'</tr>';
   shown.forEach(function(r){
-    h+='<tr><td style="position:sticky;left:0;z-index:2;background:var(--cd);padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:700;color:var(--tx);min-width:84px;max-width:84px;word-break:break-word">'+esc(bkShort(r.name,22))+'</td>';
+    var hr0=(BLK.hm==='work'&&byS)?(BLK.worked[r.key]||0):(tot[r.key]||0),lim0=(byS&&r.s&&days.length<=14)?bkLimit(r.s,days):null,ov0=!!lim0&&hr0>lim0+1e-9,nr0=!!lim0&&!ov0&&hr0>=lim0*0.9;
+    var sub0=(hr0||(byS&&r.s&&days.length<=14))?(Math.round(hr0*10)/10)+'h'+(byS&&r.s&&days.length<=14?(lim0?' / '+lim0+'h limit':' · no limit'):''):'';
+    h+='<tr><td style="position:sticky;left:0;z-index:2;background:var(--cd);padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:700;color:var(--tx);min-width:96px;max-width:96px;word-break:break-word">'+esc(bkShort(r.name,22))+(sub0?'<div style="font-size:10px;font-weight:700;color:'+(ov0?'var(--rd)':nr0?'#b34700':'var(--t3)')+'">'+sub0+'</div>':'')+'</td>';
     days.forEach(function(d){
       var list=cell[r.key+'|'+d]||[],lv=leave[r.key+'|'+d],td=d===today;
       var bg=td?'#f3f8ff':'transparent';
@@ -4700,14 +4713,37 @@ function bkDraw(){
         inner+='<div onclick="bkEdit('+s.id+')" style="cursor:pointer;border-radius:4px;padding:3px 4px;margin-bottom:3px;text-align:left;'+(pub?'background:#d4f3e6;border-left:4px solid #0a9e7a':'background:#fff1de;border:1.5px dashed #e65100')+'"><div style="font-weight:800;color:#0a2540">'+esc(tm)+'</div><div style="font-size:10px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:'+(colW-14)+'px">'+esc(bkShort(sub,18))+'</div></div>'});
       h+='<td onclick="'+(list.length||lv?'':'bkAdd(\''+String(r.key).replace(/'/g,"\\'")+'\',\''+d+'\')')+'" style="vertical-align:top;padding:3px;border-bottom:1px solid var(--bd);background:'+bg+';'+(list.length||lv?'':'cursor:pointer')+'">'+(inner||'<div style="min-height:34px"></div>')+'</td>';
     });
-    var hr=tot[r.key]||0,lim=null,over=false;
-    if(byS&&r.s&&days.length<=14){var mid=days[Math.floor(days.length/2)],inH=(SK.hol||[]).some(function(x){return x.start_date<=mid&&mid<=x.end_date});lim=inH?r.s.holiday_hours_fortnight:r.s.max_hours_fortnight;over=lim&&hr>lim}
-    h+='<td style="text-align:center;padding:6px 4px;border-bottom:1px solid var(--bd);font-weight:800;color:'+(over?'var(--rd)':'var(--tx)')+'">'+(hr?(Math.round(hr*10)/10)+'h':'–')+(lim?'<div style="font-size:9px;font-weight:500;color:'+(over?'var(--rd)':'var(--t3)')+'">of '+lim+'h</div>':'')+'</td></tr>';
+    var hr=(BLK.hm==='work'&&byS)?(BLK.worked[r.key]||0):(tot[r.key]||0),lim=null,over=false,near=false;
+    if(byS&&r.s&&days.length<=14){lim=bkLimit(r.s,days);over=!!lim&&hr>lim+1e-9;near=!!lim&&!over&&hr>=lim*0.9}
+    var col=over?'var(--rd)':near?'#b34700':'var(--tx)';
+    h+='<td style="text-align:center;padding:6px 4px;border-bottom:1px solid var(--bd);font-weight:800;color:'+col+(near?';background:#fff4e0':over?';background:#fde8e8':'')+'">'+(hr?(Math.round(hr*10)/10)+'h':'–')+(over?'<div style="font-size:9px;font-weight:700">⚠ over</div>':near?'<div style="font-size:9px;font-weight:700">near limit</div>':'')+'</td>'
+      +(byS?'<td style="text-align:center;padding:6px 4px;border-bottom:1px solid var(--bd);font-size:11px;font-weight:700;color:var(--t2)">'+(r.s?bkLimTxt(r.s,days):'')+'</td>':'')+'</tr>';
   });
   h+='</table></div>';
   if(!shown.length)h='<div class="empty"><div class="empty-ico">📅</div>Nothing matches.</div>';
   if(none.length)h+='<div style="margin-top:12px"><div class="sl">'+(byS?'Not rostered in this period':'Sites with no shifts in this period')+' ('+none.length+')</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+none.map(function(r){return '<span style="background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:5px 10px;font-size:12px;font-weight:600;color:var(--t2)">'+esc(r.name)+'</span>'}).join('')+'</div></div>';
   g.innerHTML=h+'<div style="height:150px"></div>';
+}
+
+async function bkWorked(f,t){
+  var fromTs=f+'T00:00:00+08:00',toTs=t+'T23:59:59+08:00';
+  var r=await Promise.all([db.from('rpc_attendance').select('*').gte('created_at',fromTs).lte('created_at',toTs),db.from('rpc_breaks').select('*').gte('created_at',fromTs).lte('created_at',toTs)]);
+  var fix=function(x){var d=new Date(new Date(x.created_at).getTime()+8*3600000);x.shift_date=d.toISOString().slice(0,10);return x};
+  var att=(r[0].data||[]).map(fix),brk=(r[1].data||[]).map(fix);
+  var sess=buildSessions(att,BLK.sh||[]),bm={};
+  brk.forEach(function(b){var d=b.duration_min||0;if(d<=0||d>240)return;if(!b.is_auto&&!b.end_time)return;var k=b.staff_name+'|'+b.shift_date;bm[k]=(bm[k]||0)+d});
+  var w={};sess.forEach(function(x){var m=Math.max(0,parseMin(x.hrs)-(bm[x.name+'|'+x.date]||0));w[x.staffId]=(w[x.staffId]||0)+m/60});
+  BLK.worked=w;
+}
+function bkLimTxt(s,days){
+  var hd=days.filter(function(d){return (SK.hol||[]).some(function(h){return h.start_date<=d&&d<=h.end_date})}).length;
+  var t=s.max_hours_fortnight?s.max_hours_fortnight+'h':'No limit',h=s.holiday_hours_fortnight?s.holiday_hours_fortnight+'h':'Unlimited';
+  var x=hd===0?t:(hd===days.length?h:('Term '+t+'<div style="font-size:9px;font-weight:500">Holiday '+h+'</div>'));
+  return x+(s.hard_limit&&(s.max_hours_fortnight||s.holiday_hours_fortnight)?'<div style="font-size:9px;font-weight:500">hard limit</div>':'');
+}
+function bkLimit(s,days){
+  var allHol=days.length&&days.every(function(d){return (SK.hol||[]).some(function(h){return h.start_date<=d&&d<=h.end_date})});
+  return allHol?s.holiday_hours_fortnight:s.max_hours_fortnight;
 }
 function bkEdit(id){var s=BLK.sh.find(function(x){return x.id===id});if(s)openEditShift(s)}
 function bkAdd(key,date){
@@ -4720,6 +4756,59 @@ function bkAdd(key,date){
     }catch(e){}
   },50);
 }
+
+// ═══ v83: skills + availability shown in the staff list and Edit Staff ═══
+function skAvSum(id,mode){
+  var rows=SK.avail.filter(function(a){return a.staff_id===id&&(a.mode==='holiday'?'holiday':'term')===mode});
+  if(!rows.length)return '';
+  var per={};rows.forEach(function(a){(per[a.dow]=per[a.dow]||[]).push([String(a.start_time).slice(0,5),String(a.end_time).slice(0,5)])});
+  var txt={};for(var d=1;d<=7;d++){if(per[d])txt[d]=per[d].sort(function(a,b){return a[0]<b[0]?-1:1}).map(function(b){return skT(b[0])+'–'+skT(b[1])}).join(', ')}
+  var out=[],d2=1;
+  while(d2<=7){
+    if(!txt[d2]){d2++;continue}
+    var e=d2;while(e+1<=7&&txt[e+1]===txt[d2])e++;
+    out.push((e>d2?SK_DAYS[d2].slice(0,3)+'–'+SK_DAYS[e].slice(0,3):SK_DAYS[d2].slice(0,3))+' '+txt[d2]);d2=e+1;
+  }
+  return out.join('; ');
+}
+function skLine(id){
+  var s=allStaff.find(function(x){return x.id===id})||{};
+  var names=SK.links.filter(function(l){return l.staff_id===id}).map(function(l){var k=SK.skills.find(function(x){return x.id===l.skill_id});return k?k.name:''}).filter(Boolean).sort();
+  var t=SK.avail.length||true?skAvSum(id,'term'):'',h=skAvSum(id,'holiday');
+  var l1='🧰 '+(names.length?esc(names.join(', ')):'<span style="opacity:.7">No skills set</span>')+(s.team_leader?' · ★ Team leader':'')+(s.can_work_alone?' · Works alone':'');
+  var l2='🕘 '+(t||h?(t?esc(t):'<span style="opacity:.7">Term: not set</span>')+(h?' · Holidays: '+esc(h):''):'<span style="opacity:.7">No availability set</span>');
+  return '<div>'+l1+'</div><div>'+l2+'</div>';
+}
+function skFillLines(){
+  var list=q('StaffList');if(!list||SK.err||!SK.loaded)return;
+  Array.prototype.forEach.call(list.children,function(r){
+    var b=r.querySelector('button[onclick^="openEditStaff("]');if(!b)return;
+    var m=/\d+/.exec(b.getAttribute('onclick'));if(!m)return;
+    var cl=r.querySelector('.cl');if(!cl||!cl.parentNode)return;var host=cl.parentNode;
+    var d=host.querySelector('.skl');if(!d){d=document.createElement('div');d.className='cs skl';d.style.cssText='margin-top:2px;color:var(--t2)';host.appendChild(d)}
+    d.innerHTML=skLine(+m[0]);
+  });
+  try{adF('staff')}catch(e){}
+}
+async function skAdminLoad(){
+  try{if(!SK.loaded)await skLoad();else await skLoad();skFillLines()}catch(e){}
+}
+async function skEditBox(id){
+  var el=q('eSk');if(!el)return;
+  el.innerHTML='<div class="cs">Loading…</div>';
+  try{await skLoad()}catch(e){}
+  if(SK.err){el.innerHTML='<div class="cs">Skills and availability are not set up yet (run the Skills SQL).</div>';return}
+  var s=allStaff.find(function(x){return x.id===id})||{};
+  var sk=SK.links.filter(function(l){return l.staff_id===id}).map(function(l){var k=SK.skills.find(function(x){return x.id===l.skill_id});return k?{n:k.name,note:l.note}:null}).filter(Boolean).sort(function(a,b){return a.n.localeCompare(b.n)});
+  var t=skAvSum(id,'term'),h=skAvSum(id,'holiday');
+  el.innerHTML='<div style="font-size:12px;line-height:1.7;color:var(--t2)">'
+   +'<div><b style="color:var(--tx)">Skills:</b> '+(sk.length?sk.map(function(x){return esc(x.n)+(x.note?' <span style="opacity:.75">('+esc(x.note)+')</span>':'')}).join(', '):'none set')+'</div>'
+   +'<div><b style="color:var(--tx)">Roles:</b> '+([s.team_leader?'Team leader':'',s.can_work_alone?'Can work alone':''].filter(Boolean).join(', ')||'none ticked')+'</div>'
+   +'<div><b style="color:var(--tx)">Hours per fortnight:</b> Term '+(s.max_hours_fortnight?s.max_hours_fortnight+'h':'no limit')+' · Holidays '+(s.holiday_hours_fortnight?s.holiday_hours_fortnight+'h':'unlimited')+(s.hard_limit?' · hard limit':'')+'</div>'
+   +'<div><b style="color:var(--tx)">Available (term):</b> '+(t?esc(t):'not set')+'</div>'
+   +'<div><b style="color:var(--tx)">Available (holidays):</b> '+(h?esc(h):'same as term')+'</div></div>';
+}
+var _skOES=openEditStaff;openEditStaff=function(id){var r=_skOES.apply(this,arguments);try{skEditBox(id)}catch(e){}return r};
 function filterRows(listId,inputId){var t=(q(inputId).value||'').trim().toLowerCase();Array.prototype.forEach.call(q(listId).children,function(r){r.style.display=(!t||r.textContent.toLowerCase().indexOf(t)!==-1)?'':'none'})}
 function filterHomeStaff(){var t=_homeQ.trim().toLowerCase();document.querySelectorAll('#StaffGrid .scard').forEach(function(c){c.style.display=(!t||(c.getAttribute('data-n')||'').indexOf(t)!==-1)?'':'none'})}
 function homeSearch(v){_homeQ=v;phHold=Date.now()+60000;filterHomeStaff()}   // pauses the 30s Home refresh while you are searching
@@ -5524,7 +5613,7 @@ async function rxGo(kind){
     }else{
       rxSaveBlob(rxXlsx(rows,from,to),'RapidProClean_Roster_'+from+'_to_'+to+'.xlsx');
     }
-    if(adm){try{localStorage.setItem('rpc_last_roster',JSON.stringify({t:new Date().toISOString(),from:from,to:to}))}catch(e){}try{rxShowLast()}catch(e){}}
+    if(adm){try{localStorage.setItem('rpc_last_roster',JSON.stringify({t:new Date().toISOString(),from:from,to:to}))}catch(e){}try{xlogAdd('roster',from+' to '+to)}catch(e){}}
     msg.textContent='✅ Downloaded ('+rows.length+' shift'+(rows.length!==1?'s':'')+'). Save it from the share or download screen.';
   }catch(e){msg.textContent='Could not make the file: '+(e.message||'try again')}
   finally{if(b1)b1.disabled=false;if(b2)b2.disabled=false}
@@ -5686,18 +5775,45 @@ function rxXlsx(rows,from,to){
     sd.push([{t:n,s:5},{t:sr.address||'',s:2},{t:f('site_contact_name'),s:2},{t:f('site_contact_phone'),s:2},{t:f('lockbox'),s:2},{t:f('parking'),s:2},{t:f('alarm_info'),s:2},{t:f('watch_out'),s:2}])});
   return rxBook([{name:'By day',rows:byDay,w:w},{name:'By staff',rows:byStaff,w:w},{name:'Site details',rows:sd,w:[26,34,20,16,26,22,18,26]}]);
 }
+/* v82: shared "last done" log for backup and roster download (table rpc_export_log); falls back to this phone's own record */
+var XLOG={backup:null,roster:null,ok:false};
+async function xlogLoad(){
+  try{
+    var r=await Promise.all([db.from('rpc_export_log').select('*').eq('kind','backup').order('created_at',{ascending:false}).limit(1),db.from('rpc_export_log').select('*').eq('kind','roster').order('created_at',{ascending:false}).limit(1)]);
+    if(r[0].error||r[1].error){XLOG.ok=false;return}
+    XLOG.ok=true;XLOG.backup=(r[0].data||[])[0]||null;XLOG.roster=(r[1].data||[])[0]||null;
+  }catch(e){XLOG.ok=false}
+}
+async function xlogAdd(kind,detail){
+  try{var r=await db.from('rpc_export_log').insert({kind:kind,by_name:(CU&&CU.name)||'',detail:detail||null});if(r.error)throw r.error}catch(e){}
+  try{await xlogLoad();bkShowLast();rxShowLast()}catch(e){}
+}
+function xlogWhen(t){
+  var d=new Date(t),days=Math.floor((Date.now()-d.getTime())/86400000);
+  var txt=d.toLocaleString('en-AU',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Australia/Perth'});
+  return {days:days,txt:txt,ago:days<=0?'today':days===1?'yesterday':days+' days ago'};
+}
+function xlogPaint(el,kind,label,never){
+  var row=XLOG.ok?XLOG[kind]:null;
+  if(!XLOG.ok){var lk=kind==='backup'?'rpc_last_backup':'rpc_last_roster';try{var lo=JSON.parse(localStorage.getItem(lk)||'null');if(lo&&lo.t)row={created_at:lo.t,by_name:'',detail:lo.label||''}}catch(e){}}
+  var st=0;
+  if(!row){el.style.color='#c0392b';el.textContent='⚠ '+never;st=2}
+  else{
+    var w=xlogWhen(row.created_at);st=w.days>7?2:w.days>=5?1:0;
+    el.style.color=st===2?'#c0392b':st===1?'#b9770e':'#0a9e7a';
+    el.textContent=(st===0?'✅ ':'⚠ ')+label+': '+w.txt+(row.by_name?' by '+row.by_name:'')+' ('+w.ago+')'+(st===2?' — overdue':'');
+  }
+  return st;
+}
+function xlogDots(){
+  var b=q('adT_tools'),r=q('adT_rost');if(!b||!r)return;
+  var sb=XLOG.ok?(XLOG.backup?(xlogWhen(XLOG.backup.created_at).days>7?2:0):2):0,sr=XLOG.ok?(XLOG.roster?(xlogWhen(XLOG.roster.created_at).days>7?2:0):2):0;
+  b.innerHTML='Tools'+(sb===2?' <span style="color:#e74c3c">●</span>':'');r.innerHTML='Roster'+(sr===2?' <span style="color:#e74c3c">●</span>':'');
+}
 function rxShowLast(){
   var el=q('RxLast');if(!el)return;
-  var info=null;try{info=JSON.parse(localStorage.getItem('rpc_last_roster')||'null')}catch(e){}
-  var mon=rxMonday(todayStr());
-  var done=info&&info.t&&String(info.t).slice(0,10)>=rxAddDays(mon,-1)&&new Date(info.t)>=new Date(mon+'T00:00:00+08:00');
-  if(!info||!info.t){el.style.color='#b9770e';el.textContent='⚠ Roster not exported on this phone yet'}
-  else{
-    var days=Math.floor((Date.now()-new Date(info.t).getTime())/86400000);
-    var when=days<=0?'today':days===1?'yesterday':days+' days ago';
-    el.style.color=done?'#0a9e7a':'#b9770e';
-    el.textContent=(done?'✅ ':'⚠ ')+(done?'Roster exported this week':'Roster not exported this week')+' (last: '+when+')';
-  }
+  xlogPaint(el,'roster','Roster last downloaded','Roster has never been downloaded');
+  try{xlogDots()}catch(e){}
 }
 
 // ═══ v71: MUST FINISH BEFORE SHIFT / FLEXIBLE (documents) ═══
@@ -6221,13 +6337,8 @@ async function hzBanner(){
 
 function bkShowLast(){
   const el=q('BkLast');if(!el)return;
-  let info=null;try{info=JSON.parse(localStorage.getItem('rpc_last_backup')||'null')}catch(e){}
-  if(!info||!info.t){el.style.color='#b9770e';el.textContent='⚠ No backup recorded on this phone yet';return}
-  const days=Math.floor((Date.now()-new Date(info.t).getTime())/86400000);
-  const when=days<=0?'today':days===1?'yesterday':days+' days ago';
-  const old=days>30||info.err;
-  el.style.color=old?'#b9770e':'#0a9e7a';
-  el.textContent=(old?'⚠ ':'✅ ')+'Last backup: '+when+' ('+(info.label||'Everything')+(info.err?', some tables could not be read':'')+')'+(days>30?' — time for a new one':'');
+  xlogPaint(el,'backup','Last backup','No backup recorded yet');
+  try{xlogDots()}catch(e){}
 }
 function openBackup(){
   if(!CU||!CU.is_admin){toast('Admin only');return}
@@ -6400,7 +6511,7 @@ async function doBackup(from,to,plabel){
 
     // Show summary toast
     var total=Object.values(backup.record_counts).reduce(function(a,b){return a+(typeof b==='number'?b:0)},0);
-    try{localStorage.setItem('rpc_last_backup',JSON.stringify({t:new Date().toISOString(),label:per.label,err:errors.length>0}))}catch(e){}
+    try{localStorage.setItem('rpc_last_backup',JSON.stringify({t:new Date().toISOString(),label:per.label,err:errors.length>0}))}catch(e){}try{xlogAdd('backup',per.label+(errors.length?' (some tables could not be read)':''))}catch(e){}
     try{bkShowLast()}catch(e){}
     toast(errors.length?('⚠ Backup downloaded, but '+errors.length+' table(s) could not be read — see the file'):('✅ Backup downloaded — '+total+' records across '+labels.length+' tables ('+per.label+')'));
 
