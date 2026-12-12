@@ -6,6 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v76.0 — v75 + Jobs & Auto-Roster: type a job, app suggests DRAFT shifts by skills/availability/leave/limits, public holidays, publish per job -->
+<!-- v75.0 — v74 + Staff Skills & Availability page, Skills Tracker, My skills (staff), holiday periods -->
 <!-- v73.0 — v72 + Safety Reports: Hazard reports, extended Incident form (new types, injury/first-aid/medical fields, Vehicle section), follow-up workflow, staff notes, red banner, Excel, PDF. Previous: v72.0 — v71 + Must/Flexible setting on folders (create + settings), on documents uploaded into folders, and on each document (edit screen); folder default, document override. Previous: v71.0 — v70 + documents can be "Must finish before shift" (blocks sign-in until done) or "Flexible" (optional due date + 2-day reminder), set per document or per person; admin "Unlock" button (24h); red/orange Tracker + checklist states. Previous: v70.0 — v69 + Roster export (admin: PDF + Excel incl. DRAFT shifts, weekly reminder on Admin page; staff: own published shifts as PDF). Previous: v69.0 — v68 + staff "My checklist" tab (own training/policies in the same table layout, search + filters). Previous: v68.0 — v67 + OHS Tracker tab (training/policy x staff table with search, filters, Excel download). Previous: v67.0 — v66 + signed PDF: original document first (unchanged), staff signature page last. Previous: v66.0 — v65 + Photos page fix: "Select to Share" button works again (restored the missing toggleSel function; page no longer opens already in selection mode). Previous: v65.0 — v64 + admin "Reset PIN" button on each staff row (makes a temporary PIN, staff must choose their own at next login). Previous: v64.0 — v63 + login delay: after 5 wrong PIN tries the login screen makes the person wait (1 min, then longer). Previous: v63.0 — v62 + complete backup: reads every row (no 1000-row cut-off), choose the period, all tables included, "Last backup" reminder on the Admin page. Previous: v62.0 — v61 + new staff photos back to full quality (1800px, same as v59, so reports look as before) + "Make thumbnails only" button (keeps original photos, makes old photo pages fast). Previous: v61.0 — v60 + admin "Shrink old photos" tool (Admin page): shrinks existing photos to 1400px and adds thumbnails, with a 5-photo test first, stop/resume. Previous: v60.0 — v59 + smaller photos: new photos shrunk (1280px) + tiny thumbnail copy, grids show thumbnails, long browser cache. Previous: v59.0 — v58 + stronger PINs: 10+ characters (letters+numbers), staff change their own PIN, forced new PIN at next login for old/temporary PINs, admin sets temporary PINs only. Previous: v58.0 — v57 + photo sheet: Close button at the top, tap outside to close, Cancel button while photos upload. Previous: v57.0 — v56 + staff table locked: PINs moved to an admin-only table; old PIN fallback removed. Previous: v56.0 — v55 + secure sign-in via Supabase Auth (old PIN check kept as fallback); admin add/edit/remove staff keeps secure logins in sync -->
 <!-- v54.0 — v53 + signed PDF: tappable original-document link, file name / document ID / version, copy of the original attached inside the signed PDF when it is a PDF (pdf-lib); no SQL -->
 <!-- v53.0 — v52 + rename folders (in folder Settings) and rename documents (✏️ Rename button); no SQL -->
@@ -259,7 +261,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
 </div>
 <!-- PAGES -->
-<div class="pg" id="p-home"><div id="HzBanH"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
+<div class="pg" id="p-home"><div id="HzBanH"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div><div id="SkMine"></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
   <button class="btn tl" id="RxBtn" style="margin:0 0 10px" onclick="openRosterExport()">&#11015;&#65039; Export roster</button>
@@ -309,21 +311,69 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div></div>
   <div id="PayC"></div>
 </div>
+<div class="pg" id="p-skills">
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin')">← Back to Admin</button>
+  <div class="sl" style="font-size:13px;letter-spacing:.5px">Staff Skills &amp; Availability</div>
+  <div class="card" id="SkErr" style="display:none;padding:14px;font-size:13px;line-height:1.5"></div>
+  <div id="SkC" style="display:none"></div>
+  <div class="sl" id="SkCnt">Skills</div>
+  <div class="card" style="padding:12px 14px;margin-bottom:10px"><div class="mlbl">Add a skill</div><div style="display:flex;gap:8px"><input class="mi" id="skNew" type="text" placeholder="e.g. Tile and grout" maxlength="60" style="margin:0;flex:1;font-size:16px"><button class="btn tl" style="width:auto;margin:0;padding:0 18px" onclick="skAdd()">Add</button></div></div>
+  <div class="card" id="SkList"></div>
+  <div class="sl" style="margin-top:18px">Holiday periods</div>
+  <div class="cs" style="margin:-4px 0 8px">Uni / school holidays. Each person's Holiday hours and Holiday availability apply on these dates.</div>
+  <div class="card" id="SkHol"></div>
+  <button class="btn nv" style="margin-top:10px" onclick="skOpenHol(0)">+ Add holiday period</button>
+  <div class="sl" id="adH_skst" style="margin-top:18px">Staff</div>
+  <input class="mi" id="skSq" type="text" placeholder="🔍 Search staff…" oninput="adF('skst')" style="margin-bottom:8px;font-size:16px">
+  <button class="btn sc" id="adB_skst" style="margin:0 0 8px" onclick="adT('skst')">Show full list</button>
+  <div class="cs" id="adN_skst" style="margin-bottom:8px"></div>
+  <div class="card" id="SkStList" style="display:none"></div>
+  <div class="sl" style="margin-top:18px">Skills Tracker</div>
+  <select class="msel" id="skTrkF" onchange="skTrkDraw()"></select>
+  <div class="card" id="SkTrk" style="margin-bottom:10px"></div>
+  <button class="btn nv" onclick="skExcel()">⬇️ Download skills (Excel)</button>
+</div>
+<div class="pg" id="p-jobs">
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin')">← Back to Admin</button>
+  <div class="sl" style="font-size:13px;letter-spacing:.5px">Jobs &amp; Auto-Roster</div>
+  <div class="card" id="JbErr" style="display:none;padding:14px;font-size:13px;line-height:1.5"></div>
+  <div id="JbLoad" class="loader" style="display:none"><div class="spin"></div>Loading...</div>
+  <div id="JbC" style="display:none">
+    <div class="cs" style="margin:-4px 0 10px;line-height:1.5">Type a job in, tap Generate draft, and the app suggests staff by skills and availability. Drafts only: staff see nothing until you publish.</div>
+    <button class="btn tl" onclick="jbOpen(0)">+ New job</button>
+    <div class="sl" style="margin-top:14px">Your jobs</div>
+    <div class="card" id="JbList"></div>
+    <div class="sl" style="margin-top:18px">Public holidays</div>
+    <div class="cs" style="margin:-4px 0 8px">Used to flag (or skip) public holidays in a draft.</div>
+    <div class="card" id="JbPh"></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn nv" style="margin:0" onclick="jbOpenPh()">+ Add date</button><button class="btn sc" style="margin:0" onclick="jbAddWa()">Add WA list</button></div>
+  </div>
+</div>
 <div class="pg" id="p-admin">
   <div id="HzBanA"></div>
-  <div class="sl">Staff</div>
-  <input class="mi" id="stSq" type="text" placeholder="🔍 Search staff…" oninput="filterRows('StaffList','stSq')" style="margin-bottom:10px;font-size:16px">
-  <div class="card" id="StaffList"></div>
+  <div class="sl" id="adH_staff">Staff</div>
+  <input class="mi" id="stSq" type="text" placeholder="🔍 Search staff…" oninput="adF('staff')" style="margin-bottom:8px;font-size:16px">
+  <button class="btn sc" id="adB_staff" style="margin:0 0 8px" onclick="adT('staff')">Show full list</button>
+  <div class="cs" id="adN_staff" style="margin-bottom:8px"></div>
+  <div class="card" id="StaffList" style="display:none"></div>
   <button class="btn tl" onclick="openAddStaff()">+ Add New Staff Member</button>
   <div class="sl" style="margin-top:18px">Manual Attendance Override</div>
   <button class="btn am" onclick="openManual()">&#9999;&#65039; Add / Edit Attendance</button>
-  <div class="sl" style="margin-top:4px">Job Sites</div>
-  <input class="mi" id="siSq" type="text" placeholder="🔍 Search sites…" oninput="filterRows('SiteList','siSq')" style="margin-bottom:10px;font-size:16px">
-  <div class="card" id="SiteList"></div>
+  <div class="sl" id="adH_site" style="margin-top:4px">Job Sites</div>
+  <input class="mi" id="siSq" type="text" placeholder="🔍 Search sites…" oninput="adF('site')" style="margin-bottom:8px;font-size:16px">
+  <button class="btn sc" id="adB_site" style="margin:0 0 8px" onclick="adT('site')">Show full list</button>
+  <div class="cs" id="adN_site" style="margin-bottom:8px"></div>
+  <div class="card" id="SiteList" style="display:none"></div>
   <button class="btn nv" style="margin-top:10px" onclick="openAddSite()">+ Add Job Site</button>
-  <div class="sl" style="margin-top:18px">Job Types</div>
-  <div class="card" id="JtList"></div>
+  <div class="sl" id="adH_jt" style="margin-top:18px">Job Types</div>
+  <input class="mi" id="jtSq" type="text" placeholder="🔍 Search job types…" oninput="adF('jt')" style="margin-bottom:8px;font-size:16px">
+  <button class="btn sc" id="adB_jt" style="margin:0 0 8px" onclick="adT('jt')">Show full list</button>
+  <div class="cs" id="adN_jt" style="margin-bottom:8px"></div>
+  <div class="card" id="JtList" style="display:none"></div>
   <button class="btn nv" style="margin-top:10px" onclick="openJt(0)">+ Add Job Type</button>
+  <div class="sl" style="margin-top:18px">Skills &amp; Availability</div>
+  <button class="btn nv" onclick="openSkills()">🧰 Staff Skills &amp; Availability</button>
+  <button class="btn nv" style="margin-top:8px" onclick="openJobs()">📋 Jobs &amp; Auto-Roster (draft)</button>
   <div class="sl" style="margin-top:18px">Assign Shifts</div>
   <button class="btn nv" onclick="openAssign()">+ Assign Shift to Staff</button>
   <div class="sl" style="margin-top:18px">Notifications</div>
@@ -389,10 +439,86 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <input class="mi" id="eEm" placeholder="Email address" type="email">
   <div class="mlbl">Max Hours Per Fortnight</div><input class="mi" id="eMH" placeholder="e.g. 45" type="number" min="0">
   <input type="hidden" id="eId">
+  <button class="btn sc" onclick="skFromEdit()">🧰 Skills &amp; Availability</button>
   <button class="btn tl" onclick="saveEditStaff()">Save Changes</button>
   <button class="btn sc" onclick="closeM('EM')">Cancel</button>
 </div></div>
 
+
+<div class="mov" id="SkAsM"><div class="msh"><div class="mh"></div><div class="mt" id="skaT">Staff</div>
+  <input class="mi" id="skaSq" type="text" placeholder="🔍 Search staff…" oninput="pkRender('skaList','skaSq')" style="margin-bottom:6px;font-size:16px">
+  <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ebtn" onclick="pkAll('skaList','skaSq')">Select all</button><button class="ebtn" onclick="pkClear('skaList','skaSq')">Clear</button><span id="skaListN" style="font-size:11px;color:var(--t3);margin-left:auto">0 selected</span></div>
+  <div id="skaList" style="max-height:300px;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 8px;margin-bottom:12px"></div>
+  <button class="btn tl" onclick="skSaveAssign()">Save</button>
+  <button class="btn sc" onclick="closeM('SkAsM')">Cancel</button>
+</div></div>
+<div class="mov" id="HpM"><div class="msh"><div class="mh"></div><div class="mt" id="hpT">Add holiday period</div>
+  <div class="mlbl">Name (optional)</div><input class="mi" id="hpNm" type="text" placeholder="e.g. Uni summer holidays" maxlength="60">
+  <div class="mlbl">From</div><input class="mi" id="hpFr" type="date">
+  <div class="mlbl">To (last day)</div><input class="mi" id="hpTo" type="date">
+  <button class="btn tl" onclick="skSaveHol()">Save</button>
+  <button class="btn sc" onclick="closeM('HpM')">Cancel</button>
+</div></div>
+<div class="mov" id="SkM"><div class="msh"><div class="mh"></div><div class="mt" id="skeN">Staff</div>
+  <div class="mlbl">Skills</div>
+  <div id="skeSk" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:14px;max-height:300px;overflow-y:auto"></div>
+  <div class="mlbl">Roles</div>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="skeTL" style="width:18px;height:18px;accent-color:var(--nv2)">Team leader</label>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:14px"><input type="checkbox" id="skeAL" style="width:18px;height:18px;accent-color:var(--nv2)">Can work alone on a site</label>
+  <div class="mlbl">Hours per fortnight</div>
+  <div class="mrow"><div style="flex:1"><div class="cs">Term (blank = no limit)</div><input class="mi" id="skeTM" type="number" min="0" placeholder="e.g. 24"></div><div style="flex:1"><div class="cs">Holidays (blank = unlimited)</div><input class="mi" id="skeHM" type="number" min="0" placeholder="unlimited"></div></div>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:14px"><input type="checkbox" id="skeHD" style="width:18px;height:18px;accent-color:var(--nv2)">Hard limit — never roster over these hours (e.g. visa limit)</label>
+  <div class="mlbl">Availability</div>
+  <div style="display:flex;gap:8px;margin-bottom:6px"><button class="btn nv" id="skeAvT" style="margin:0" onclick="skAvMode('term')">Term</button><button class="btn sc" id="skeAvH" style="margin:0" onclick="skAvMode('holiday')">Holidays</button></div>
+  <div class="cs" id="skeAvNote" style="margin-bottom:6px"></div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><button class="ebtn" onclick="skAvCopy(false)">Copy Mon → Tue–Fri</button><button class="ebtn" onclick="skAvCopy(true)">Copy Mon → every day</button></div>
+  <div id="skeAv" style="margin-bottom:14px"></div>
+  <button class="btn tl" id="skeGo" onclick="skSave()">Save</button>
+  <button class="btn sc" onclick="closeM('SkM')">Cancel</button>
+</div></div>
+
+<div class="mov" id="PhM"><div class="msh"><div class="mh"></div><div class="mt">Add public holiday</div>
+  <div class="mlbl">Name (optional)</div><input class="mi" id="phNm" type="text" maxlength="60" placeholder="e.g. Christmas Day">
+  <div class="mlbl">Date</div><input class="mi" id="phDt" type="date">
+  <button class="btn tl" onclick="jbSavePh()">Save</button><button class="btn sc" onclick="closeM('PhM')">Cancel</button>
+</div></div>
+<div class="mov" id="JbPM"><div class="msh"><div class="mh"></div><div class="mt" id="jbPT">Draft</div>
+  <div id="jbPS" style="font-size:13px;margin-bottom:8px"></div>
+  <div id="JbPrev" style="max-height:48vh;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px"></div>
+  <button class="btn tl" id="jbPGo" onclick="jbCreate()">Create these as DRAFT shifts</button>
+  <button class="btn sc" onclick="closeM('JbPM')">Cancel</button>
+</div></div>
+<div class="mov" id="JbM"><div class="msh"><div class="mh"></div><div class="mt" id="jbT">New job</div>
+  <div class="mlbl">Job name (optional)</div><input class="mi" id="jbNm" type="text" maxlength="80" placeholder="e.g. Christmas deep clean">
+  <div class="mlbl">Job site</div><input class="mi" id="jbSiQ" type="text" placeholder="🔍 Search site…" oninput="fillSiteSel('jbSi','jbSiQ')" style="margin-bottom:6px;font-size:16px"><select class="msel" id="jbSi"></select>
+  <div class="mlbl">When</div>
+  <select class="msel" id="jbKind" onchange="jbMode()"><option value="recurring">Repeating (pick days)</option><option value="once">One date only</option></select>
+  <div id="jbOnce" style="display:none"><div class="mlbl">Date</div><input class="mi" id="jbDt" type="date"></div>
+  <div id="jbRec">
+    <div class="mrow"><div style="flex:1"><div class="cs">From</div><input class="mi" id="jbFr" type="date"></div><div style="flex:1"><div class="cs">To</div><input class="mi" id="jbTo" type="date"></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px"><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD1" style="width:17px;height:17px;accent-color:var(--nv2)">Mon</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD2" style="width:17px;height:17px;accent-color:var(--nv2)">Tue</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD3" style="width:17px;height:17px;accent-color:var(--nv2)">Wed</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD4" style="width:17px;height:17px;accent-color:var(--nv2)">Thu</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD5" style="width:17px;height:17px;accent-color:var(--nv2)">Fri</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD6" style="width:17px;height:17px;accent-color:var(--nv2)">Sat</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD7" style="width:17px;height:17px;accent-color:var(--nv2)">Sun</label></div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px"><button class="ebtn" onclick="jbPreset('wk')">Weekdays</button><button class="ebtn" onclick="jbPreset('sat')">Saturday</button><button class="ebtn" onclick="jbPreset('sun')">Sunday</button><button class="ebtn" onclick="jbPreset('all')">Every day</button><button class="ebtn" onclick="jbPreset('ph')">Public holidays only</button></div>
+    <div class="cs">Public holidays</div>
+    <select class="msel" id="jbPh"><option value="normal">Treat like a normal day (flag them)</option><option value="skip">Skip public holidays</option><option value="only">Public holidays only</option></select>
+  </div>
+  <div class="mlbl">Time</div>
+  <select class="msel" id="jbTm" onchange="jbMode()"><option value="fixed">Start and finish times</option><option value="hours">Number of hours (within a window)</option></select>
+  <div id="jbFix"><div class="mrow"><div style="flex:1"><div class="cs">Start</div><input class="mi" id="jbS" type="time"></div><div style="flex:1"><div class="cs">Finish</div><input class="mi" id="jbE" type="time"></div></div>
+    <div style="display:flex;gap:4px;margin:-4px 0 8px"><button class="ebtn" onclick="jbPreset('am')">Morning 6–9am</button><button class="ebtn" onclick="jbPreset('pm')">Evening 5–9pm</button><span class="cs" style="align-self:center">(then change the times)</span></div></div>
+  <div id="jbHrs" style="display:none"><div class="cs">Hours needed</div><input class="mi" id="jbH" type="number" min="0.5" step="0.5" placeholder="e.g. 4"><div class="mrow"><div style="flex:1"><div class="cs">Earliest start</div><input class="mi" id="jbWS" type="time"></div><div style="flex:1"><div class="cs">Latest finish</div><input class="mi" id="jbWE" type="time"></div></div></div>
+  <div class="mlbl">Staff needed</div><input class="mi" id="jbN" type="number" min="1" placeholder="1">
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="jbLd" style="width:18px;height:18px;accent-color:var(--nv2)">Needs a team leader</label>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:12px"><input type="checkbox" id="jbSolo" style="width:18px;height:18px;accent-color:var(--nv2)">One-person site (only staff who can work alone)</label>
+  <div class="mlbl">Skills needed</div>
+  <div id="jbSk" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px;max-height:200px;overflow-y:auto"></div>
+  <div class="mlbl">Choose specific staff (optional)</div>
+  <div class="cs" style="margin-bottom:6px">People ticked here are used first. The app fills any other places by skills.</div>
+  <input class="mi" id="jbPkQ" type="text" placeholder="🔍 Search staff…" oninput="pkRender('jbPk','jbPkQ')" style="margin-bottom:6px;font-size:16px">
+  <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ebtn" onclick="pkClear('jbPk','jbPkQ')">Clear</button><span id="jbPkN" style="font-size:11px;color:var(--t3);margin-left:auto">0 selected</span></div>
+  <div id="jbPk" style="max-height:170px;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 8px;margin-bottom:12px"></div>
+  <div class="mlbl">Job details / duties (optional)</div><textarea class="mi" id="jbDs" rows="3" placeholder="Shown on each shift" style="font-family:var(--fn)"></textarea>
+  <button class="btn tl" onclick="jbSave()">Save job</button><button class="btn sc" onclick="closeM('JbM')">Cancel</button>
+</div></div>
 <div class="mov" id="RPM"><div class="msh"><div class="mh"></div><div class="mt">Reset PIN</div>
   <div class="mlbl" id="rpName"></div>
   <div class="mlbl">Temporary PIN (they must choose their own at next login)</div>
@@ -923,8 +1049,9 @@ function goPage(p){try{sgBarOff();dcBarOff()}catch(e){}
   else if(p==='docs')ohsSec(_ohsSec);
   else if(p==='photos')renderPhotos();
   else if(p==='payroll')initPayroll();
-  else if(p==='admin'){renderAdmin();try{hzBanner()}catch(e){}}
+  else if(p==='admin'){try{adReset()}catch(e){}renderAdmin();try{hzBanner()}catch(e){}}
   else if(p==='incidents')renderIncidents();
+  else if(p==='skills'||p==='jobs'){var nA=q('n-admin');if(nA)nA.classList.add('on')}
 }
 // Force home re-render — used after sign in/out, break, travel actions
 async function goHome(){
@@ -1782,8 +1909,9 @@ function jtToggle(pre,name,on){
 function listHTML(t){return esc(t).split('\n').map(function(l){return /^[^•\s].*:$/.test(l.trim())?'<b>'+l+'</b>':l}).join('\n')}
 function renderJtList(){
   var el=q('JtList');if(!el)return;
-  if(!allJobTypes.length){el.innerHTML='<div class="cr"><div class="cs">No job types yet. Run the one-time database step (SQL), or add one below.</div></div>';return}
-  el.innerHTML=allJobTypes.map(function(j){return '<div class="cr"><div><div class="cl">'+esc(j.name)+'</div></div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openJt('+j.id+')">Edit</button><button class="dbtn" onclick="delJt('+j.id+')">Remove</button></div></div>'}).join('');
+  if(!allJobTypes.length){el.innerHTML='<div class="cr"><div class="cs">No job types yet. Run the one-time database step (SQL), or add one below.</div></div>';adF('jt');return}
+  el.innerHTML=allJobTypes.slice().sort(adAZ).map(function(j){return '<div class="cr"><div><div class="cl">'+esc(j.name)+'</div></div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openJt('+j.id+')">Edit</button><button class="dbtn" onclick="delJt('+j.id+')">Remove</button></div></div>'}).join('');
+  adF('jt');
 }
 function openJt(id){
   var j=id?allJobTypes.find(function(x){return x.id===id}):null;_jtEditId=id||0;
@@ -3785,9 +3913,9 @@ async function renderAdmin(){
   try{bkShowLast()}catch(e){}
   try{rxShowLast()}catch(e){}
   ensureJobTypes(true).then(renderJtList);
-  q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).map(s=>{const av=AV[s.color||'a']||AV.a;return'<div class="cr" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:8px;flex:1">'+(s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>')+'<div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+' · PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div></div></div><div style="display:flex;gap:2px;flex-shrink:0">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
-  q('SiteList').innerHTML=allSites.map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
-  filterRows('StaffList','stSq');filterRows('SiteList','siSq');
+  q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).sort(adAZ).map(s=>{const av=AV[s.color||'a']||AV.a;return'<div class="cr" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:8px;flex:1">'+(s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>')+'<div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+' · PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div></div></div><div style="display:flex;gap:2px;flex-shrink:0">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
+  q('SiteList').innerHTML=allSites.slice().sort(adAZ).map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
+  adF('staff');adF('site');
   // Bottom spacer
   const adminPage=q('p-admin');if(adminPage){const sp=document.createElement('div');sp.style.height='200px';adminPage.appendChild(sp);}
 }
@@ -3888,7 +4016,7 @@ async function doResetPin(){const id=parseInt(q('rpId').value),st=allStaff.find(
     await loadStaff();renderAdmin();
     q('rpMsg').innerHTML='✅ Done. Temporary PIN for <b>'+esc(st.name)+'</b>: <b>'+esc(np)+'</b><br>They choose their own PIN the next time they log in.';q('rpGo').style.display='none'}
   catch(e){q('rpGo').disabled=false;toast('Error: '+e.message)}}
-async function delStaff(id,name){if(!confirm('Remove '+name+'?'))return;try{try{await db.rpc('rpc_remove_auth_user',{p_staff_id:id})}catch(e){}await db.from('rpc_staff').delete().eq('id',id);await loadStaff();renderAdmin();renderHome();toast(name+' removed')}catch{}}
+async function delStaff(id,name){if(!confirm('Remove '+name+'?'))return;try{try{await db.rpc('rpc_remove_auth_user',{p_staff_id:id})}catch(e){}await db.from('rpc_staff').delete().eq('id',id);try{skDelStaff(id)}catch(e){}await loadStaff();renderAdmin();renderHome();toast(name+' removed')}catch{}}
 async function saveSite(){const nm=q('sNm').value.trim(),addr=q('sAd').value.trim();const cn=q('sCn').value.trim(),cp=q('sCp').value.trim(),mp=q('sMp').value.trim();if(mp&&!/^https?:\/\//i.test(mp)){toast('The pin link must start with https://');return}if(editSiteId){return saveSiteEdit(addr,cn,cp)}if(!nm){toast('Enter site name');return}let lat=null,lng=null;if(addr)try{const r=await fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(addr)+'&format=json&limit=1');const j=await r.json();if(j&&j[0]){lat=parseFloat(j[0].lat);lng=parseFloat(j[0].lon)}}catch{}try{const srow={name:nm,address:addr||null,lat,lng};if(cn||cp){srow.site_contact_name=cn||null;srow.site_contact_phone=cp||null}if(mp)srow.maps_link=mp;var sdv=siteDetailVals();var hasSd=!!(sdv.lockbox||sdv.parking||sdv.alarm_info||sdv.watch_out);if(hasSd)Object.assign(srow,sdv);const sins=await db.from('rpc_sites').insert(srow);if(sins.error&&(cn||cp||mp||hasSd)){toast(/site_contact|maps_link|lockbox|parking|alarm_info|watch_out/i.test(sins.error.message||'')?'This needs the one-time database step (SQL) first':'Error: '+sins.error.message);return}await loadSites();closeM('SiteM');renderAdmin();toast('Site added ✅'+(lat?' (GPS set)':''))}catch(e){toast('Error: '+e.message)}}
 
 // ═══════════════════════════════════════════════════════════════════
@@ -3961,6 +4089,502 @@ async function saveSiteEdit(addr,cn,cp){
 // v32: SEARCH BOXES + MULTI-SELECT (uses the pk* picker from v31)
 // ═══════════════════════════════════════════════════════════════════
 var _homeQ='';
+
+/* v74 Admin tidy-up: collapsed lists with count, search, A-Z */
+var AD_OPEN={};
+var AD_CFG={staff:{l:'StaffList',i:'stSq',h:'adH_staff',b:'adB_staff',n:'adN_staff',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
+ site:{l:'SiteList',i:'siSq',h:'adH_site',b:'adB_site',n:'adN_site',t:'Job Sites',w:'sites',cnt:function(){return allSites.length}},
+ skst:{l:'SkStList',i:'skSq',h:'adH_skst',b:'adB_skst',n:'adN_skst',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
+ jt:{l:'JtList',i:'jtSq',h:'adH_jt',b:'adB_jt',n:'adN_jt',t:'Job Types',w:'job types',cnt:function(){return (typeof allJobTypes!=='undefined'?allJobTypes.length:0)}}};
+function adAZ(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())}
+function adReset(){AD_OPEN={};Object.keys(AD_CFG).forEach(function(k){var e=q(AD_CFG[k].i);if(e)e.value=''})}
+function adT(k){AD_OPEN[k]=!AD_OPEN[k];adF(k)}
+function adF(k){
+  var c=AD_CFG[k];if(!c)return;var list=q(c.l),inp=q(c.i);if(!list||!inp)return;
+  var t=(inp.value||'').trim().toLowerCase(),total=c.cnt(),open=!!AD_OPEN[k]||!!t,shown=0;
+  Array.prototype.forEach.call(list.children,function(r){var ok=!t||r.textContent.toLowerCase().indexOf(t)!==-1;r.style.display=ok?'':'none';if(ok&&r.querySelector('.ebtn'))shown++});
+  list.style.display=open?'':'none';
+  q(c.h).textContent=c.t+' ('+(t?shown+' of '+total:total)+')';
+  q(c.b).textContent=(AD_OPEN[k]?'Hide full list':'Show full list')+' ('+total+')';
+  var n=q(c.n);
+  if(!open)n.textContent='List is hidden. Type in the search box, or tap Show full list.';
+  else if(t&&!shown)n.textContent='No '+c.w+' match "'+inp.value.trim()+'".';
+  else n.textContent='';
+}
+
+// ═══ v75: STAFF SKILLS & AVAILABILITY ═══
+var SK={skills:[],links:[],avail:[],hol:[],err:false,loaded:false};
+var SKE=null;
+var SK_DAYS=['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function skT(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return t||'';var h=+m[1],ap=h>=12?'pm':'am';h=h%12||12;return h+(m[2]==='00'?'':':'+m[2])+ap}
+function skHrs(v){return v===null||v===undefined||v===''?null:parseFloat(v)}
+async function skLoad(){
+  try{
+    var r=await Promise.all([db.from('rpc_skills').select('*').order('name'),db.from('rpc_staff_skills').select('*'),db.from('rpc_availability').select('*'),db.from('rpc_holiday_periods').select('*').order('start_date')]);
+    SK.err=r.some(function(x){return x.error});
+    if(SK.err){SK.skills=[];SK.links=[];SK.avail=[];SK.hol=[];SK.loaded=true;return}
+    SK.skills=(r[0].data||[]).slice().sort(adAZ);SK.links=r[1].data||[];SK.avail=r[2].data||[];SK.hol=r[3].data||[];SK.loaded=true;
+  }catch(e){SK.err=true;SK.loaded=true}
+}
+async function openSkills(){
+  goPage('skills');try{adReset()}catch(e){}
+  q('SkC').innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
+  await skLoad();skRenderAll();
+}
+function skRenderAll(){
+  var err=q('SkErr');
+  if(SK.err){err.style.display='';err.innerHTML='⚠️ The database step for this page has not been run yet. Run the Skills &amp; Availability SQL in Supabase first, then reopen this page.';q('SkC').style.display='none';return}
+  err.style.display='none';q('SkC').style.display='';q('SkC').innerHTML='';
+  skRenderSkills();skRenderHol();skRenderStaff();skRenderTrk();
+}
+function skStaff(){return allStaff.filter(function(s){return !s.is_admin}).sort(adAZ)}
+function skCount(skId){var n=0;SK.links.forEach(function(l){if(l.skill_id===skId)n++});return n}
+// ---- skills list ----
+function skRenderSkills(){
+  var el=q('SkList');
+  el.innerHTML=SK.skills.map(function(s){return '<div class="cr" style="flex-wrap:wrap;gap:6px"><div style="flex:1;min-width:0"><div class="cl">'+esc(s.name)+'</div><div class="cs">'+skCount(s.id)+' staff</div></div><div style="display:flex;gap:2px;flex-shrink:0"><button class="ebtn" onclick="skOpenAssign('+s.id+')">Staff</button><button class="ebtn" onclick="skRename('+s.id+')">Rename</button><button class="dbtn" onclick="skDel('+s.id+')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No skills yet. Type a skill name above and tap Add.</div></div>';
+  q('SkCnt').textContent='Skills ('+SK.skills.length+')';
+}
+async function skAdd(){
+  var nm=q('skNew').value.trim();if(!nm){toast('Type a skill name');return}
+  if(SK.skills.some(function(s){return s.name.toLowerCase()===nm.toLowerCase()})){toast('That skill already exists');return}
+  var r=await db.from('rpc_skills').insert({name:nm});if(r.error){toast('Error: '+r.error.message);return}
+  q('skNew').value='';await skLoad();skRenderAll();toast('Skill added ✅');
+}
+async function skRename(id){
+  var s=SK.skills.find(function(x){return x.id===id});if(!s)return;
+  var nm=prompt('Rename skill',s.name);if(nm===null)return;nm=nm.trim();if(!nm)return;
+  if(SK.skills.some(function(x){return x.id!==id&&x.name.toLowerCase()===nm.toLowerCase()})){toast('That skill already exists');return}
+  var r=await db.from('rpc_skills').update({name:nm}).eq('id',id);if(r.error){toast('Error: '+r.error.message);return}
+  await skLoad();skRenderAll();toast('Renamed ✅');
+}
+async function skDel(id){
+  var s=SK.skills.find(function(x){return x.id===id});if(!s)return;var n=skCount(id);
+  if(!confirm('Remove the skill "'+s.name+'"?'+(n?'\nIt will be taken off '+n+' staff.':'')))return;
+  try{await db.from('rpc_staff_skills').delete().eq('skill_id',id);var r=await db.from('rpc_skills').delete().eq('id',id);if(r.error)throw r.error}catch(e){toast('Error: '+e.message);return}
+  await skLoad();skRenderAll();toast('Removed');
+}
+// ---- assign staff to one skill ----
+var _skAs=0;
+function skOpenAssign(id){
+  var s=SK.skills.find(function(x){return x.id===id});if(!s)return;_skAs=id;
+  q('skaT').textContent='Staff with: '+s.name;
+  pkInit('skaList',staffPickItems(),SK.links.filter(function(l){return l.skill_id===id}).map(function(l){return l.staff_id}));
+  q('skaSq').value='';pkRender('skaList','skaSq');openM('SkAsM');
+}
+async function skSaveAssign(){
+  var id=_skAs,now=pkGet('skaList'),had=SK.links.filter(function(l){return l.skill_id===id}).map(function(l){return l.staff_id});
+  var add=now.filter(function(x){return had.indexOf(x)<0}),del=had.filter(function(x){return now.indexOf(x)<0});
+  try{
+    if(add.length){var r=await db.from('rpc_staff_skills').insert(add.map(function(sid){return {staff_id:sid,skill_id:id}}));if(r.error)throw r.error}
+    for(var i=0;i<del.length;i++){var d=await db.from('rpc_staff_skills').delete().eq('skill_id',id).eq('staff_id',del[i]);if(d.error)throw d.error}
+  }catch(e){toast('Error: '+e.message);return}
+  closeM('SkAsM');await skLoad();skRenderAll();toast('Saved ✅');
+}
+// ---- holiday periods ----
+function skRenderHol(){
+  var el=q('SkHol'),t=todayStr();
+  el.innerHTML=SK.hol.map(function(h){var on=h.start_date<=t&&t<=h.end_date;return '<div class="cr"><div><div class="cl">'+esc(h.name||'Holiday')+(on?' <span style="font-size:10px;color:var(--tl)">· on now</span>':'')+'</div><div class="cs">'+esc(fmtDate?fmtDate(h.start_date):h.start_date)+' to '+esc(fmtDate?fmtDate(h.end_date):h.end_date)+'</div></div><div style="display:flex;gap:2px"><button class="ebtn" onclick="skOpenHol('+h.id+')">Edit</button><button class="dbtn" onclick="skDelHol('+h.id+')">Remove</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No holiday periods yet. Add the uni / school holiday dates so the app uses each person\'s holiday hours then.</div></div>';
+}
+var _skHol=0;
+function skOpenHol(id){var h=id?SK.hol.find(function(x){return x.id===id}):null;_skHol=id||0;q('hpT').textContent=h?'Edit holiday period':'Add holiday period';q('hpNm').value=h?h.name||'':'';q('hpFr').value=h?h.start_date:'';q('hpTo').value=h?h.end_date:'';openM('HpM')}
+async function skSaveHol(){
+  var nm=q('hpNm').value.trim(),a=q('hpFr').value,b=q('hpTo').value;
+  if(!a||!b){toast('Choose both dates');return}if(b<a){toast('The end date is before the start date');return}
+  var row={name:nm||'Holiday',start_date:a,end_date:b};
+  var r=_skHol?await db.from('rpc_holiday_periods').update(row).eq('id',_skHol):await db.from('rpc_holiday_periods').insert(row);
+  if(r.error){toast('Error: '+r.error.message);return}
+  closeM('HpM');await skLoad();skRenderAll();toast('Saved ✅');
+}
+async function skDelHol(id){if(!confirm('Remove this holiday period?'))return;var r=await db.from('rpc_holiday_periods').delete().eq('id',id);if(r.error){toast('Error: '+r.error.message);return}await skLoad();skRenderAll()}
+// ---- staff list ----
+function skRenderStaff(){
+  var el=q('SkStList');
+  el.innerHTML=skStaff().map(function(s){
+    var n=SK.links.filter(function(l){return l.staff_id===s.id}).length;
+    var nav=SK.avail.filter(function(a){return a.staff_id===s.id}).length;
+    var bits=[n+' skill'+(n===1?'':'s'),(s.max_hours_fortnight?'Term '+s.max_hours_fortnight+'h':'Term no limit')+' · '+(s.holiday_hours_fortnight?'Holiday '+s.holiday_hours_fortnight+'h':'Holiday unlimited')+(s.hard_limit?' (hard)':''),nav?'Availability set':'No availability set'];
+    if(s.team_leader)bits.push('Team leader');if(s.can_work_alone)bits.push('Can work alone');
+    return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(bits.join(' · '))+'</div></div><button class="ebtn" onclick="skOpenStaff('+s.id+')">Edit</button></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
+  adF('skst');
+}
+function skOpenStaff(id){
+  var s=allStaff.find(function(x){return x.id===id});if(!s)return;
+  if(!SK.loaded||SK.err){toast('Open Skills and Availability from the Admin page first');return}
+  SKE={id:id,skills:{},av:{term:{},holiday:{}},mode:'term'};
+  SK.links.filter(function(l){return l.staff_id===id}).forEach(function(l){SKE.skills[l.skill_id]=l.note||''});
+  [['term'],['holiday']].forEach(function(m){for(var d=1;d<=7;d++)SKE.av[m[0]][d]=[]});
+  SK.avail.filter(function(a){return a.staff_id===id}).forEach(function(a){var m=a.mode==='holiday'?'holiday':'term';(SKE.av[m][a.dow]=SKE.av[m][a.dow]||[]).push([String(a.start_time).slice(0,5),String(a.end_time).slice(0,5)])});
+  for(var m in SKE.av)for(var d=1;d<=7;d++)SKE.av[m][d].sort(function(a,b){return a[0]<b[0]?-1:1});
+  q('skeN').textContent=s.name;
+  q('skeTL').checked=!!s.team_leader;q('skeAL').checked=!!s.can_work_alone;
+  q('skeTM').value=s.max_hours_fortnight||'';q('skeHM').value=s.holiday_hours_fortnight||'';q('skeHD').checked=!!s.hard_limit;
+  skRenderSkillTicks();skAvMode('term');openM('SkM');
+}
+function skRenderSkillTicks(){
+  var el=q('skeSk');
+  if(!SK.skills.length){el.innerHTML='<div class="cs">No skills yet. Add skills on the Skills page first.</div>';return}
+  el.innerHTML=SK.skills.map(function(s){var on=SKE.skills.hasOwnProperty(s.id);
+    return '<div style="border-bottom:1px solid var(--bd);padding:7px 2px"><label style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--tx);cursor:pointer"><input type="checkbox" '+(on?'checked ':'')+'style="width:18px;height:18px;accent-color:var(--nv2)" onchange="skTick('+s.id+',this.checked)">'+esc(s.name)+'</label>'+(on?'<input class="mi" style="margin:6px 0 0;font-size:14px;padding:8px 10px" placeholder="Note (optional)" maxlength="200" value="'+esc(SKE.skills[s.id])+'" oninput="SKE.skills['+s.id+']=this.value">':'')+'</div>'}).join('');
+}
+function skTick(id,on){if(on){if(!SKE.skills.hasOwnProperty(id))SKE.skills[id]=''}else delete SKE.skills[id];skRenderSkillTicks()}
+// availability editor
+function skAvMode(m){
+  SKE.mode=m;
+  q('skeAvT').className='btn '+(m==='term'?'nv':'sc');q('skeAvH').className='btn '+(m==='holiday'?'nv':'sc');
+  q('skeAvNote').textContent=m==='term'?'Times this person can work during the term. No block = not available that day.':'Times this person can work in the holidays. If you leave every day empty, the Term availability is used.';
+  skRenderAv();
+}
+function skRenderAv(){
+  var av=SKE.av[SKE.mode],h='';
+  for(var d=1;d<=7;d++){
+    h+='<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+SK_DAYS[d]+'</div><button class="ebtn" style="font-size:18px;line-height:1;padding:2px 10px" onclick="skAvAdd('+d+')">+</button></div>';
+    if(!av[d].length)h+='<div class="cs">Not available</div>';
+    av[d].forEach(function(b,i){h+='<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="time" class="mi" style="margin:0;flex:1;padding:8px;font-size:15px" value="'+b[0]+'" onchange="SKE.av[SKE.mode]['+d+']['+i+'][0]=this.value"><span class="cs">to</span><input type="time" class="mi" style="margin:0;flex:1;padding:8px;font-size:15px" value="'+b[1]+'" onchange="SKE.av[SKE.mode]['+d+']['+i+'][1]=this.value"><button class="dbtn" onclick="skAvDel('+d+','+i+')">✕</button></div>'});
+    h+='</div>';
+  }
+  q('skeAv').innerHTML=h;
+}
+function skAvAdd(d){var a=SKE.av[SKE.mode][d],last=a[a.length-1];a.push(last?[last[1]<'20:00'?last[1]:'17:00','23:00']:['09:00','17:00']);skRenderAv()}
+function skAvDel(d,i){SKE.av[SKE.mode][d].splice(i,1);skRenderAv()}
+function skAvCopy(all){
+  var av=SKE.av[SKE.mode],src=av[1];if(!src.length&&!confirm('Monday has no times, so this will clear the other days. Continue?'))return;
+  for(var d=2;d<=(all?7:5);d++)av[d]=src.map(function(b){return [b[0],b[1]]});
+  skRenderAv();toast(all?'Copied Monday to every day':'Copied Monday to Tue–Fri');
+}
+async function skSave(){
+  var id=SKE.id,bad='';
+  ['term','holiday'].forEach(function(m){for(var d=1;d<=7;d++)SKE.av[m][d].forEach(function(b){if(!b[0]||!b[1]||b[1]<=b[0])bad=(m==='term'?'Term':'Holiday')+' '+SK_DAYS[d]+': the finish time must be after the start time'})});
+  if(bad){toast(bad);return}
+  var btn=q('skeGo');btn.disabled=true;
+  try{
+    var r=await db.from('rpc_staff').update({max_hours_fortnight:skHrs(q('skeTM').value),holiday_hours_fortnight:skHrs(q('skeHM').value),hard_limit:q('skeHD').checked,team_leader:q('skeTL').checked,can_work_alone:q('skeAL').checked}).eq('id',id);if(r.error)throw r.error;
+    r=await db.from('rpc_staff_skills').delete().eq('staff_id',id);if(r.error)throw r.error;
+    var rows=Object.keys(SKE.skills).map(function(k){return {staff_id:id,skill_id:+k,note:(SKE.skills[k]||'').trim()||null}});
+    if(rows.length){r=await db.from('rpc_staff_skills').insert(rows);if(r.error)throw r.error}
+    r=await db.from('rpc_availability').delete().eq('staff_id',id);if(r.error)throw r.error;
+    var av=[];['term','holiday'].forEach(function(m){for(var d=1;d<=7;d++)SKE.av[m][d].forEach(function(b){av.push({staff_id:id,mode:m,dow:d,start_time:b[0],end_time:b[1]})})});
+    if(av.length){r=await db.from('rpc_availability').insert(av);if(r.error)throw r.error}
+  }catch(e){btn.disabled=false;toast('Error: '+(e.message||e));return}
+  btn.disabled=false;closeM('SkM');await loadStaff();await skLoad();skRenderAll();toast('Saved ✅');
+}
+// ---- Skills tracker ----
+function skRenderTrk(){
+  var sel=q('skTrkF'),cur=sel.value||'all';
+  var opt='<option value="all">All skills (table)</option>';
+  SK.skills.forEach(function(s){opt+='<option value="h'+s.id+'">Who has: '+esc(s.name)+'</option>'});
+  SK.skills.forEach(function(s){opt+='<option value="n'+s.id+'">Needs training: '+esc(s.name)+'</option>'});
+  sel.innerHTML=opt;sel.value=cur;if(sel.value!==cur)sel.value='all';
+  skTrkDraw();
+}
+function skHas(sid,kid){return SK.links.find(function(l){return l.staff_id===sid&&l.skill_id===kid})}
+function skTrkDraw(){
+  var f=q('skTrkF').value,st=skStaff(),el=q('SkTrk');
+  if(!SK.skills.length){el.innerHTML='<div class="cr"><div class="cs">Add skills first.</div></div>';return}
+  if(!st.length){el.innerHTML='<div class="cr"><div class="cs">No staff yet.</div></div>';return}
+  if(f==='all'){
+    var h='<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;min-width:100%"><tr><th style="position:sticky;left:0;background:var(--cd);text-align:left;padding:8px;border-bottom:2px solid var(--bd);min-width:110px">Staff</th>'+SK.skills.map(function(s){return '<th style="padding:8px 6px;border-bottom:2px solid var(--bd);min-width:70px;text-align:center;font-size:11px">'+esc(s.name)+'<div style="font-weight:400;color:var(--t3)">'+skCount(s.id)+'/'+st.length+'</div></th>'}).join('')+'</tr>';
+    st.forEach(function(p){h+='<tr><td style="position:sticky;left:0;background:var(--cd);padding:8px;border-bottom:1px solid var(--bd);font-weight:600;white-space:nowrap">'+esc(p.name)+'</td>'+SK.skills.map(function(s){var l=skHas(p.id,s.id);return '<td style="text-align:center;padding:8px 6px;border-bottom:1px solid var(--bd)" title="'+esc(l&&l.note||'')+'">'+(l?'<span style="color:var(--gn);font-weight:800">✓</span>'+(l.note?'<span style="color:var(--t3)"> ·</span>':''):'<span style="color:var(--bd)">–</span>')+'</td>'}).join('')+'</tr>'});
+    el.innerHTML=h+'</table></div><div class="cs" style="padding:8px 12px">✓ = has the skill. A dot means a note was saved (see Excel or the staff profile).</div>';return;
+  }
+  var need=f.charAt(0)==='n',sid=+f.slice(1),list=st.filter(function(p){return need?!skHas(p.id,sid):!!skHas(p.id,sid)});
+  el.innerHTML=list.map(function(p){var l=skHas(p.id,sid);return '<div class="cr"><div><div class="cl">'+esc(p.name)+'</div>'+(l&&l.note?'<div class="cs">'+esc(l.note)+'</div>':'')+'</div><div class="cs">'+esc(p.role||'')+'</div></div>'}).join('')||'<div class="cr"><div class="cs">'+(need?'Everyone has this skill 🎉':'Nobody has this skill yet')+'</div></div>';
+}
+function skExcel(){
+  var H=function(a){return a.map(function(t){return {t:t,s:1}})},C=function(t,s){return {t:String(t===undefined||t===null?'':t),s:s||2}};
+  var st=skStaff();
+  var m=[H(['Staff','Role'].concat(SK.skills.map(function(s){return s.name})))];
+  st.forEach(function(p){m.push([C(p.name),C(p.role)].concat(SK.skills.map(function(s){return skHas(p.id,s.id)?C('Yes',3):C('',3)})))});
+  var nt=[H(['Staff','Skill','Note'])];
+  st.forEach(function(p){SK.skills.forEach(function(s){var l=skHas(p.id,s.id);if(l)nt.push([C(p.name),C(s.name),C(l.note)])})});
+  var lm=[H(['Staff','Term hours / fortnight','Holiday hours / fortnight','Hard limit','Team leader','Can work alone'])];
+  st.forEach(function(p){lm.push([C(p.name),C(p.max_hours_fortnight||'No limit',3),C(p.holiday_hours_fortnight||'Unlimited',3),C(p.hard_limit?'Yes':'No',3),C(p.team_leader?'Yes':'No',3),C(p.can_work_alone?'Yes':'No',3)])});
+  var av=[H(['Staff','Term / Holiday','Day','From','To'])];
+  st.forEach(function(p){SK.avail.filter(function(a){return a.staff_id===p.id}).sort(function(a,b){return (a.mode<b.mode?1:-1)||a.dow-b.dow}).forEach(function(a){av.push([C(p.name),C(a.mode==='holiday'?'Holiday':'Term',3),C(SK_DAYS[a.dow],3),C(skT(a.start_time),3),C(skT(a.end_time),3)])})});
+  try{var blob=rxBook([{name:'Skills table',rows:m,w:[24,16].concat(SK.skills.map(function(){return 14}))},{name:'Skill notes',rows:nt,w:[24,24,44]},{name:'Hours and limits',rows:lm,w:[24,16,18,10,12,14]},{name:'Availability',rows:av,w:[24,14,14,10,10]}]);
+    rxSaveBlob(blob,'RapidProClean_Staff_Skills_'+todayStr()+'.xlsx');toast('Excel downloaded ✅')}catch(e){toast('Excel error: '+e.message)}
+}
+// ---- staff: view own skills (Home) ----
+async function skMine(){
+  var el=q('SkMine');if(!el)return;
+  if(!CU||CU.is_admin){el.innerHTML='';return}
+  try{
+    var r=await Promise.all([db.from('rpc_staff_skills').select('*').eq('staff_id',CU.id),db.from('rpc_skills').select('*')]);
+    if(r[0].error||r[1].error||!(r[0].data||[]).length){el.innerHTML='';return}
+    var nm={};(r[1].data||[]).forEach(function(s){nm[s.id]=s.name});
+    var rows=r[0].data.filter(function(l){return nm[l.skill_id]}).sort(function(a,b){return nm[a.skill_id].localeCompare(nm[b.skill_id])});
+    if(!rows.length){el.innerHTML='';return}
+    el.innerHTML='<div class="sl" style="margin-top:14px">My skills</div><div class="card" style="padding:10px 14px">'+rows.map(function(l){return '<span style="display:inline-block;background:var(--tll);color:var(--tl);font-weight:700;font-size:12px;border-radius:14px;padding:5px 11px;margin:3px 4px 3px 0">'+esc(nm[l.skill_id])+(l.note?' <span style="font-weight:500;color:var(--t3)">· '+esc(l.note)+'</span>':'')+'</span>'}).join('')+'</div>';
+  }catch(e){el.innerHTML=''}
+}
+var _skRH=renderHome;renderHome=function(){var r=_skRH.apply(this,arguments);try{skMine()}catch(e){}return r};
+function skDelStaff(id){try{db.from('rpc_staff_skills').delete().eq('staff_id',id).then(function(){});db.from('rpc_availability').delete().eq('staff_id',id).then(function(){})}catch(e){}}
+async function skFromEdit(){var id=parseInt(q('eId').value);closeM('EM');await openSkills();skOpenStaff(id)}
+
+// ═══ v76: JOBS & AUTO-DRAFT ROSTER ═══
+var JB={jobs:[],ph:[],shifts:[],err:false,plan:null,edit:0};
+var JB_WA=[['2026-12-25','Christmas Day'],['2026-12-26','Boxing Day'],['2026-12-28','Boxing Day (additional day)'],['2027-01-01',"New Year's Day"],['2027-01-26','Australia Day'],['2027-03-01','Labour Day'],['2027-03-26','Good Friday'],['2027-03-28','Easter Sunday'],['2027-03-29','Easter Monday'],['2027-04-25','Anzac Day'],['2027-06-07','Western Australia Day'],['2027-09-27',"King's Birthday (date set each year - check)"],['2027-12-25','Christmas Day'],['2027-12-26','Boxing Day'],['2027-12-27','Christmas Day (additional day)'],['2027-12-28','Boxing Day (additional day)']];
+function jbD(s){var p=String(s).split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])/86400000}
+function jbS(n){return new Date(n*86400000).toISOString().slice(0,10)}
+function jbDow(s){return ((new Date(s+'T00:00:00Z').getUTCDay()+6)%7)+1}
+function jbM(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?(+m[1])*60+(+m[2]):null}
+function jbHM(n){var h=Math.floor(n/60),m=n%60;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+function jbT(n){return skT(jbHM(n))}
+function jbDayName(s){return SK_DAYS[jbDow(s)].slice(0,3)+' '+fmtDate(s)}
+async function jbLoad(){
+  try{
+    var r=await Promise.all([db.from('rpc_jobs').select('*').order('created_at',{ascending:false}),db.from('rpc_public_holidays').select('*').order('hol_date'),db.from('rpc_shifts').select('id,job_id,status,shift_date,staff_id').not('job_id','is',null)]);
+    JB.err=r.some(function(x){return x.error});
+    if(JB.err){JB.jobs=[];JB.ph=[];JB.shifts=[];return}
+    JB.jobs=r[0].data||[];JB.ph=r[1].data||[];JB.shifts=r[2].data||[];
+  }catch(e){JB.err=true}
+}
+async function openJobs(){
+  goPage('jobs');q('JbC').style.display='none';q('JbErr').style.display='none';q('JbLoad').style.display='';
+  await Promise.all([jbLoad(),skLoad()]);q('JbLoad').style.display='none';
+  if(JB.err||SK.err){q('JbErr').style.display='';q('JbErr').innerHTML='⚠️ The database step for Jobs has not been run yet'+(SK.err?' (or the Skills step)':'')+'. Run the Jobs SQL in Supabase, then reopen this page.';return}
+  q('JbC').style.display='';jbRender();
+}
+function jbDaysText(j){var d=String(j.days||'').split(',').filter(Boolean).map(Number);if(!d.length)return '';var s=d.join(',');if(s==='1,2,3,4,5')return 'Mon–Fri';if(s==='1,2,3,4,5,6,7')return 'Every day';if(s==='6')return 'Saturday';if(s==='7')return 'Sunday';if(s==='6,7')return 'Sat–Sun';return d.map(function(x){return SK_DAYS[x].slice(0,3)}).join(' ')}
+function jbSumm(j){
+  var when=j.kind==='once'?fmtDate(j.date_from):(jbDaysText(j)+(j.ph_mode==='only'?' (public holidays only)':'')+' · '+fmtDate(j.date_from)+' to '+fmtDate(j.date_to));
+  var tm=j.time_mode==='hours'?(j.hours+'h between '+skT(j.win_start)+' and '+skT(j.win_end)):(skT(j.start_time)+' – '+skT(j.end_time));
+  var sk=(j.skill_ids||[]).map(function(id){var s=SK.skills.find(function(x){return x.id===id});return s?s.name:''}).filter(Boolean);
+  return when+' · '+tm+' · '+j.staff_needed+' staff'+(j.need_leader?' · team leader':'')+(j.solo?' · works alone':'')+(sk.length?' · Skills: '+sk.join(', '):'')+((j.staff_ids||[]).length?' · '+j.staff_ids.length+' chosen by you':'');
+}
+function jbRender(){
+  var el=q('JbList');
+  el.innerHTML=JB.jobs.map(function(j){
+    var sh=JB.shifts.filter(function(s){return s.job_id===j.id}),dr=sh.filter(function(s){return s.status==='draft'}).length,pu=sh.length-dr;
+    return '<div class="cr" style="flex-direction:column;align-items:stretch;gap:8px"><div><div class="cl">'+esc(j.name||j.site)+(j.name?' <span style="font-weight:500;color:var(--t3)">· '+esc(j.site)+'</span>':'')+'</div><div class="cs">'+esc(jbSumm(j))+'</div><div class="cs">'+(sh.length?('Roster: '+dr+' draft · '+pu+' published'):'No shifts created yet')+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn tl" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbGen('+j.id+')">⚡ Generate draft</button>'+(dr?'<button class="btn nv" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbPublish('+j.id+')">Publish '+dr+' draft'+(dr>1?'s':'')+'</button>':'')+'<button class="btn sc" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbOpen('+j.id+')">Edit</button><button class="dbtn" onclick="jbDel('+j.id+')">Delete</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No jobs yet. Tap + New job to type one in.</div></div>';
+  var t=todayStr();
+  q('JbPh').innerHTML=JB.ph.filter(function(p){return p.hol_date>=t}).map(function(p){return '<div class="cr"><div><div class="cl">'+esc(p.name||'Public holiday')+'</div><div class="cs">'+esc(jbDayName(p.hol_date))+'</div></div><button class="dbtn" onclick="jbDelPh('+p.id+')">Remove</button></div>'}).join('')||'<div class="cr"><div class="cs">No upcoming public holidays saved. Tap "Add WA list" and check the dates.</div></div>';
+}
+// ---- public holidays ----
+async function jbAddWa(){
+  var have={};JB.ph.forEach(function(p){have[p.hol_date]=1});
+  var rows=JB_WA.filter(function(x){return !have[x[0]]}).map(function(x){return {hol_date:x[0],name:x[1]}});
+  if(!rows.length){toast('Already added');return}
+  var r=await db.from('rpc_public_holidays').insert(rows);if(r.error){toast('Error: '+r.error.message);return}
+  await jbLoad();jbRender();toast(rows.length+' dates added - please check them against the WA Government list');
+}
+function jbOpenPh(){q('phNm').value='';q('phDt').value='';openM('PhM')}
+async function jbSavePh(){
+  var d=q('phDt').value;if(!d){toast('Choose a date');return}
+  if(JB.ph.some(function(p){return p.hol_date===d})){toast('That date is already saved');return}
+  var r=await db.from('rpc_public_holidays').insert({hol_date:d,name:q('phNm').value.trim()||'Public holiday'});if(r.error){toast('Error: '+r.error.message);return}
+  closeM('PhM');await jbLoad();jbRender();
+}
+async function jbDelPh(id){var r=await db.from('rpc_public_holidays').delete().eq('id',id);if(r.error){toast('Error: '+r.error.message);return}await jbLoad();jbRender()}
+// ---- job form ----
+function jbDaySet(list){for(var d=1;d<=7;d++)q('jbD'+d).checked=list.indexOf(d)>-1}
+function jbPreset(k){
+  if(k==='wk'){jbDaySet([1,2,3,4,5]);q('jbPh').value='normal'}
+  else if(k==='sat')jbDaySet([6]);else if(k==='sun')jbDaySet([7]);
+  else if(k==='all')jbDaySet([1,2,3,4,5,6,7]);
+  else if(k==='ph'){q('jbPh').value='only'}
+  else if(k==='am'){q('jbTm').value='fixed';q('jbS').value='06:00';q('jbE').value='09:00'}
+  else if(k==='pm'){q('jbTm').value='fixed';q('jbS').value='17:00';q('jbE').value='21:00'}
+  jbMode();
+}
+function jbMode(){
+  var once=q('jbKind').value==='once';
+  q('jbOnce').style.display=once?'':'none';q('jbRec').style.display=once?'none':'';
+  var hrs=q('jbTm').value==='hours';q('jbFix').style.display=hrs?'none':'';q('jbHrs').style.display=hrs?'':'none';
+}
+function jbOpen(id){
+  var j=id?JB.jobs.find(function(x){return x.id===id}):null;JB.edit=id||0;
+  q('jbT').textContent=j?'Edit job':'New job';
+  q('jbNm').value=j?j.name||'':'';q('jbSiQ').value='';fillSiteSel('jbSi','jbSiQ',j?j.site:undefined);if(j)q('jbSi').value=j.site;
+  q('jbKind').value=j?j.kind:'recurring';q('jbDt').value=j&&j.kind==='once'?j.date_from:todayStr();
+  q('jbFr').value=j&&j.kind!=='once'?j.date_from:todayStr();q('jbTo').value=j&&j.kind!=='once'?j.date_to:'';
+  jbDaySet(j?String(j.days||'').split(',').filter(Boolean).map(Number):[1,2,3,4,5]);q('jbPh').value=j?j.ph_mode||'normal':'normal';
+  q('jbTm').value=j?j.time_mode||'fixed':'fixed';q('jbS').value=j&&j.start_time||'09:00';q('jbE').value=j&&j.end_time||'15:00';
+  q('jbH').value=j&&j.hours||'';q('jbWS').value=j&&j.win_start||'06:00';q('jbWE').value=j&&j.win_end||'21:00';
+  q('jbN').value=j?j.staff_needed:1;q('jbLd').checked=!!(j&&j.need_leader);q('jbSolo').checked=!!(j&&j.solo);q('jbDs').value=j&&j.description||'';
+  var sel=(j&&j.skill_ids)||[];
+  q('jbSk').innerHTML=SK.skills.map(function(s){return '<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 2px;border-bottom:1px solid var(--bd)"><input type="checkbox" class="jbSkC" value="'+s.id+'" '+(sel.indexOf(s.id)>-1?'checked ':'')+'style="width:18px;height:18px;accent-color:var(--nv2)">'+esc(s.name)+'</label>'}).join('')||'<div class="cs" style="padding:8px 2px">No skills yet. Add them on the Skills page.</div>';
+  pkInit('jbPk',staffPickItems(),(j&&j.staff_ids)||[]);q('jbPkQ').value='';pkRender('jbPk','jbPkQ');
+  jbMode();openM('JbM');
+}
+async function jbSave(){
+  var once=q('jbKind').value==='once',site=q('jbSi').value;
+  if(!site){toast('Choose a site');return}
+  var row={name:q('jbNm').value.trim()||null,site:site,kind:once?'once':'recurring',time_mode:q('jbTm').value,staff_needed:parseInt(q('jbN').value)||0,need_leader:q('jbLd').checked,solo:q('jbSolo').checked,description:q('jbDs').value.trim()||null,
+    skill_ids:Array.prototype.map.call(document.querySelectorAll('.jbSkC:checked'),function(c){return +c.value}),staff_ids:pkGet('jbPk')};
+  if(row.staff_needed<1){toast('Number of staff must be at least 1');return}
+  if(once){if(!q('jbDt').value){toast('Choose the date');return}row.date_from=row.date_to=q('jbDt').value;row.days=null;row.ph_mode='normal'}
+  else{
+    row.date_from=q('jbFr').value;row.date_to=q('jbTo').value;if(!row.date_from||!row.date_to){toast('Choose the from and to dates');return}
+    if(row.date_to<row.date_from){toast('The end date is before the start date');return}
+    if(jbD(row.date_to)-jbD(row.date_from)>92){toast('Please keep one job to 3 months or less');return}
+    var ds=[];for(var d=1;d<=7;d++)if(q('jbD'+d).checked)ds.push(d);
+    row.ph_mode=q('jbPh').value;if(!ds.length&&row.ph_mode!=='only'){toast('Tick at least one day');return}row.days=ds.join(',');
+  }
+  if(row.time_mode==='fixed'){row.start_time=q('jbS').value;row.end_time=q('jbE').value;if(!row.start_time||!row.end_time||row.end_time<=row.start_time){toast('The finish time must be after the start time');return}row.hours=null;row.win_start=row.win_end=null}
+  else{row.hours=parseFloat(q('jbH').value);row.win_start=q('jbWS').value;row.win_end=q('jbWE').value;
+    if(!(row.hours>0)||!row.win_start||!row.win_end||jbM(row.win_end)-jbM(row.win_start)<row.hours*60){toast('Check the hours and the earliest / latest times');return}row.start_time=row.end_time=null}
+  var r=JB.edit?await db.from('rpc_jobs').update(row).eq('id',JB.edit):await db.from('rpc_jobs').insert(row);
+  if(r.error){toast('Error: '+r.error.message);return}
+  closeM('JbM');await jbLoad();jbRender();toast('Job saved ✅ — tap Generate draft');
+}
+async function jbDel(id){
+  var j=JB.jobs.find(function(x){return x.id===id});if(!j)return;
+  if(!confirm('Delete the job "'+(j.name||j.site)+'"?'))return;
+  var dr=JB.shifts.filter(function(s){return s.job_id===id&&s.status==='draft'});
+  try{
+    if(dr.length&&confirm('Also remove its '+dr.length+' DRAFT shift'+(dr.length>1?'s':'')+' from the roster?\n\nOK = remove the drafts too\nCancel = keep them on the roster')){await db.from('rpc_shifts').delete().eq('job_id',id).eq('status','draft')}
+    await db.from('rpc_jobs').delete().eq('id',id);
+  }catch(e){toast('Error: '+e.message);return}
+  await jbLoad();jbRender();toast('Job deleted');
+}
+// ---- the engine ----
+function jbWinHours(map,date,addH){
+  var d=jbD(date),best=0;
+  for(var st=d-13;st<=d;st++){var sum=addH;for(var k=st;k<st+14;k++)sum+=(map[jbS(k)]||0);if(sum>best)best=sum}
+  return best;
+}
+function jbPlan(job,D){
+  var items=[],gaps=[],phMap={};D.ph.forEach(function(p){phMap[p.hol_date]=p.name||'Public holiday'});
+  var days=String(job.days||'').split(',').filter(Boolean).map(Number),dates=[];
+  if(job.kind==='once')dates=[job.date_from];
+  else for(var n=jbD(job.date_from);n<=jbD(job.date_to);n++){var ds=jbS(n),dw=jbDow(ds),ph=phMap[ds];
+    if(job.ph_mode==='only'){if(ph)dates.push(ds)}else if(job.ph_mode==='skip'&&ph)continue;else if(days.indexOf(dw)>-1)dates.push(ds)}
+  // staff data
+  var staff=allStaff.filter(function(s){return !s.is_admin});
+  var byS={};staff.forEach(function(s){byS[s.id]={s:s,list:[],hrs:{},av:{term:{},holiday:{}}}});
+  D.shifts.forEach(function(x){var o=byS[x.staff_id];if(!o)return;var a=jbM(x.start_time),b=jbM(x.end_time);o.list.push({date:x.shift_date,a:a,b:b,site:x.site,job:x.job_id});if(a!==null&&b!==null&&b>a)o.hrs[x.shift_date]=(o.hrs[x.shift_date]||0)+(b-a)/60});
+  SK.avail.forEach(function(a){var o=byS[a.staff_id];if(!o)return;var m=a.mode==='holiday'?'holiday':'term';(o.av[m][a.dow]=o.av[m][a.dow]||[]).push([jbM(a.start_time),jbM(a.end_time)])});
+  var hasSk=function(sid,k){return SK.links.some(function(l){return l.staff_id===sid&&l.skill_id===k})};
+  var req=job.skill_ids||[],manual=(job.staff_ids||[]).filter(function(i){return byS[i]});
+  var H=job.time_mode==='hours'?job.hours:0,FS=jbM(job.start_time),FE=jbM(job.end_time),WS=jbM(job.win_start),WE=jbM(job.win_end);
+  dates.forEach(function(date){
+    var dw=jbDow(date),inHol=SK.hol.some(function(h){return h.start_date<=date&&date<=h.end_date}),mode=inHol?'holiday':'term';
+    var exist=D.shifts.filter(function(x){return x.job_id===job.id&&x.shift_date===date}),exIds={};exist.forEach(function(x){exIds[x.staff_id]=1});
+    var need=Math.max(0,job.staff_needed-Object.keys(exIds).length);
+    var chosen=[],reasons={};
+    function ev(o,isManual){
+      var s=o.s,res={ok:false,warns:[],why:''};
+      var lv=D.leave.find(function(l){return l.staff_id===s.id&&l.start_date<=date&&l.end_date>=date});
+      if(lv){res.why='on approved leave';return res}
+      if(!isManual){
+        var miss=req.filter(function(k){return !hasSk(s.id,k)});
+        if(miss.length){res.why='missing skill: '+miss.map(function(k){var x=SK.skills.find(function(z){return z.id===k});return x?x.name:'?'}).join(', ');return res}
+        if(job.solo&&job.staff_needed===1&&!s.can_work_alone){res.why='not marked "can work alone"';return res}
+      }
+      var set=(mode==='holiday'&&Object.keys(o.av.holiday).length)?'holiday':'term';
+      var any=Object.keys(o.av.term).length||Object.keys(o.av.holiday).length;
+      var blocks=o.av[set][dw]||[],S=null,E=null,fit=false;
+      if(job.time_mode==='hours'){for(var i=0;i<blocks.length&&!fit;i++){var b=blocks[i],a=Math.max(b[0],WS),e=a+H*60;if(e<=Math.min(b[1],WE)){S=a;E=e;fit=true}}}
+      else{for(var j=0;j<blocks.length&&!fit;j++)if(blocks[j][0]<=FS&&blocks[j][1]>=FE)fit=true;S=FS;E=FE}
+      if(!fit){
+        if(!isManual){res.why=any?'not available at that time':'no availability entered';return res}
+        if(job.time_mode==='hours'){S=WS;E=Math.min(WE,WS+H*60)}
+        res.warns.push(any?'Outside their availability':'No availability entered');
+      }
+      res.S=S;res.E=E;
+      // already booked / same-day
+      var all=o.list.filter(function(x){return x.date===date});
+      for(var k=0;k<all.length;k++){var x=all[k];
+        if(x.a!==null&&x.b!==null){
+          if(x.a<E&&x.b>S){res.why='already booked at '+(x.site||'a site')+' ('+jbT(x.a)+'–'+jbT(x.b)+')';return res}
+          if(x.site!==job.site){var gap=x.b<=S?S-x.b:x.a-E;res.warns.push('Also at '+(x.site||'another site')+' '+jbT(x.a)+'–'+jbT(x.b)+' — '+gap+' min gap, check travel time')}
+        }else res.warns.push('Has another shift that day with no times ('+(x.site||'site')+')');
+      }
+      // hours limit
+      var lim=mode==='holiday'?s.holiday_hours_fortnight:s.max_hours_fortnight;
+      if(lim){var tot=jbWinHours(o.hrs,date,(E-S)/60);
+        if(tot>lim+1e-9){if(s.hard_limit){res.why='would go over the hard limit of '+lim+'h per fortnight ('+(Math.round(tot*10)/10)+'h)';return res}
+          res.warns.push('Over '+lim+'h per fortnight limit ('+(Math.round(tot*10)/10)+'h)')}}
+      res.score=jbWinHours(o.hrs,date,0);res.ok=true;return res;
+    }
+    function take(o,r){
+      chosen.push({staff:o.s,r:r});o.list.push({date:date,a:r.S,b:r.E,site:job.site,job:job.id});o.hrs[date]=(o.hrs[date]||0)+(r.E-r.S)/60;
+    }
+    // 1) people you picked yourself
+    manual.forEach(function(id){if(exIds[id]||chosen.some(function(c){return c.staff.id===id}))return;var o=byS[id],r=ev(o,true);if(r.ok)take(o,r);else reasons[o.s.name]=r.why});
+    var remaining=need-chosen.length;
+    // 2) auto
+    if(remaining>0){
+      var cands=[];
+      staff.forEach(function(s){if(exIds[s.id]||chosen.some(function(c){return c.staff.id===s.id})||manual.indexOf(s.id)>-1)return;var r=ev(byS[s.id],false);if(r.ok)cands.push({o:byS[s.id],r:r});else reasons[s.name]=r.why});
+      cands.sort(function(a,b){return a.r.score-b.r.score||a.o.s.name.localeCompare(b.o.s.name)});
+      var haveLeader=chosen.some(function(c){return c.staff.team_leader})||exist.some(function(x){var s=byS[x.staff_id];return s&&s.s.team_leader});
+      if(job.need_leader&&!haveLeader&&remaining>0){
+        var li=cands.findIndex(function(c){return c.o.s.team_leader});
+        if(li>-1){var c=cands.splice(li,1)[0];take(c.o,c.r);remaining--;haveLeader=true}
+        else gaps.push({date:date,text:'No team leader available'})
+      }
+      while(remaining>0&&cands.length){var c2=cands.shift();take(c2.o,c2.r);remaining--}
+    }
+    var missing=Math.max(0,need-chosen.length);
+    chosen.forEach(function(c){
+      var w=c.r.warns.slice();if(dw>=6)w.push(dw===6?'Saturday':'Sunday');if(phMap[date])w.push('Public holiday: '+phMap[date]);
+      items.push({date:date,staff_id:c.staff.id,name:c.staff.name,s:c.r.S,e:c.r.E,warns:w,on:true});
+    });
+    if(missing>0){
+      var names=Object.keys(reasons).slice(0,8).map(function(n){return n+' ('+reasons[n]+')'});
+      gaps.push({date:date,text:'No staff available'+(chosen.length?' for '+missing+' more':'')+(phMap[date]?' — public holiday':'')+(names.length?': '+names.join('; '):'')});
+    }
+  });
+  return {items:items,gaps:gaps,dates:dates.length};
+}
+async function jbGen(id){
+  var job=JB.jobs.find(function(x){return x.id===id});if(!job)return;
+  if(!SK.skills.length&&(job.skill_ids||[]).length){toast('Skills are missing - open the Skills page first');return}
+  toast('Working out the draft…');
+  try{
+    var from=jbS(jbD(job.date_from)-14),to=jbS(jbD(job.date_to)+14);
+    var shifts=await bkFetchAll('rpc_shifts','id','shift_date',from,to);
+    var lr=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',job.date_to).gte('end_date',job.date_from);
+    await skLoad();
+    var plan=jbPlan(job,{shifts:shifts,leave:lr.data||[],ph:JB.ph});
+    plan.job=job;JB.plan=plan;jbShowPlan();
+  }catch(e){toast('Error: '+(e.message||e))}
+}
+function jbShowPlan(){
+  var P=JB.plan,job=P.job,el=q('JbPrev'),by={};
+  P.items.forEach(function(it,i){it.i=i;(by[it.date]=by[it.date]||{items:[],gaps:[]}).items.push(it)});
+  P.gaps.forEach(function(g){(by[g.date]=by[g.date]||{items:[],gaps:[]}).gaps.push(g)});
+  var wn=0;P.items.forEach(function(i){if(i.warns.length)wn++});
+  q('jbPT').textContent=(job.name||job.site);
+  q('jbPS').innerHTML='<b>'+P.items.length+'</b> shift'+(P.items.length===1?'':'s')+' to create · <span style="color:#e65100"><b>'+wn+'</b> with warnings</span> · <span style="color:var(--rd)"><b>'+P.gaps.length+'</b> unfilled</span><div class="cs" style="margin-top:4px">They are created as DRAFT only. Staff cannot see them and are not told until you publish. Untick any you do not want.</div>';
+  var dates=Object.keys(by).sort(),h='';
+  dates.forEach(function(d){
+    h+='<div style="border-bottom:1px solid var(--bd);padding:9px 0"><div style="font-size:12px;font-weight:800;color:var(--nv)">'+esc(jbDayName(d))+'</div>';
+    by[d].items.forEach(function(it){
+      h+='<label style="display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="JB.plan.items['+it.i+'].on=this.checked"><div><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(w){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(w)+'</div>'}).join('')+'</div></label>'});
+    by[d].gaps.forEach(function(g){h+='<div style="font-size:12px;color:var(--rd);padding:4px 0">⛔ '+esc(g.text)+'</div>'});
+    h+='</div>'});
+  el.innerHTML=h||'<div class="cs" style="padding:10px">Nothing to do: every date already has its staff, or the job has no dates.</div>';
+  q('jbPGo').style.display=P.items.length?'':'none';
+  openM('JbPM');
+}
+async function jbCreate(){
+  var P=JB.plan,job=P.job,items=P.items.filter(function(i){return i.on});
+  if(!items.length){toast('Nothing ticked');return}
+  var site=(allSites||[]).find(function(x){return x.name===job.site})||{};
+  var rows=items.map(function(it){var r={staff_id:it.staff_id,site:job.site,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),status:'draft',job_id:job.id};
+    if(job.description)r.description=job.description;
+    ['site_contact_name','site_contact_phone','parking','alarm_info','watch_out','lockbox'].forEach(function(k){if(site[k])r[k]=site[k]});return r});
+  var go=q('jbPGo');go.disabled=true;
+  try{
+    for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50));if(r.error)throw r.error}
+  }catch(e){go.disabled=false;toast(/job_id/i.test(e.message||'')?'Run the Jobs SQL first':'Error: '+e.message);return}
+  go.disabled=false;closeM('JbPM');JB.plan=null;await jbLoad();jbRender();toast(rows.length+' draft shift'+(rows.length>1?'s':'')+' created ✅ — check them on the Roster, then publish');
+}
+async function jbPublish(id){
+  var job=JB.jobs.find(function(x){return x.id===id});if(!job)return;
+  var dr=JB.shifts.filter(function(s){return s.job_id===id&&s.status==='draft'});if(!dr.length)return;
+  if(!confirm('Publish '+dr.length+' draft shift'+(dr.length>1?'s':'')+' for "'+(job.name||job.site)+'"?\n\nStaff will be notified.\n(To publish one at a time, use the Publish button on the Roster instead.)'))return;
+  try{
+    var r=await db.from('rpc_shifts').update({status:'published'}).eq('job_id',id).eq('status','draft');if(r.error)throw r.error;
+    var per={};dr.forEach(function(s){(per[s.staff_id]=per[s.staff_id]||[]).push(s.shift_date)});
+    for(var sid in per){var ds=per[sid].sort();
+      await db.from('rpc_notifications').insert({staff_id:+sid,title:'Shifts Confirmed ✅',message:ds.length===1?('Your shift at '+job.site+' on '+fmtDate(ds[0])+' is now confirmed.'):(ds.length+' shifts at '+job.site+' are now confirmed: '+fmtDate(ds[0])+' to '+fmtDate(ds[ds.length-1])+'. Check your Roster.'),icon:'📅',is_read:false})}
+  }catch(e){toast('Error: '+(e.message||e));return}
+  await jbLoad();jbRender();toast('Published — staff notified ✅');
+}
 function filterRows(listId,inputId){var t=(q(inputId).value||'').trim().toLowerCase();Array.prototype.forEach.call(q(listId).children,function(r){r.style.display=(!t||r.textContent.toLowerCase().indexOf(t)!==-1)?'':'none'})}
 function filterHomeStaff(){var t=_homeQ.trim().toLowerCase();document.querySelectorAll('#StaffGrid .scard').forEach(function(c){c.style.display=(!t||(c.getAttribute('data-n')||'').indexOf(t)!==-1)?'':'none'})}
 function homeSearch(v){_homeQ=v;phHold=Date.now()+60000;filterHomeStaff()}   // pauses the 30s Home refresh while you are searching
@@ -5504,7 +6128,7 @@ async function doBackup(from,to,plabel){
       ['photos','rpc_photos','id','created_at'],['doc_folders','rpc_doc_folders','id',null],['documents','rpc_documents','id',null],['signed_docs','rpc_signed_docs','id',null],
       ['notifications','rpc_notifications','id','created_at'],['incidents','rpc_incidents','id',null],['photo_comments','rpc_photo_comments','id',null],
       ['folder_access','rpc_folder_access','id',null],['shift_files','rpc_shift_files','id',null],['job_types','rpc_job_types','id',null],
-      ['doc_assign','rpc_doc_assign','id',null],['hazards','rpc_hazards','id',null],['report_comments','rpc_report_comments','id',null],['held_hours','rpc_held_hours','id',null],['signed_history','rpc_signed_history','id',null],
+      ['doc_assign','rpc_doc_assign','id',null],['hazards','rpc_hazards','id',null],['report_comments','rpc_report_comments','id',null],['skills','rpc_skills','id',null],['jobs','rpc_jobs','id',null],['public_holidays','rpc_public_holidays','id',null],['staff_skills','rpc_staff_skills','id',null],['availability','rpc_availability','id',null],['holiday_periods','rpc_holiday_periods','id',null],['held_hours','rpc_held_hours','id',null],['signed_history','rpc_signed_history','id',null],
       ['policy_reads','rpc_policy_reads','id',null],['doc_versions','rpc_doc_versions','id',null]
     ];
     var labels=[],results=[],errors=[];
