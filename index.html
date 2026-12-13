@@ -268,7 +268,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
 </div>
 <!-- PAGES -->
-<div class="pg" id="p-home"><div id="HzBanH"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div><div id="SkMine"></div><div id="AvMine"></div></div>
+<div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div><div id="SkMine"></div><div id="AvMine"></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
   <button class="btn tl" id="RxBtn" style="margin:0 0 10px" onclick="openRosterExport()">&#11015;&#65039; Export roster</button>
@@ -490,8 +490,10 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <button id="adT_jt" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('jt')">Job Types</button>
     <button id="adT_rost" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('rost')">Roster</button>
     <button id="adT_tools" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('tools')">Tools</button>
+    <button id="adT_trk" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('trk')">Tracker</button>
   </div>
   <div id="adP_staff">
+    <div id="CpBan"></div>
     <input class="mi" id="stSq" type="text" placeholder="🔍 Search staff…" oninput="adF('staff')" style="margin-bottom:8px;font-size:16px">
     <button class="btn tl" style="margin:0 0 8px" onclick="openAddStaff()">+ Add New Staff Member</button>
     <div class="cs" id="adN_staff" style="margin-bottom:8px"></div>
@@ -534,6 +536,28 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <button class="btn tl" style="margin:0" onclick="openRosterExport()">&#11015;&#65039; Export Roster</button>
   </div></div>
 
+  </div>
+  <div id="adP_trk" style="display:none">
+    <div id="TkMenu">
+      <div class="sl">Trackers</div>
+      <button class="btn tl" onclick="tkOpenSec('doc')">&#128196; Documents tracker</button>
+      <button class="btn tl" onclick="tkOpenSec('skl')">&#129520; Skills tracker</button>
+      <button class="btn tl" onclick="tkOpenSec('avl')">&#128197; Availability tracker</button>
+    </div>
+    <div id="tkS_doc" style="display:none">
+      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Trackers</button>
+      <div class="sl" style="margin-top:0">Documents tracker</div>
+      <div id="TkC"></div>
+    </div>
+    <div id="tkS_skl" style="display:none">
+      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Trackers</button>
+      <div class="sl" style="margin-top:0">Skills tracker</div>
+      <div id="TkSk"></div>
+    </div><div id="tkS_avl" style="display:none">
+      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Trackers</button>
+      <div class="sl" style="margin-top:0">Availability tracker</div>
+      <div id="TkAv"></div>
+    </div>
   </div>
   <div id="adP_tools" style="display:none">
     <div class="sl">Manual Attendance Override</div>
@@ -4108,7 +4132,7 @@ async function renderAdmin(){
   q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).sort(adAZ).map(s=>{const av=AV[s.color||'a']||AV.a;
   const pic=s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>';
   return '<div class="cr stRow" id="stR_'+s.id+'"><div onclick="stTog('+s.id+')" style="display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer">'+pic+'<div style="flex:1;min-width:0"><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+'</div></div><div class="stArr" style="font-size:16px;color:var(--t2);transition:transform .15s">▸</div></div>'
-  +'<div class="sdet" style="display:none;padding:0 14px 12px 56px"><div class="cs">PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div><div class="skl cs" style="margin-top:2px;color:var(--t2)"></div>'
+  +'<div class="sdet" style="display:none;padding:0 14px 12px 56px"><div class="cs">PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div><div class="skl cs" style="margin-top:2px;color:var(--t2)"></div><div class="cpS" id="cpS_'+s.id+'"></div>'
   +'<div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;margin-left:-8px">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
   q('SiteList').innerHTML=allSites.slice().sort(adAZ).map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
   adF('staff');adF('site');
@@ -4311,7 +4335,7 @@ function adF(k){
   else n.textContent=t?('Showing '+shown+' of '+total):(total+' '+c.w);
 }
 function adTab(k){
-  ['staff','site','jt','rost','tools'].forEach(function(x){var p=q('adP_'+x),b=q('adT_'+x);if(p)p.style.display=x===k?'':'none';if(b)b.className=x===k?'on':''});
+  ['staff','site','jt','rost','tools','trk'].forEach(function(x){var p=q('adP_'+x),b=q('adT_'+x);if(p)p.style.display=x===k?'':'none';if(b)b.className=x===k?'on':''});
   window.scrollTo(0,0);
 }
 // ═══ v75: STAFF SKILLS & AVAILABILITY ═══
@@ -4725,6 +4749,7 @@ function jbPlan(job,D){
       if(wkDay){res.wkf=s.weekend_first?1:0;if(s.weekend_pref==='prefer_not'){res.wkn=1;res.warns.push('Prefers not to work weekends / public holidays')}res.wkc=o.list.filter(function(x){return jbDow(x.date)>=6||!!phMap[x.date]}).length}
       var pq=dqPend(s.id,date);if(pq){res.pend=1;res.warns.push('Leave request waiting for approval ('+fmtDate(pq.start_date)+(pq.end_date!==pq.start_date?' – '+fmtDate(pq.end_date):'')+')')}
       var dmx=dqDocTxt(s.id);if(dmx)res.warns.push('Has not finished a required document: '+dmx);
+      cpRosterWarn(s.id,job.site,date).forEach(function(w){res.warns.push(w)});
       var apx=rlApartWith(byS,s.id,date,job.site,S,E);res.apart=apx.length;if(apx.length)res.warns.push('Not to be rostered with '+apx.join(', '));
       res.score=jbWinHours(o.hrs,date,0);res.ok=true;return res;
     }
@@ -5821,6 +5846,7 @@ var DQ={must:{},pend:[],at:0,ok:false};
 function dqPend(sid,date){return (DQ.pend||[]).find(function(l){return l.staff_id===sid&&l.start_date<=date&&l.end_date>=date})}
 function dqDocTxt(sid){var d=DQ.must[sid];if(!d||!d.length)return '';return d.slice(0,2).join(', ')+(d.length>2?' +'+(d.length-2)+' more':'')}
 async function dqLoad(force){
+  try{await cpLoad(force)}catch(e){}
   if(!force&&DQ.ok&&Date.now()-DQ.at<60000)return;
   var must={},pend=[];
   try{
@@ -5852,6 +5878,7 @@ rlHandCheck=async function(){
       sel.forEach(function(id){
         var p=dqPend(id,date);if(p)w.push('📝 '+rlStaffName(id)+' has a leave request waiting for approval ('+fmtDate(p.start_date)+(p.end_date!==p.start_date?' – '+fmtDate(p.end_date):'')+')');
         var d=dqDocTxt(id);if(d)w.push('📄 '+rlStaffName(id)+' has not finished a required document: '+d);
+        try{cpRosterWarn(id,q('shSi').value,date).forEach(function(x){w.push('📄 '+rlStaffName(id)+': '+x)})}catch(e){}
       });
     }
   }catch(e){}
@@ -5958,6 +5985,344 @@ saveSite=async function(){
 };
 // Replace + Swap lists: standby people first
 function sbTag(id){var s=sbStaff(id),t=[];if(s.standby)t.push('⭐ Standby');if(s.wants_more_hours)t.push('➕ wants hours');return t.length?' <span style="font-size:10px;font-weight:700;color:#7a5a00;background:#fff4c2;border-radius:6px;padding:1px 6px">'+t.join(' · ')+'</span>':''}
+
+// ═══ v93: STAFF DOCUMENTS & EXPIRY WARNINGS (rpc_compliance) ═══
+var CP={rows:[],ok:false,err:false,at:0,open:{},cur:null,notified:0};
+var CP_ITEMS=[
+ {k:'Employment contract',w:30,re:0,t:'d'},
+ {k:'TFN declaration',w:30,re:0,t:'d'},
+ {k:'Super choice form',w:30,re:0,t:'d'},
+ {k:'Bank details',w:30,re:0,t:'d'},
+ {k:'Emergency contact form',w:30,re:0,t:'d'},
+ {k:'Passport / photo ID',w:90,re:0,t:'e'},
+ {k:'Visa / work rights',w:60,re:0,t:'e'},
+ {k:'VEVO work-rights check',w:14,re:6,t:'d'},
+ {k:'Police clearance',w:30,re:12,t:'e'},
+ {k:'White Card',w:30,re:0,t:'d'},
+ {k:"Driver's licence",w:30,re:0,t:'e'},
+ {k:'Induction & policies signed',w:30,re:12,t:'d'},
+ {k:'Training & Assessment Form',w:30,re:12,t:'d'},
+ {k:'Uniform issued',w:30,re:0,t:'d'}
+];
+function cpAddM(ds,m){var p=String(ds).split('-'),d=new Date(Date.UTC(+p[0],+p[1]-1+m,+p[2]));return d.toISOString().slice(0,10)}
+function cpRow(sid,k){return CP.rows.find(function(r){return r.staff_id===sid&&r.item===k})}
+function cpCalc(sid,idx,today){
+  var it=CP_ITEMS[idx],r=cpRow(sid,it.k);today=today||todayStr();
+  if(!r)return {st:'missing'};
+  if(r.req==='na')return {st:'na',r:r};
+  if(!r.received_date&&!r.expiry_date)return {st:r.req==='confirm'?'confirm':'missing',r:r};
+  var next=r.expiry_date||null;
+  if(it.re>0&&r.received_date){var n2=cpAddM(r.received_date,it.re);if(!next||n2<next)next=n2}
+  if(!next)return {st:(it.t==='e'?'addexp':'done'),r:r};
+  var days=jbD(next)-jbD(today);
+  return {st:days<0?'exp':(days<=it.w?'soon':'ok'),next:next,days:days,r:r};
+}
+function cpStaffList(){return (allStaff||[]).filter(function(s){return !s.is_admin})}
+async function cpLoad(force){
+  if(!force&&CP.ok&&Date.now()-CP.at<60000)return;
+  try{
+    var qy=db.from('rpc_compliance').select('*');
+    if(CU&&!CU.is_admin)qy=qy.eq('staff_id',CU.id);
+    var r=await qy;
+    if(r.error){CP.err=true;CP.rows=[];CP.ok=true;CP.at=Date.now();return}
+    CP.err=false;CP.rows=r.data||[];
+  }catch(e){CP.err=true;CP.rows=[]}
+  CP.ok=true;CP.at=Date.now();
+}
+function cpAlerts(ids){
+  var out=[],td=todayStr();
+  (ids||cpStaffList().map(function(s){return s.id})).forEach(function(id){
+    var s=(allStaff||[]).find(function(x){return x.id===id});
+    CP_ITEMS.forEach(function(it,i){var c=cpCalc(id,i,td);if(c.st==='exp'||c.st==='soon')out.push({id:id,name:s?s.name:'Staff #'+id,idx:i,item:it.k,st:c.st,days:c.days,next:c.next})});
+  });
+  out.sort(function(a,b){return a.days-b.days});
+  return out;
+}
+function cpTxt(a){return a.st==='exp'?'expired '+fmtDate(a.next)+' ('+(-a.days)+' day'+(a.days===-1?'':'s')+' ago)':'expires '+fmtDate(a.next)+' ('+a.days+' day'+(a.days===1?'':'s')+')'}
+function cpBox(list,red,mine){
+  if(!list.length)return '';
+  var bg=red?'#FDE8E8':'#FFF4C2',fg=red?'#b3261e':'#7a5a00',bd=red?'#f2b8b5':'#f0d060';
+  var head=(red?'⛔ Expired':'⚠️ Expiring soon')+' ('+list.length+')';
+  var lines=list.map(function(a){return '<div style="padding:4px 0;border-top:1px solid '+bd+';font-size:13px;color:'+fg+'">'+(mine?'':'<b>'+esc(a.name)+'</b> – ')+esc(a.item)+(mine?' ':' – ')+esc(cpTxt(a))+'</div>'}).join('');
+  return '<details '+(red||list.length<=5?'open':'')+' style="background:'+bg+';border:1px solid '+bd+';border-radius:var(--rs);padding:8px 12px;margin-bottom:8px"><summary style="font-weight:800;font-size:13px;color:'+fg+'">'+head+'</summary>'+lines+'</details>';
+}
+function cpAdminBan(){
+  var el=q('CpBan');if(!el)return;
+  if(CP.err){el.innerHTML='<div class="cs" style="margin-bottom:8px">📄 Staff documents tracking is waiting for the v93 SQL (see the chat).</div>';return}
+  var al=cpAlerts(),ex=al.filter(function(a){return a.st==='exp'}),so=al.filter(function(a){return a.st==='soon'});
+  var miss=0,conf=0,td=todayStr();
+  cpStaffList().forEach(function(s){CP_ITEMS.forEach(function(it,i){var c=cpCalc(s.id,i,td);if(c.st==='missing')miss++;else if(c.st==='confirm')conf++})});
+  el.innerHTML=cpBox(ex,true)+cpBox(so,false)+((!ex.length&&!so.length)?'<div class="cs" style="margin-bottom:6px;color:#2e7d32;font-weight:700">✅ No documents expired or expiring soon</div>':'')+'<div class="cs" style="margin-bottom:8px">ℹ️ '+miss+' documents not recorded yet'+(conf?' · '+conf+' to confirm':'')+'. Tap a staff name, then Documents.</div>';
+}
+var CP_COL={exp:'#b3261e',soon:'#b36b00',ok:'#2e7d32',done:'#2e7d32',addexp:'#b36b00',missing:'#7b8794',confirm:'#3a6ea5',na:'#7b8794'};
+function cpSTxt(c,it){
+  switch(c.st){
+    case 'exp':return 'Expired '+fmtDate(c.next)+' ('+(-c.days)+' days ago)';
+    case 'soon':return 'Expires '+fmtDate(c.next)+' ('+c.days+' days)';
+    case 'ok':return 'OK until '+fmtDate(c.next);
+    case 'done':return 'Recorded '+(c.r&&c.r.received_date?fmtDate(c.r.received_date):'');
+    case 'addexp':return 'Add expiry date';
+    case 'confirm':return 'To confirm';
+    case 'na':return 'Not needed';
+    default:return 'Not recorded';
+  }
+}
+function cpSect(sid){
+  var el=q('cpS_'+sid);if(!el)return;
+  if(CP.err){el.innerHTML='';return}
+  var td=todayStr(),n={exp:0,soon:0,missing:0},rows='';
+  CP_ITEMS.forEach(function(it,i){var c=cpCalc(sid,i,td);if(n[c.st]!==undefined)n[c.st]++;
+    rows+='<div onclick="cpEdit('+sid+','+i+')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--bd);font-size:12px;cursor:pointer"><span style="color:var(--tx)">'+esc(it.k)+'</span><span style="color:'+CP_COL[c.st]+';font-weight:700;text-align:right">'+esc(cpSTxt(c,it))+' ›</span></div>'});
+  var sm=[n.exp?'<span style="color:#b3261e">'+n.exp+' expired</span>':'',n.soon?'<span style="color:#b36b00">'+n.soon+' expiring</span>':'',n.missing?n.missing+' not recorded':''].filter(Boolean).join(' · ')||'<span style="color:#2e7d32">all good</span>';
+  el.innerHTML='<details'+(CP.open[sid]?' open':'')+' ontoggle="CP.open['+sid+']=this.open" style="margin-top:8px"><summary style="font-size:12px;font-weight:800;color:var(--nv);cursor:pointer">📄 Documents · '+sm+'</summary><div style="margin-top:4px">'+rows+'</div></details>';
+}
+async function cpAdminLoad(){
+  if(!CU||!CU.is_admin)return;
+  await cpLoad(true);cpAdminBan();
+  cpStaffList().forEach(function(s){cpSect(s.id)});
+  cpNotify();
+}
+function cpEdit(sid,idx){
+  var it=CP_ITEMS[idx],r=cpRow(sid,it.k),s=(allStaff||[]).find(function(x){return x.id===sid})||{};
+  CP.cur={sid:sid,idx:idx,row:r||null};
+  q('cpT').textContent=it.k;q('cpSub').textContent=s.name||'';
+  q('cpR').value=(r&&r.req)||'yes';q('cpRd').value=(r&&r.received_date)||'';q('cpEd').value=(r&&r.expiry_date)||'';q('cpNt').value=(r&&r.note)||'';
+  q('cpEw').style.display=it.t==='e'?'':'none';
+  q('cpRl').textContent=it.t==='e'?'Date received / checked':'Date received / checked / signed';
+  q('cpHint').textContent=(it.re>0?'Re-checked every '+it.re+' months. ':'')+(it.t==='e'?'Warns '+it.w+' days before the expiry date. ':'')+'Dates only, please do not type document numbers.';
+  q('cpClr').style.display=r?'':'none';
+  openM('CpM');
+}
+async function cpSave(){
+  var c=CP.cur;if(!c)return;var it=CP_ITEMS[c.idx];
+  var rd=q('cpRd').value||null,ed=it.t==='e'?(q('cpEd').value||null):null;
+  if(rd&&ed&&ed<rd){toast('The expiry date is before the date received. Please check.');return}
+  var row={req:q('cpR').value,received_date:rd,expiry_date:ed,note:q('cpNt').value.trim()||null,notified_warn:null,notified_exp:null,updated_by:(CU&&CU.name)||null,updated_at:new Date().toISOString()};
+  var btn=q('cpGo');btn.disabled=true;
+  try{
+    var r=c.row?await db.from('rpc_compliance').update(row).eq('id',c.row.id):await db.from('rpc_compliance').insert(Object.assign({staff_id:c.sid,item:it.k},row));
+    if(r.error)throw r.error;
+  }catch(e){btn.disabled=false;toast(/relation|does not exist|schema cache|column/i.test((e&&e.message)||'')?'Run the v93 SQL in Supabase first, then save again.':'Error: '+((e&&e.message)||e));return}
+  btn.disabled=false;closeM('CpM');
+  await cpLoad(true);cpAdminBan();cpSect(c.sid);toast('Saved ✅');
+}
+async function cpClear(){
+  var c=CP.cur;if(!c||!c.row)return;
+  if(!confirm('Clear this item (back to "Not recorded")?'))return;
+  try{var r=await db.from('rpc_compliance').delete().eq('id',c.row.id);if(r.error)throw r.error}catch(e){toast('Error: '+((e&&e.message)||e));return}
+  closeM('CpM');await cpLoad(true);cpAdminBan();cpSect(c.sid);toast('Cleared');
+}
+// one notification when an item enters its warning window, one when it expires (sent when an admin opens the app)
+async function cpNotify(){
+  if(!CU||!CU.is_admin||CP.err||CP.notified&&Date.now()-CP.notified<600000)return;
+  CP.notified=Date.now();
+  var td=todayStr(),todo=[];
+  cpStaffList().forEach(function(s){CP_ITEMS.forEach(function(it,i){
+    var c=cpCalc(s.id,i,td);if(!c.r)return;
+    if(c.st==='exp'&&!c.r.notified_exp)todo.push({s:s,i:i,c:c,lvl:'exp'});
+    else if(c.st==='soon'&&!c.r.notified_warn&&!c.r.notified_exp)todo.push({s:s,i:i,c:c,lvl:'soon'});
+  })});
+  for(var k=0;k<todo.length;k++){
+    var t=todo[k],it=CP_ITEMS[t.i],patch=t.lvl==='exp'?{notified_exp:td,notified_warn:t.c.r.notified_warn||td}:{notified_warn:td};
+    try{
+      var cl=await db.from('rpc_compliance').update(patch).eq('id',t.c.r.id).select();
+      if(cl.error||!cl.data||!cl.data.length)continue;
+      var txt=it.k+' '+cpTxt({st:t.lvl==='exp'?'exp':'soon',days:t.c.days,next:t.c.next});
+      var title=t.lvl==='exp'?'⛔ Document expired':'⚠️ Document expiring soon';
+      await notifyAdmins(title,t.s.name+' – '+txt,t.lvl==='exp'?'⛔':'⚠️');
+      await db.from('rpc_notifications').insert({staff_id:t.s.id,title:title,message:'Your '+txt+'. Please send your renewed document to the office.',icon:t.lvl==='exp'?'⛔':'⚠️',is_read:false});
+    }catch(e){}
+  }
+}
+// Home: staff see their own banner; admin sees a one-line summary
+async function cpHome(){
+  var el=q('CpMine');if(!el||!CU)return;
+  try{
+    await cpLoad(false);
+    if(CP.err){el.innerHTML='';return}
+    if(CU.is_admin){
+      var al=cpAlerts(),ex=al.filter(function(a){return a.st==='exp'}).length,so=al.length-ex;
+      el.innerHTML=al.length?'<div onclick="tkGoDocs()" style="background:'+(ex?'#FDE8E8':'#FFF4C2')+';border:1px solid '+(ex?'#f2b8b5':'#f0d060')+';color:'+(ex?'#b3261e':'#7a5a00')+';border-radius:var(--rs);padding:9px 12px;margin:0 0 8px;font-size:13px;font-weight:700;cursor:pointer">📄 Staff documents: '+(ex?ex+' expired':'')+(ex&&so?' · ':'')+(so?so+' expiring soon':'')+' — tap to view ›</div>':'';
+      cpNotify();return;
+    }
+    var mine=cpAlerts([CU.id]);
+    el.innerHTML=cpBox(mine.filter(function(a){return a.st==='exp'}),true,true)+cpBox(mine.filter(function(a){return a.st==='soon'}),false,true)+(mine.length?'<div class="cs" style="margin:-4px 0 8px">Please send your renewed document to the office.</div>':'');
+  }catch(e){el.innerHTML=''}
+}
+var _cpRH=renderHome;renderHome=function(){var r=_cpRH.apply(this,arguments);try{cpHome()}catch(e){}return r};
+var _cpRA=renderAdmin;renderAdmin=async function(){var r=await _cpRA.apply(this,arguments);try{cpAdminLoad()}catch(e){}return r};
+// roster: warn (never block) about expired documents
+function cpRosterWarn(sid,site,date){
+  var out=[],td=todayStr();
+  [['Visa / work rights',6],['Police clearance',8],["Driver's licence",10]].forEach(function(p){
+    if(p[1]===10&&!siteNeedsVan(site))return;
+    var idx=CP_ITEMS.findIndex(function(x){return x.k===p[0]});var c=cpCalc(sid,idx,date);
+    if(c.st==='exp')out.push(p[0]+' expired '+fmtDate(c.next));
+  });
+  return out;
+}
+
+// ═══ v94: ADMIN TRACKER TAB (Documents grid; Skills & Availability grids come next) ═══
+var TK={sec:'',prob:false};
+var TK_SHORT=['Contract','TFN','Super','Bank','Emerg.','ID','Visa','VEVO','Police','White Card','Licence','Induct.','Training','Uniform'];
+var TK_CELL={
+  ok:{bg:'#d9f2e0',fg:'#1e7a34',s:'✓'},done:{bg:'#d9f2e0',fg:'#1e7a34',s:'✓'},
+  soon:{bg:'#ffe58a',fg:'#7a5a00',s:'!'},exp:{bg:'#f7b8b4',fg:'#a3221a',s:'✕'},
+  addexp:{bg:'#ffe9c2',fg:'#a85d00',s:'?'},missing:{bg:'#e6e9ed',fg:'#7b8794',s:'·'},
+  confirm:{bg:'#cfe1f5',fg:'#2d5f99',s:'c'},na:{bg:'#fff',fg:'#b0b7bf',s:'–'}
+};
+function tkDraw(){
+  var el=q('TkC');if(!el)return;
+  var h='<div class="cs" style="margin-bottom:8px;line-height:1.7"><span style="color:#1e7a34;font-weight:800">✓ OK</span> · <span style="color:#7a5a00;font-weight:800">! expiring soon</span> · <span style="color:#a3221a;font-weight:800">✕ expired</span> · <span style="color:#a85d00;font-weight:800">? add expiry</span> · <span style="color:#7b8794;font-weight:800">· not recorded</span> · <span style="color:#2d5f99;font-weight:800">c to confirm</span> · – not needed. Tap any box to edit.</div>';
+  if(CP.err){el.innerHTML=h+'<div class="cs">📄 Staff documents tracking is waiting for the v93 SQL.</div>';return}
+  var td=todayStr(),staff=cpStaffList().slice().sort(function(a,b){return String(a.name||'').toLowerCase()<String(b.name||'').toLowerCase()?-1:1});
+  var tot={exp:0,soon:0,missing:0,ok:0};
+  var info=staff.map(function(s){
+    var cs=CP_ITEMS.map(function(it,i){var c=cpCalc(s.id,i,td);
+      if(c.st==='exp')tot.exp++;else if(c.st==='soon')tot.soon++;else if(c.st==='missing')tot.missing++;else if(c.st==='ok'||c.st==='done')tot.ok++;
+      return c});
+    return {s:s,cs:cs,bad:cs.some(function(c){return c.st==='exp'||c.st==='soon'})};
+  });
+  h+='<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><div class="card" style="flex:1 0 70px;margin:0;padding:8px;text-align:center"><div style="font-size:20px;font-weight:800;color:#a3221a">'+tot.exp+'</div><div class="cs">Expired</div></div><div class="card" style="flex:1 0 70px;margin:0;padding:8px;text-align:center"><div style="font-size:20px;font-weight:800;color:#b36b00">'+tot.soon+'</div><div class="cs">Expiring soon</div></div><div class="card" style="flex:1 0 70px;margin:0;padding:8px;text-align:center"><div style="font-size:20px;font-weight:800;color:#1e7a34">'+tot.ok+'</div><div class="cs">OK</div></div><div class="card" style="flex:1 0 70px;margin:0;padding:8px;text-align:center"><div style="font-size:20px;font-weight:800;color:#7b8794">'+tot.missing+'</div><div class="cs">Not recorded</div></div></div>';
+  h+='<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:8px"><input type="checkbox" '+(TK.prob?'checked ':'')+'onchange="TK.prob=this.checked;tkDraw()" style="width:18px;height:18px"> Show only people with expired / expiring documents</label>';
+  var rows=info.filter(function(x){return !TK.prob||x.bad});
+  if(!rows.length){el.innerHTML=h+'<div class="cs" style="padding:10px;color:#1e7a34;font-weight:700">✅ Nobody has expired or expiring documents.</div>';return}
+  var t='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:#fff"><table style="border-collapse:separate;border-spacing:0;font-size:11px"><thead><tr><th style="position:sticky;left:0;z-index:2;background:#f3f5f8;min-width:92px;max-width:92px;text-align:left;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd)">Staff</th>';
+  TK_SHORT.forEach(function(n){t+='<th style="background:#f3f5f8;padding:4px 2px;border-bottom:1px solid var(--bd);min-width:44px;font-weight:700;color:var(--t2)">'+esc(n)+'</th>'});
+  t+='</tr></thead><tbody>';
+  rows.forEach(function(x){
+    t+='<tr><td style="position:sticky;left:0;z-index:1;background:#fff;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:700;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.s.name)+'</td>';
+    x.cs.forEach(function(c,i){
+      var k=TK_CELL[c.st]||TK_CELL.missing;
+      t+='<td style="padding:3px;border-bottom:1px solid var(--bd);text-align:center"><div onclick="cpEdit('+x.s.id+','+i+')" title="'+esc(cpSTxt(c,CP_ITEMS[i]))+'" style="margin:0 auto;width:34px;height:30px;line-height:30px;border-radius:7px;background:'+k.bg+';color:'+k.fg+';font-weight:800;font-size:14px;cursor:pointer">'+k.s+'</div></td>';
+    });
+    t+='</tr>';
+  });
+  t+='</tbody></table></div><div class="cs" style="margin-top:6px">Swipe sideways to see all documents. Names stay on the left.</div>';
+  el.innerHTML=h+t;
+}
+async function tkOpenSec(sec){
+  TK.sec=sec;
+  ['doc','skl','avl'].forEach(function(k){var e=q('tkS_'+k);if(e)e.style.display=(k===sec)?'':'none'});
+  var m=q('TkMenu');if(m)m.style.display=sec?'none':'';
+  if(sec==='doc'){
+    var el=q('TkC');if(el)el.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
+    try{await cpLoad(true)}catch(e){}
+    tkDraw();
+  }
+}
+var _tkAdTab=adTab;
+adTab=function(k){
+  _tkAdTab.apply(this,arguments);
+  var p=q('adP_trk'),b=q('adT_trk');if(p)p.style.display=k==='trk'?'':'none';if(b)b.className=k==='trk'?'on':'';
+  if(k==='trk')tkOpenSec('');
+};
+var _tkSave=cpSave;cpSave=async function(){var r=await _tkSave.apply(this,arguments);try{if(TK.sec==='doc'&&q('adP_trk')&&q('adP_trk').style.display!=='none')tkDraw()}catch(e){}return r};
+var _tkClr=cpClear;cpClear=async function(){var r=await _tkClr.apply(this,arguments);try{if(TK.sec==='doc'&&q('adP_trk')&&q('adP_trk').style.display!=='none')tkDraw()}catch(e){}return r};
+function tkGoDocs(){goPage('admin');setTimeout(function(){try{adTab('trk');tkOpenSec('doc')}catch(e){}},80)}
+
+// ═══ v95: TRACKER – Skills grid (tap a box to add / remove a skill) ═══
+function tkSkDraw(){
+  var el=q('TkSk');if(!el)return;
+  var h='<div class="cs" style="margin-bottom:8px;line-height:1.7"><span style="color:#1e7a34;font-weight:800">✓ has the skill</span> · – does not yet. Tap a box to add or remove the skill. A red count means only 0 or 1 person is trained.</div>';
+  if(SK.err){el.innerHTML=h+'<div class="cs">⚠️ The Skills &amp; Availability database step has not been run.</div>';return}
+  var st=skStaff();
+  if(!SK.skills.length){el.innerHTML=h+'<div class="cs">No skills in the list yet.</div>';return}
+  if(!st.length){el.innerHTML=h+'<div class="cs">No staff yet.</div>';return}
+  var low=0;SK.skills.forEach(function(s){if(skCount(s.id)<=1)low++});
+  h+='<div class="cs" style="margin-bottom:8px"><b>'+SK.skills.length+'</b> skills · <b>'+st.length+'</b> staff'+(low?' · <span style="color:#a3221a;font-weight:800">'+low+' skill'+(low===1?'':'s')+' with 0–1 trained</span>':'')+'</div>';
+  var t='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:#fff"><table style="border-collapse:separate;border-spacing:0;font-size:11px"><thead><tr><th style="position:sticky;left:0;z-index:2;background:#f3f5f8;min-width:92px;max-width:92px;text-align:left;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd)">Staff</th>';
+  SK.skills.forEach(function(s){var n=skCount(s.id);t+='<th style="background:#f3f5f8;padding:4px 3px;border-bottom:1px solid var(--bd);min-width:62px;max-width:62px;font-weight:700;color:var(--t2);vertical-align:bottom;word-wrap:break-word">'+esc(s.name)+'<div style="font-weight:800;color:'+(n<=1?'#a3221a':'#1e7a34')+'">'+n+'/'+st.length+'</div></th>'});
+  t+='</tr></thead><tbody>';
+  st.forEach(function(p){
+    var cnt=0;SK.skills.forEach(function(s){if(skHas(p.id,s.id))cnt++});
+    t+='<tr><td style="position:sticky;left:0;z-index:1;background:#fff;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:700;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p.name)+'<div style="font-weight:400;color:var(--t3);font-size:10px">'+cnt+' skill'+(cnt===1?'':'s')+'</div></td>';
+    SK.skills.forEach(function(s){
+      var l=skHas(p.id,s.id);
+      t+='<td style="padding:3px;border-bottom:1px solid var(--bd);text-align:center"><div onclick="tkSkTog('+p.id+','+s.id+')" style="margin:0 auto;width:34px;height:30px;line-height:30px;border-radius:7px;background:'+(l?'#d9f2e0':'#f3f5f8')+';color:'+(l?'#1e7a34':'#b0b7bf')+';font-weight:800;font-size:14px;cursor:pointer">'+(l?'✓':'–')+'</div></td>';
+    });
+    t+='</tr>';
+  });
+  el.innerHTML=h+t+'</tbody></table></div><div class="cs" style="margin-top:6px">Swipe sideways to see all skills. Names stay on the left.</div>';
+}
+async function tkSkTog(sid,kid){
+  var p=(allStaff||[]).find(function(x){return x.id===sid}),k=SK.skills.find(function(x){return x.id===kid});
+  if(!p||!k)return;
+  var l=skHas(sid,kid);
+  if(!confirm(l?'Remove "'+k.name+'" from '+p.name+'?'+(l.note?' (Its note will be removed too.)':''):'Add "'+k.name+'" to '+p.name+'?'))return;
+  try{
+    if(l){var d=await db.from('rpc_staff_skills').delete().eq('staff_id',sid).eq('skill_id',kid);if(d.error)throw d.error}
+    else{var r=await db.from('rpc_staff_skills').insert({staff_id:sid,skill_id:kid});if(r.error)throw r.error}
+  }catch(e){toast('Error: '+((e&&e.message)||e));return}
+  try{await skLoad()}catch(e){}
+  tkSkDraw();toast(l?'Removed':'Added ✅');
+}
+var _tkOS=tkOpenSec;
+tkOpenSec=async function(sec){
+  if(sec!=='skl')return _tkOS.apply(this,arguments);
+  TK.sec='skl';
+  ['doc','skl','avl'].forEach(function(k){var e=q('tkS_'+k);if(e)e.style.display=(k==='skl')?'':'none'});
+  var m=q('TkMenu');if(m)m.style.display='none';
+  var el=q('TkSk');if(el)el.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
+  try{await skLoad()}catch(e){}
+  tkSkDraw();
+};
+
+// ═══ v96: TRACKER – Availability grid (tap a box to open that person's editor) ═══
+TK.av='term';
+function tkAvTimes(rows){
+  return rows.slice().sort(function(a,b){return String(a.start_time)<String(b.start_time)?-1:1}).map(function(a){return skT(a.start_time)+'–'+skT(a.end_time)}).join('<br>');
+}
+function tkAvDraw(){
+  var el=q('TkAv');if(!el)return;
+  var td=todayStr(),st=skStaff(),mode=TK.av;
+  var h='<div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn '+(mode==='term'?'tl':'sc')+'" style="margin:0;flex:1" onclick="TK.av=\'term\';tkAvDraw()">Term</button><button class="btn '+(mode==='holiday'?'tl':'sc')+'" style="margin:0;flex:1" onclick="TK.av=\'holiday\';tkAvDraw()">Holidays</button></div>';
+  h+='<div class="cs" style="margin-bottom:8px;line-height:1.7">Shows the set that applies <b>today</b>. A time = available. <span style="color:#b0b7bf;font-weight:800">–</span> = not available that day. <span style="color:#a85d00;font-weight:800">not set</span> = no availability entered (the roster treats them as free any day). Tap a box to open that person.</div>';
+  if(SK.err){el.innerHTML=h+'<div class="cs">⚠️ The Skills &amp; Availability database step has not been run.</div>';return}
+  if(!st.length){el.innerHTML=h+'<div class="cs">No staff yet.</div>';return}
+  var DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],cnt=[0,0,0,0,0,0,0],notSet=0;
+  var info=st.map(function(p){
+    var rows=skRowsAt(p.id,mode,td),same=false;
+    if(mode==='holiday'&&!rows.length){rows=skRowsAt(p.id,'term',td);same=rows.length>0}
+    var set=rows.length>0;if(!set)notSet++;
+    var by=[1,2,3,4,5,6,7].map(function(d){return rows.filter(function(a){return +a.dow===d})});
+    by.forEach(function(a,i){if(!set||a.length)cnt[i]++});
+    var up=0;try{up=skUpcoming(p.id).length}catch(e){}
+    return {p:p,set:set,same:same,by:by,up:up};
+  });
+  h+='<div class="cs" style="margin-bottom:8px"><b>'+st.length+'</b> staff'+(notSet?' · <span style="color:#a85d00;font-weight:800">'+notSet+' with no availability set</span>':' · everyone has availability set')+'</div>';
+  var t='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:#fff"><table style="border-collapse:separate;border-spacing:0;font-size:11px"><thead><tr><th style="position:sticky;left:0;z-index:2;background:#f3f5f8;min-width:92px;max-width:92px;text-align:left;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd)">Staff</th>';
+  DN.forEach(function(n,i){t+='<th style="background:#f3f5f8;padding:4px 2px;border-bottom:1px solid var(--bd);min-width:66px;font-weight:700;color:var(--t2)">'+n+'<div style="font-weight:800;color:#1e7a34">'+cnt[i]+'/'+st.length+'</div></th>'});
+  t+='</tr></thead><tbody>';
+  info.forEach(function(x){
+    t+='<tr><td onclick="skOpenStaff('+x.p.id+')" style="position:sticky;left:0;z-index:1;background:#fff;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:700;max-width:92px;cursor:pointer"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.p.name)+'</div>'+(!x.set?'<div style="font-weight:800;color:#a85d00;font-size:10px">not set</div>':x.same?'<div style="font-weight:400;color:var(--t3);font-size:10px">same as term</div>':'')+(x.up?'<div style="font-weight:400;color:#3a6ea5;font-size:10px">📅 changes coming</div>':'')+'</td>';
+    x.by.forEach(function(a){
+      var c;
+      if(!x.set)c='<div style="margin:0 auto;width:60px;min-height:30px;line-height:30px;border-radius:7px;background:#fff4e0;color:#a85d00;font-size:10px;font-weight:700">any</div>';
+      else if(!a.length)c='<div style="margin:0 auto;width:60px;min-height:30px;line-height:30px;border-radius:7px;background:#f3f5f8;color:#b0b7bf;font-weight:800;font-size:14px">–</div>';
+      else c='<div style="margin:0 auto;width:60px;min-height:30px;padding:2px 0;line-height:1.25;border-radius:7px;background:#d9f2e0;color:#1e7a34;font-weight:700;font-size:10px;display:flex;align-items:center;justify-content:center;text-align:center">'+tkAvTimes(a)+'</div>';
+      t+='<td onclick="skOpenStaff('+x.p.id+')" style="padding:3px;border-bottom:1px solid var(--bd);text-align:center;cursor:pointer">'+c+'</td>';
+    });
+    t+='</tr>';
+  });
+  el.innerHTML=h+t+'</tbody></table></div><div class="cs" style="margin-top:6px">Swipe sideways to see all days. Names stay on the left. One-off unavailable dates are shown in the person\'s editor.</div>';
+}
+var _tkOS2=tkOpenSec;
+tkOpenSec=async function(sec){
+  if(sec!=='avl')return _tkOS2.apply(this,arguments);
+  TK.sec='avl';
+  ['doc','skl','avl'].forEach(function(k){var e=q('tkS_'+k);if(e)e.style.display=(k==='avl')?'':'none'});
+  var m=q('TkMenu');if(m)m.style.display='none';
+  var el=q('TkAv');if(el)el.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
+  try{await skLoad()}catch(e){}
+  tkAvDraw();
+};
+// after saving a person's skills/availability, refresh whichever grid is showing
+var _tkSkSave=skSave;skSave=async function(){
+  var r=await _tkSkSave.apply(this,arguments);
+  try{var vis=q('adP_trk')&&q('adP_trk').style.display!=='none';if(vis){if(TK.sec==='avl')tkAvDraw();else if(TK.sec==='skl')tkSkDraw()}}catch(e){}
+  return r;
+};
 
 function filterRows(listId,inputId){var t=(q(inputId).value||'').trim().toLowerCase();Array.prototype.forEach.call(q(listId).children,function(r){r.style.display=(!t||r.textContent.toLowerCase().indexOf(t)!==-1)?'':'none'})}
 function filterHomeStaff(){var t=_homeQ.trim().toLowerCase();document.querySelectorAll('#StaffGrid .scard').forEach(function(c){c.style.display=(!t||(c.getAttribute('data-n')||'').indexOf(t)!==-1)?'':'none'})}
@@ -9078,6 +9443,18 @@ async function publishShift(id){
   <div class="cs" id="rpS" style="margin-bottom:6px"></div>
   <div id="rpL" style="max-height:52vh;overflow-y:auto;margin-bottom:10px"></div>
   <button class="btn sc" onclick="closeM('RpM')">Cancel</button>
+</div></div>
+<div class="mov" id="CpM"><div class="msh"><div class="mh"></div><div class="mt" id="cpT">Document</div>
+  <div class="cs" id="cpSub" style="margin-bottom:6px"></div>
+  <div class="mlbl">Status</div>
+  <select class="msel" id="cpR"><option value="yes">Required</option><option value="confirm">To confirm</option><option value="na">Not needed for this person</option></select>
+  <div class="mlbl" id="cpRl">Date received / checked</div><input class="mi" id="cpRd" type="date">
+  <div id="cpEw"><div class="mlbl">Expiry date (printed on the document)</div><input class="mi" id="cpEd" type="date"></div>
+  <div class="cs" id="cpHint" style="margin-bottom:8px"></div>
+  <div class="mlbl">Note (optional)</div><input class="mi" id="cpNt" type="text" placeholder="e.g. copy on file" style="font-size:16px">
+  <button class="btn tl" id="cpGo" onclick="cpSave()">Save</button>
+  <button class="btn sc" id="cpClr" onclick="cpClear()">Clear this item</button>
+  <button class="btn sc" onclick="closeM('CpM')">Cancel</button>
 </div></div>
 </body>
 </html>
