@@ -5894,8 +5894,8 @@ async function rpOpen(){
   var date=q('esDt').value,st=q('esSt').value,en=q('esEt').value;
   if(!date||!st||!en){toast('Set the date and the start and end times first');return}
   RP={list:[],sh:sh,date:date};
-  q('rpT').textContent='Replace '+esStaffName(sh.staff_id);
-  q('rpS').textContent=sh.site+' · '+fmtDate(date)+' · '+fmt12(st)+' – '+fmt12(en);
+  q('rplT').textContent='Replace '+esStaffName(sh.staff_id);
+  q('rplS').textContent=sh.site+' · '+fmtDate(date)+' · '+fmt12(st)+' – '+fmt12(en);
   q('rpL').innerHTML='<div class="loader"><div class="spin"></div>Checking who is free…</div>';openM('RpM');
   try{
     await skLoad();if(!RL.loaded)await rlLoad();await dqLoad(true);
@@ -6089,31 +6089,31 @@ function cpEdit(sid,idx){
   var it=CP_ITEMS[idx],r=cpRow(sid,it.k),s=(allStaff||[]).find(function(x){return x.id===sid})||{};
   CP.cur={sid:sid,idx:idx,row:r||null};
   q('cpT').textContent=it.k;q('cpSub').textContent=s.name||'';
-  q('cpR').value=(r&&r.req)||'yes';q('cpRd').value=(r&&r.received_date)||'';q('cpEd').value=(r&&r.expiry_date)||'';q('cpNt').value=(r&&r.note)||'';
+  q('cpR').value=(r&&r.req)||'yes';q('cpRd').value=(r&&r.received_date)||'';q('cpEd').value=(r&&r.expiry_date)||'';q('cplNt').value=(r&&r.note)||'';
   q('cpEw').style.display=it.t==='e'?'':'none';
   q('cpRl').textContent=it.t==='e'?'Date received / checked':'Date received / checked / signed';
   q('cpHint').textContent=(it.re>0?'Re-checked every '+it.re+' months. ':'')+(it.t==='e'?'Warns '+it.w+' days before the expiry date. ':'')+'Dates only, please do not type document numbers.';
   q('cpClr').style.display=r?'':'none';
-  openM('CpM');
+  openM('CplM');
 }
 async function cpSave(){
   var c=CP.cur;if(!c)return;var it=CP_ITEMS[c.idx];
   var rd=q('cpRd').value||null,ed=it.t==='e'?(q('cpEd').value||null):null;
   if(rd&&ed&&ed<rd){toast('The expiry date is before the date received. Please check.');return}
-  var row={req:q('cpR').value,received_date:rd,expiry_date:ed,note:q('cpNt').value.trim()||null,notified_warn:null,notified_exp:null,updated_by:(CU&&CU.name)||null,updated_at:new Date().toISOString()};
+  var row={req:q('cpR').value,received_date:rd,expiry_date:ed,note:q('cplNt').value.trim()||null,notified_warn:null,notified_exp:null,updated_by:(CU&&CU.name)||null,updated_at:new Date().toISOString()};
   var btn=q('cpGo');btn.disabled=true;
   try{
     var r=c.row?await db.from('rpc_compliance').update(row).eq('id',c.row.id):await db.from('rpc_compliance').insert(Object.assign({staff_id:c.sid,item:it.k},row));
     if(r.error)throw r.error;
   }catch(e){btn.disabled=false;toast(/relation|does not exist|schema cache|column/i.test((e&&e.message)||'')?'Run the v93 SQL in Supabase first, then save again.':'Error: '+((e&&e.message)||e));return}
-  btn.disabled=false;closeM('CpM');
+  btn.disabled=false;closeM('CplM');
   await cpLoad(true);cpAdminBan();cpSect(c.sid);toast('Saved ✅');
 }
 async function cpClear(){
   var c=CP.cur;if(!c||!c.row)return;
   if(!confirm('Clear this item (back to "Not recorded")?'))return;
   try{var r=await db.from('rpc_compliance').delete().eq('id',c.row.id);if(r.error)throw r.error}catch(e){toast('Error: '+((e&&e.message)||e));return}
-  closeM('CpM');await cpLoad(true);cpAdminBan();cpSect(c.sid);toast('Cleared');
+  closeM('CplM');await cpLoad(true);cpAdminBan();cpSect(c.sid);toast('Cleared');
 }
 // one notification when an item enters its warning window, one when it expires (sent when an admin opens the app)
 async function cpNotify(){
@@ -6427,7 +6427,7 @@ function openRepeat(mode){
   q('rpS').textContent=site+' · '+(nm.length>3?nm.length+' staff':nm.join(', '))+' · from '+rpLabel(base);
   q('rpWk').value='4';q('rpEv').value='1';
   q('rpPh').checked=(mode==='assign'&&_repPlan)?_repPlan.photos!==false:true;
-  q('rpGo').textContent=mode==='assign'?'Use these dates':'Create draft shifts';
+  q('rpGo2').textContent=mode==='assign'?'Use these dates':'Create draft shifts';
   rpDrawDays();rpCal();rpList();rpCheck();openM('RepM');
 }
 function rpDrawDays(){
@@ -9336,7 +9336,7 @@ async function publishShift(id){
   <div id="rpWn" style="font-size:12px;font-weight:700;color:var(--am);min-height:4px"></div>
   <div id="rpList" style="margin-bottom:10px"></div>
   <label style="display:flex;align-items:center;gap:10px;padding:4px 2px 12px;font-size:13px;cursor:pointer"><input type="checkbox" id="rpPh" checked style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">Copy instruction photos and PDFs to these shifts</label>
-  <button class="btn tl" id="rpGo" onclick="rpConfirm()">Use these dates</button>
+  <button class="btn tl" id="rpGo2" onclick="rpConfirm()">Use these dates</button>
   <button class="btn sc" onclick="closeM('RepM')">Cancel</button>
 </div></div>
 <div class="mov" id="SgM"><div class="msh"><div class="mh"></div><div class="mt">Document status</div>
@@ -9442,22 +9442,22 @@ async function publishShift(id){
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div id="DcN" style="flex:1;font-size:13px;font-weight:700;color:var(--tx)">0 selected</div><button class="ebtn" onclick="dcSelMode(false)">Done</button></div>
   <button class="btn tl sm" style="width:100%;margin:0" onclick="dcOpenCopy()">📋 Copy to folder…</button>
 </div>
-<div class="mov" id="RpM"><div class="msh"><div class="mh"></div><div class="mt" id="rpT">Replace</div>
-  <div class="cs" id="rpS" style="margin-bottom:6px"></div>
+<div class="mov" id="RpM"><div class="msh"><div class="mh"></div><div class="mt" id="rplT">Replace</div>
+  <div class="cs" id="rplS" style="margin-bottom:6px"></div>
   <div id="rpL" style="max-height:52vh;overflow-y:auto;margin-bottom:10px"></div>
   <button class="btn sc" onclick="closeM('RpM')">Cancel</button>
 </div></div>
-<div class="mov" id="CpM"><div class="msh"><div class="mh"></div><div class="mt" id="cpT">Document</div>
+<div class="mov" id="CplM"><div class="msh"><div class="mh"></div><div class="mt" id="cpT">Document</div>
   <div class="cs" id="cpSub" style="margin-bottom:6px"></div>
   <div class="mlbl">Status</div>
   <select class="msel" id="cpR"><option value="yes">Required</option><option value="confirm">To confirm</option><option value="na">Not needed for this person</option></select>
   <div class="mlbl" id="cpRl">Date received / checked</div><input class="mi" id="cpRd" type="date">
   <div id="cpEw"><div class="mlbl">Expiry date (printed on the document)</div><input class="mi" id="cpEd" type="date"></div>
   <div class="cs" id="cpHint" style="margin-bottom:8px"></div>
-  <div class="mlbl">Note (optional)</div><input class="mi" id="cpNt" type="text" placeholder="e.g. copy on file" style="font-size:16px">
+  <div class="mlbl">Note (optional)</div><input class="mi" id="cplNt" type="text" placeholder="e.g. copy on file" style="font-size:16px">
   <button class="btn tl" id="cpGo" onclick="cpSave()">Save</button>
   <button class="btn sc" id="cpClr" onclick="cpClear()">Clear this item</button>
-  <button class="btn sc" onclick="closeM('CpM')">Cancel</button>
+  <button class="btn sc" onclick="closeM('CplM')">Cancel</button>
 </div></div>
 </body>
 </html>
