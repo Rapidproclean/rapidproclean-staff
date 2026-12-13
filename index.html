@@ -486,11 +486,11 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="HzBanA"></div>
   <div class="ohsBar" id="AdTabs" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
     <button id="adT_staff" class="on" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('staff')">Staff</button>
+    <button id="adT_trk" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('trk')">Staff Hub</button>
     <button id="adT_site" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('site')">Sites</button>
     <button id="adT_jt" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('jt')">Job Types</button>
     <button id="adT_rost" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('rost')">Roster</button>
     <button id="adT_tools" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('tools')">Tools</button>
-    <button id="adT_trk" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('trk')">Staff Hub</button>
   </div>
   <div id="adP_staff">
     <div id="CpBan"></div>
@@ -534,11 +534,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div id="TkMenu">
       <div class="sl">Requests</div>
       <button class="btn nv" id="avrBtn" onclick="openAvr()">📩 Availability requests</button>
-      <div class="sl" style="margin-top:18px">Set up skills &amp; availability</div>
-      <button class="btn nv" onclick="openSkills('staff')">👥 Staff skills &amp; availability</button>
+      <div class="sl" style="margin-top:18px">Skills &amp; holidays</div>
       <button class="btn nv" onclick="openSkills('skills')">🧰 Skills list</button>
       <button class="btn nv" onclick="openSkills('hol')">📅 Holiday periods</button>
-      <button class="btn nv" onclick="openSkills('trk')">📊 Skills table &amp; Excel</button>
       <div class="sl" style="margin-top:18px">Trackers (tap a box to edit)</div>
       <button class="btn tl" onclick="tkOpenSec('doc')">&#128196; Documents tracker</button>
       <button class="btn tl" onclick="tkOpenSec('skl')">&#129520; Skills tracker</button>
@@ -547,15 +545,18 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div id="tkS_doc" style="display:none">
       <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Staff Hub</button>
       <div class="sl" style="margin-top:0">Documents tracker</div>
+      <div style="display:flex;gap:8px;margin:0 0 10px"><button class="btn sc" style="margin:0;flex:1" onclick="tkDocPdf()">⬇ PDF</button><button class="btn sc" style="margin:0;flex:1" onclick="tkDocXls()">⬇ Excel</button></div>
       <div id="TkC"></div>
     </div>
     <div id="tkS_skl" style="display:none">
       <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Staff Hub</button>
       <div class="sl" style="margin-top:0">Skills tracker</div>
+      <div style="display:flex;gap:8px;margin:0 0 10px"><button class="btn sc" style="margin:0;flex:1" onclick="tkSkPdf()">⬇ PDF</button><button class="btn sc" style="margin:0;flex:1" onclick="skExcel()">⬇ Excel</button></div>
       <div id="TkSk"></div>
     </div><div id="tkS_avl" style="display:none">
       <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Staff Hub</button>
       <div class="sl" style="margin-top:0">Availability tracker</div>
+      <div style="display:flex;gap:8px;margin:0 0 10px"><button class="btn sc" style="margin:0;flex:1" onclick="tkAvPdf()">⬇ PDF</button><button class="btn sc" style="margin:0;flex:1" onclick="tkAvXls()">⬇ Excel</button></div>
       <div id="TkAv"></div>
     </div>
   </div>
@@ -6326,6 +6327,102 @@ var _tkSkSave=skSave;skSave=async function(){
   try{var vis=q('adP_trk')&&q('adP_trk').style.display!=='none';if(vis){if(TK.sec==='avl')tkAvDraw();else if(TK.sec==='skl')tkSkDraw()}}catch(e){}
   return r;
 };
+
+// ═══ v100: TRACKER DOWNLOADS (PDF + Excel) ═══
+async function tkPdfMake(title,sub,heads,rows,first,o){
+  o=o||{};
+  if(!(await loadJsPDF())){toast('Could not load the PDF library. Check your internet.');return null}
+  var jsPDF=window.jspdf.jsPDF,doc=o.doc||new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  var PW=297,PH=210,MG=10,n=heads.length,cw=(PW-2*MG-first)/n,y=0;
+  function band(){doc.setFillColor(10,37,64);doc.rect(0,0,PW,15,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('RAPID PRO CLEAN',MG,7);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(160,200,240);doc.text(phT(title),MG,12);doc.setTextColor(255,255,255);doc.setFontSize(8);doc.text(phT(sub||''),PW-MG,7,{align:'right'})}
+  function head(){
+    doc.setFont('helvetica','bold');doc.setFontSize(6.8);
+    var hl=heads.map(function(h){return doc.splitTextToSize(phT(h),cw-1.5)}),hh=Math.max(8,Math.max.apply(null,hl.map(function(l){return l.length}))*3+3);
+    doc.setFillColor(10,37,64);doc.rect(MG,y,PW-2*MG,hh,'F');doc.setTextColor(255,255,255);doc.text('Staff',MG+1.5,y+5);
+    hl.forEach(function(l,i){doc.text(l,MG+first+i*cw+cw/2,y+4,{align:'center'})});y+=hh;
+  }
+  if(o.doc)doc.addPage();
+  band();y=19;head();
+  rows.forEach(function(r){
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);
+    var cl=r.cells.map(function(c){return doc.splitTextToSize(phT(c.t),cw-1.5)}),rh=Math.max(7,Math.max.apply(null,cl.map(function(l){return l.length}))*3+2.5);
+    if(y+rh>PH-12){doc.addPage();band();y=19;head()}
+    doc.setDrawColor(200,208,218);doc.setLineWidth(0.15);doc.setFillColor(255,255,255);doc.rect(MG,y,first,rh,'FD');
+    doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(20,35,60);doc.text(doc.splitTextToSize(phT(r.first),first-2).slice(0,2),MG+1.5,y+4.6);
+    r.cells.forEach(function(c,i){
+      var x=MG+first+i*cw;doc.setFillColor.apply(doc,c.fill||[255,255,255]);doc.rect(x,y,cw,rh,'FD');
+      doc.setFont('helvetica',c.b?'bold':'normal');doc.setFontSize(6.5);doc.setTextColor.apply(doc,c.col||[30,45,70]);
+      var ls=cl[i];ls.forEach(function(l,k){doc.text(l,x+cw/2,y+(rh-ls.length*3)/2+2.4+k*3,{align:'center'})});
+    });
+    y+=rh;
+  });
+  if(!o.noFooter)rxFooter(doc,PW,PH,MG);return doc;
+}
+var TKP={ok:[[217,242,224],[30,122,52]],done:[[217,242,224],[30,122,52]],soon:[[255,229,138],[122,90,0]],exp:[[247,184,180],[163,34,26]],addexp:[[255,233,194],[168,93,0]],missing:[[230,233,237],[123,135,148]],confirm:[[207,225,245],[45,95,153]],na:[[255,255,255],[176,183,191]]};
+function tkNow(){return new Date().toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}
+// ---- documents
+function tkDocData(){var td=todayStr();return cpStaffList().slice().sort(function(a,b){return String(a.name||'').toLowerCase()<String(b.name||'').toLowerCase()?-1:1}).map(function(s){return {s:s,cs:CP_ITEMS.map(function(it,i){return cpCalc(s.id,i,td)})}})}
+async function tkDocPdf(){
+  if(CP.err){toast('Run the v93 SQL first');return}
+  var W={exp:'EXPIRED',soon:'EXPIRING',ok:'OK',done:'Done',addexp:'Add expiry',missing:'Not recorded',confirm:'To confirm',na:'Not needed'};
+  var rows=tkDocData().map(function(x){return {first:x.s.name,cells:x.cs.map(function(c){var p=TKP[c.st]||TKP.missing,d=c.next?fmtDate(c.next):(c.r&&c.r.received_date?fmtDate(c.r.received_date):'');return {t:W[c.st]+(d&&c.st!=='na'&&c.st!=='missing'?'\n'+d:''),fill:p[0],col:p[1],b:c.st==='exp'||c.st==='soon'}})}});
+  toast('Building PDF...');
+  var doc=await tkPdfMake('Staff documents tracker','Made '+tkNow(),CP_ITEMS.map(function(i){return i.k}),rows,36);
+  if(doc){rxSavePdf(doc,'RapidProClean_Documents_Tracker_'+todayStr()+'.pdf');toast('PDF downloaded')}
+}
+function tkDocXls(){
+  if(CP.err){toast('Run the v93 SQL first');return}
+  var H=function(a){return a.map(function(t){return {t:t,s:1}})},C=function(t,s){return {t:String(t==null?'':t),s:s||2}};
+  var data=tkDocData(),m=[H(['Staff'].concat(CP_ITEMS.map(function(i){return i.k})))],al=[H(['Staff','Document','Status','Date'])];
+  data.forEach(function(x){
+    m.push([C(x.s.name)].concat(x.cs.map(function(c,i){return C(cpSTxt(c,CP_ITEMS[i]),(c.st==='exp'||c.st==='soon')?4:3)})));
+    x.cs.forEach(function(c,i){if(c.st==='exp'||c.st==='soon')al.push([C(x.s.name),C(CP_ITEMS[i].k),C(c.st==='exp'?'Expired':'Expiring soon',4),C(fmtDate(c.next),3)])});
+  });
+  try{rxSaveBlob(rxBook([{name:'Documents',rows:m,w:[24].concat(CP_ITEMS.map(function(){return 22}))},{name:'Needs attention',rows:al,w:[24,28,16,16]}]),'RapidProClean_Documents_Tracker_'+todayStr()+'.xlsx');toast('Excel downloaded')}catch(e){toast('Excel error: '+e.message)}
+}
+// ---- skills
+async function tkSkPdf(){
+  var st=skStaff();if(!SK.skills.length||!st.length){toast('Nothing to download yet');return}
+  var rows=st.map(function(p){return {first:p.name,cells:SK.skills.map(function(s){var l=skHas(p.id,s.id);return l?{t:'Yes',fill:[217,242,224],col:[30,122,52],b:true}:{t:'-',fill:[243,245,248],col:[176,183,191]}})}});
+  rows.push({first:'Trained (count)',cells:SK.skills.map(function(s){var n=skCount(s.id);return {t:n+' of '+st.length,fill:n<=1?[247,184,180]:[243,245,248],col:n<=1?[163,34,26]:[30,45,70],b:true}})});
+  toast('Building PDF...');
+  var doc=await tkPdfMake('Staff skills tracker','Made '+tkNow(),SK.skills.map(function(s){return s.name}),rows,36);
+  if(doc){rxSavePdf(doc,'RapidProClean_Skills_Tracker_'+todayStr()+'.pdf');toast('PDF downloaded')}
+}
+// ---- availability
+function tkAvCell(p,mode,d,td){
+  var rows=skRowsAt(p.id,mode,td),same=false;
+  if(mode==='holiday'&&!rows.length){rows=skRowsAt(p.id,'term',td);same=rows.length>0}
+  if(!rows.length)return {t:'No times entered (any time)',kind:'none'};
+  var a=rows.filter(function(r){return +r.dow===d}).sort(function(x,y){return String(x.start_time)<String(y.start_time)?-1:1});
+  if(!a.length)return {t:'Not available',kind:'no'};
+  return {t:a.map(function(r){return (String(r.start_time).slice(0,5)==='00:00'&&String(r.end_time).slice(0,5)>='23:59')?'Any time':skT(r.start_time)+'-'+skT(r.end_time)}).join('\n'),kind:'yes'};
+}
+async function tkAvPdf(){
+  var st=skStaff();if(!st.length){toast('No staff yet');return}
+  var td=todayStr(),DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var mk=function(mode){return st.map(function(p){return {first:p.name,cells:[1,2,3,4,5,6,7].map(function(d){var c=tkAvCell(p,mode,d,td);return c.kind==='yes'?{t:c.t,fill:[217,242,224],col:[30,122,52],b:true}:c.kind==='no'?{t:'Not available',fill:[243,245,248],col:[150,158,168]}:{t:'Any time (none entered)',fill:[244,251,246],col:[106,169,122]}})}})};
+  var sub='Set that applies on '+fmtDate(td)+' | made '+tkNow();
+  toast('Building PDF...');
+  var d1=await tkPdfMake('Staff availability - Term',sub,DN,mk('term'),48,{noFooter:true});
+  if(!d1)return;
+  var d2=await tkPdfMake('Staff availability - Holidays',sub,DN,mk('holiday'),48,{doc:d1});
+  if(d2){rxSavePdf(d2,'RapidProClean_Availability_Tracker_'+todayStr()+'.pdf');toast('PDF downloaded')}
+}
+function tkAvXls(){
+  var st=skStaff();if(!st.length){toast('No staff yet');return}
+  var H=function(a){return a.map(function(t){return {t:t,s:1}})},C=function(t,s){return {t:String(t==null?'':t),s:s||2}};
+  var td=todayStr(),DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],sheets=[];
+  [['term','Term'],['holiday','Holidays']].forEach(function(m){
+    var rows=[H(['Staff'].concat(DN))];
+    st.forEach(function(p){rows.push([C(p.name)].concat([1,2,3,4,5,6,7].map(function(d){var c=tkAvCell(p,m[0],d,td);return C(c.t.replace(/\n/g,', '),c.kind==='yes'?3:4)})))});
+    sheets.push({name:m[1],rows:rows,w:[24].concat(DN.map(function(){return 20}))});
+  });
+  var un=[H(['Staff','From date','To date','Time','Reason'])];
+  st.forEach(function(p){(SK.un||[]).filter(function(u){return u.staff_id===p.id}).forEach(function(u){un.push([C(p.name),C(skDS(u.start_date),3),C(skDS(u.end_date),3),C(skUnWhole(u)?'Whole day':skT(String(u.start_time).slice(0,5))+'-'+skT(String(u.end_time).slice(0,5)),3),C(u.note||'')])})});
+  sheets.push({name:'Not available dates',rows:un,w:[24,14,14,16,30]});
+  try{rxSaveBlob(rxBook(sheets),'RapidProClean_Availability_Tracker_'+todayStr()+'.xlsx');toast('Excel downloaded')}catch(e){toast('Excel error: '+e.message)}
+}
 
 function filterRows(listId,inputId){var t=(q(inputId).value||'').trim().toLowerCase();Array.prototype.forEach.call(q(listId).children,function(r){r.style.display=(!t||r.textContent.toLowerCase().indexOf(t)!==-1)?'':'none'})}
 function filterHomeStaff(){var t=_homeQ.trim().toLowerCase();document.querySelectorAll('#StaffGrid .scard').forEach(function(c){c.style.display=(!t||(c.getAttribute('data-n')||'').indexOf(t)!==-1)?'':'none'})}
