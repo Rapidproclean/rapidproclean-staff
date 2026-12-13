@@ -268,7 +268,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
 </div>
 <!-- PAGES -->
-<div class="pg" id="p-home"><div id="HzBanH"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div><div id="SkMine"></div></div>
+<div class="pg" id="p-home"><div id="HzBanH"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div><div id="SkMine"></div><div id="AvMine"></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
   <button class="btn tl" id="RxBtn" style="margin:0 0 10px" onclick="openRosterExport()">&#11015;&#65039; Export roster</button>
@@ -349,6 +349,121 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
   <div style="height:150px"></div>
 </div>
+<div class="pg" id="p-avreq">
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('rost')}catch(e){}},80)">← Back to Admin</button>
+  <div class="sl" style="font-size:13px;letter-spacing:.5px">Availability requests</div>
+  <div class="card" id="AvrErr" style="display:none;padding:14px;font-size:13px;line-height:1.5"></div>
+  <div id="AvrC"></div>
+  <div style="height:150px"></div>
+</div>
+<div class="mov" id="AqM"><div class="msh"><div class="mh"></div><div class="mt" id="aqT">Change my availability</div>
+  <div id="aqChg">
+    <div class="cs">New times start on</div><input class="mi" id="aqF" type="date">
+    <div class="cs">Ends on (optional, only if this is temporary)</div><input class="mi" id="aqE" type="date">
+    <div style="display:flex;gap:8px;margin-bottom:6px"><button class="btn nv" id="aqBT" style="margin:0" onclick="aqMode('term')">Term</button><button class="btn sc" id="aqBH" style="margin:0" onclick="aqMode('holiday')">Holidays</button></div>
+    <div class="cs" id="aqNote" style="margin-bottom:6px"></div>
+    <div style="display:flex;gap:6px;margin-bottom:6px"><button class="ebtn" onclick="aqCopy(false)">Copy Mon → Tue–Fri</button><button class="ebtn" onclick="aqCopy(true)">Copy Mon → every day</button></div>
+    <div id="aqAv" style="margin-bottom:10px"></div>
+  </div>
+  <div id="aqUn" style="display:none">
+    <div class="mrow"><div style="flex:1"><div class="cs">From date</div><input class="mi" id="aqUF" type="date"></div><div style="flex:1"><div class="cs">To date (optional)</div><input class="mi" id="aqUT" type="date"></div></div>
+    <div class="mrow"><div style="flex:1"><div class="cs">From time (optional)</div><input class="mi" id="aqUS" type="time"></div><div style="flex:1"><div class="cs">To time (optional)</div><input class="mi" id="aqUE" type="time"></div></div>
+    <div class="cs" style="margin-bottom:8px">Leave the times empty if you cannot work at all that day.</div>
+  </div>
+  <div class="mlbl">Note for the office (optional)</div><input class="mi" id="aqNt" type="text" maxlength="120" placeholder="e.g. new uni timetable">
+  <button class="btn tl" id="aqGo" onclick="aqSend()">Send for approval</button>
+  <button class="btn sc" onclick="closeM('AqM')">Cancel</button>
+</div></div>
+<div class="mov" id="ArM"><div class="msh"><div class="mh"></div><div class="mt">Decline request</div>
+  <div class="cs" style="margin-bottom:6px">From <b id="arWho"></b>. They will be notified.</div>
+  <div class="mlbl">Reason (optional)</div><input class="mi" id="arRe" type="text" maxlength="160" placeholder="e.g. we need you on Mondays">
+  <button class="btn tl" onclick="avrDecline()">Decline request</button><button class="btn sc" onclick="closeM('ArM')">Cancel</button>
+</div></div>
+<div class="pg" id="p-rules">
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('rost')}catch(e){}},80)">← Back to Admin</button>
+  <div class="sl" id="RlTitle" style="font-size:13px;letter-spacing:.5px">Rules</div>
+  <div class="card" id="RlErr" style="display:none;padding:14px;font-size:13px;line-height:1.5"></div>
+  <div id="RlC" style="display:none">
+    <datalist id="rlSites"></datalist>
+    <div id="rlS_pref">
+      <div class="cs" style="margin-bottom:8px;line-height:1.5">🚫 <b>Never</b>: auto-roster will not pick this person for that site (you can still add them by hand, with a warning).<br>⭐ <b>Prefer</b>: auto-roster picks them first when they are free.</div>
+      <div class="card" style="padding:12px 14px;margin-bottom:12px">
+        <select class="msel" id="rlPS"></select>
+        <input class="mi" id="rlSite" list="rlSites" placeholder="Start typing the site name…" autocomplete="off">
+        <select class="msel" id="rlPK"><option value="never">🚫 Never roster at this site</option><option value="prefer">⭐ Prefer at this site</option></select>
+        <input class="mi" id="rlPN" type="text" maxlength="80" placeholder="Note (optional, keep it short)">
+        <button class="btn nv" style="margin:0" onclick="rlAddPref()">+ Add</button>
+      </div>
+      <div class="sl" id="rlPC">Preferences</div>
+      <div class="card" id="rlPL"></div>
+    </div>
+    <div id="rlS_apart">
+      <div class="cs" style="margin-bottom:8px;line-height:1.5">Auto-roster avoids putting these two at the same site at the same time. If there is no other choice, or you do it by hand, you get a warning.</div>
+      <div class="card" style="padding:12px 14px;margin-bottom:12px">
+        <select class="msel" id="rlAA"></select>
+        <select class="msel" id="rlAB"></select>
+        <input class="mi" id="rlAN" type="text" maxlength="80" placeholder="Note (optional, keep it short)">
+        <button class="btn nv" style="margin:0" onclick="rlAddApart()">+ Add pair</button>
+      </div>
+      <div class="sl" id="rlAC">Pairs</div>
+      <div class="card" id="rlAL"></div>
+    </div>
+    <div id="rlS_travel">
+      <div class="cs" style="margin-bottom:8px;line-height:1.5">When someone has two shifts on the same day at different sites, they need at least this many minutes between them. Auto-roster will not pick them if the gap is shorter; by hand you get a warning.</div>
+      <div class="card" style="padding:12px 14px;margin-bottom:12px">
+        <div class="cs">Default travel time between any two sites (minutes)</div>
+        <div style="display:flex;gap:8px"><input class="mi" id="rlTD" type="number" min="0" max="240" style="margin:0;flex:1"><button class="btn nv" style="margin:0;flex:1" onclick="rlSaveDefault()">Save default</button></div>
+      </div>
+      <div class="card" style="padding:12px 14px;margin-bottom:12px">
+        <div class="cs" style="margin-bottom:4px">Different time for a specific pair of sites</div>
+        <input class="mi" id="rlTA" list="rlSites" placeholder="First site…" autocomplete="off">
+        <input class="mi" id="rlTB" list="rlSites" placeholder="Second site…" autocomplete="off">
+        <input class="mi" id="rlTM" type="number" min="0" max="240" placeholder="Minutes needed between them">
+        <button class="btn nv" style="margin:0" onclick="rlAddTravel()">+ Add / update pair</button>
+      </div>
+      <div class="sl" id="rlTC">Special site pairs</div>
+      <div class="card" id="rlTL"></div>
+    </div>
+  </div>
+  <div style="height:150px"></div>
+</div>
+<div class="pg" id="p-jbrev">
+  <button class="btn sc" style="margin:0 0 12px" onclick="rvBack()">← Back to Jobs</button>
+  <div class="sl" style="font-size:13px;letter-spacing:.5px">Review before saving</div>
+  <div class="card" id="rvSum" style="padding:12px 14px;margin-bottom:10px"></div>
+  <div id="rvBody"></div>
+  <div id="rvGo" style="margin-top:6px">
+    <button class="btn tl" id="rvB1" onclick="rvSave(false)">Save as drafts</button>
+    <div class="cs" style="margin:-4px 0 8px;text-align:center">Staff cannot see drafts. You will see them on the Roster (Blocks) to check, then publish.</div>
+    <button class="btn nv" id="rvB2" onclick="rvSave(true)">Save &amp; publish now</button>
+    <div class="cs" style="margin:-4px 0 8px;text-align:center">Staff are notified straight away.</div>
+  </div>
+  <div style="height:160px"></div>
+</div>
+<div class="mov" id="JpM"><div class="msh"><div class="mh"></div><div class="mt">Plan several sites together</div>
+  <div class="cs" style="margin-bottom:8px;line-height:1.5">Choose the dates, tick the sites and put them in order. Sites at the top get first choice of staff. The small box is the number of staff for this run only (empty = the job's own number).</div>
+  <div class="mrow"><div style="flex:1"><div class="cs">From</div><input class="mi" id="jpF" type="date" onchange="jpDates()"></div><div style="flex:1"><div class="cs">To</div><input class="mi" id="jpT" type="date" onchange="jpDates()"></div></div>
+  <div id="jpList" style="max-height:44vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn tl" onclick="jpRun()">Preview all sites</button><button class="btn sc" onclick="closeM('JpM')">Cancel</button>
+</div></div>
+<div class="mov" id="SwM"><div class="msh"><div class="mh"></div><div class="mt" id="swT">Swap</div>
+  <div class="cs" id="swS" style="margin-bottom:6px"></div>
+  <div id="swL" style="max-height:52vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('SwM')">Cancel</button>
+</div></div>
+<div class="mov" id="QaM"><div class="msh"><div class="mh"></div><div class="mt">Quick add sites</div>
+  <datalist id="qaSites"></datalist>
+  <div class="cs" style="margin-bottom:8px;line-height:1.5">Each row becomes a normal job you can edit later. The dates apply to all rows.</div>
+  <div class="mrow"><div style="flex:1"><div class="cs">From</div><input class="mi" id="qaF" type="date"></div><div style="flex:1"><div class="cs">To</div><input class="mi" id="qaT" type="date"></div></div>
+  <div id="qaRows"></div>
+  <button class="ebtn" style="margin-bottom:10px" onclick="qaAdd()">+ Add another site</button>
+  <button class="btn tl" onclick="qaSave()">Create these jobs</button><button class="btn sc" onclick="closeM('QaM')">Cancel</button>
+</div></div>
+<div class="pg" id="p-gaps">
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('rost')}catch(e){}},80)">← Back to Admin</button>
+  <div class="sl" style="font-size:13px;letter-spacing:.5px">Roster gaps</div>
+  <div id="GpC"></div>
+</div>
 <div class="pg" id="p-jobs">
   <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin')">← Back to Admin</button>
   <div class="sl" style="font-size:13px;letter-spacing:.5px">Jobs &amp; Auto-Roster</div>
@@ -357,6 +472,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="JbC" style="display:none">
     <div class="cs" style="margin:-4px 0 10px;line-height:1.5">Type a job in, tap Generate draft, and the app suggests staff by skills and availability. Drafts only: staff see nothing until you publish.</div>
     <button class="btn tl" onclick="jbOpen(0)">+ New job</button>
+    <div style="display:flex;gap:8px;margin:-2px 0 4px"><button class="btn nv" style="margin:0;font-size:13px;padding:11px 6px" onclick="jbPlanOpen()">🗓️ Plan several sites together</button><button class="btn sc" style="margin:0;font-size:13px;padding:11px 6px" onclick="qaOpen()">⚡ Quick add sites</button></div>
     <div class="sl" style="margin-top:14px">Your jobs</div>
     <div class="card" id="JbList"></div>
     <div class="sl" style="margin-top:18px">Public holidays</div>
@@ -403,6 +519,14 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <button class="btn nv" onclick="openSkills('hol')">📅 Holiday periods</button>
     <button class="btn nv" onclick="openSkills('staff')">👥 Staff skills &amp; availability</button>
     <button class="btn nv" onclick="openSkills('trk')">📊 Skills Tracker</button>
+    <div class="sl" style="margin-top:18px">Availability requests</div>
+    <button class="btn nv" id="avrBtn" onclick="openAvr()">📩 Availability requests</button>
+    <div class="sl" style="margin-top:18px">Roster check</div>
+    <button class="btn nv" onclick="openGaps()">🕳️ Roster gaps</button>
+    <div class="sl" style="margin-top:18px">Auto-roster rules</div>
+    <button class="btn nv" onclick="openRules('pref')">🚫 Staff &amp; site preferences</button>
+    <button class="btn nv" onclick="openRules('apart')">👥 Not rostered together</button>
+    <button class="btn nv" onclick="openRules('travel')">🚗 Travel time between sites</button>
     <div class="sl" style="margin-top:18px">Roster Copy</div>
     <div class="card"><div style="padding:12px 14px">
     <div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">Keep a copy of the roster outside the app (PDF or Excel) so you always have it, even if the internet is down.</div>
@@ -502,14 +626,39 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="mlbl">Roles</div>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="skeTL" style="width:18px;height:18px;accent-color:var(--nv2)">Team leader</label>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:14px"><input type="checkbox" id="skeAL" style="width:18px;height:18px;accent-color:var(--nv2)">Can work alone on a site</label>
+  <div class="mlbl">Roster preferences</div>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="skeWM" style="width:18px;height:18px;accent-color:var(--nv2)">Wants more hours (filled first, up to their limit)</label>
+  <div class="cs">Weekends and public holidays</div>
+  <select class="msel" id="skeWP" style="margin-bottom:8px"><option value="">Happy to work them</option><option value="prefer_not">Prefers not (picked last, warning)</option><option value="never">Never (not picked automatically)</option></select>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="skeWF" style="width:18px;height:18px;accent-color:var(--nv2)">First pick for weekend and public holiday shifts</label>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="skeVH" style="width:18px;height:18px;accent-color:var(--nv2)">Has a car/van (can drive to sites that need one)</label>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:14px"><input type="checkbox" id="skeSB" style="width:18px;height:18px;accent-color:var(--nv2)">Standby — happy to fill in last minute (shown first in Replace)</label>
   <div class="mlbl">Hours per fortnight</div>
   <div class="mrow"><div style="flex:1"><div class="cs">Term (blank = no limit)</div><input class="mi" id="skeTM" type="number" min="0" placeholder="e.g. 24"></div><div style="flex:1"><div class="cs">Holidays (blank = unlimited)</div><input class="mi" id="skeHM" type="number" min="0" placeholder="unlimited"></div></div>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:14px"><input type="checkbox" id="skeHD" style="width:18px;height:18px;accent-color:var(--nv2)">Hard limit — never roster over these hours (e.g. visa limit)</label>
   <div class="mlbl">Availability</div>
+  <div class="cs" style="margin-bottom:6px">Choose which set of times you are editing. When someone's availability changes from a date, add a new set. The old one stays until then.</div>
+  <select class="msel" id="skeVer" onchange="skVerPick(this.value)"></select>
+  <div id="skeVerNew" style="display:none;border:1px solid var(--bd);border-radius:var(--rs);padding:10px;margin:6px 0">
+    <div class="cs">Starts on</div><input class="mi" id="skeVF" type="date">
+    <div class="cs">Ends on (optional, leave empty if it carries on)</div><input class="mi" id="skeVT" type="date">
+    <div style="display:flex;gap:8px"><button class="btn nv" style="margin:0" onclick="skVerCreate()">Start this set</button><button class="btn sc" style="margin:0" onclick="q('skeVerNew').style.display='none'">Cancel</button></div>
+  </div>
+  <div class="cs" id="skeVerInfo" style="margin:6px 0"></div>
+  <button class="ebtn dbtn" id="skeVerDel" style="display:none;margin-bottom:8px" onclick="skVerDel()">Remove this set</button>
   <div style="display:flex;gap:8px;margin-bottom:6px"><button class="btn nv" id="skeAvT" style="margin:0" onclick="skAvMode('term')">Term</button><button class="btn sc" id="skeAvH" style="margin:0" onclick="skAvMode('holiday')">Holidays</button></div>
   <div class="cs" id="skeAvNote" style="margin-bottom:6px"></div>
   <div style="display:flex;gap:6px;margin-bottom:6px"><button class="ebtn" onclick="skAvCopy(false)">Copy Mon → Tue–Fri</button><button class="ebtn" onclick="skAvCopy(true)">Copy Mon → every day</button></div>
   <div id="skeAv" style="margin-bottom:14px"></div>
+  <div class="mlbl">Not available on specific dates</div>
+  <div class="cs" style="margin-bottom:6px">One-off dates this person cannot work (not leave, no approval needed). Auto-roster will skip them and Blocks will show them.</div>
+  <div id="skeUn" style="margin-bottom:8px"></div>
+  <div style="border:1px solid var(--bd);border-radius:var(--rs);padding:10px;margin-bottom:14px">
+    <div class="mrow"><div style="flex:1"><div class="cs">From date</div><input class="mi" id="skeUF" type="date"></div><div style="flex:1"><div class="cs">To date (optional)</div><input class="mi" id="skeUT" type="date"></div></div>
+    <div class="mrow"><div style="flex:1"><div class="cs">From time (optional)</div><input class="mi" id="skeUS" type="time"></div><div style="flex:1"><div class="cs">To time (optional)</div><input class="mi" id="skeUE" type="time"></div></div>
+    <input class="mi" id="skeUN" type="text" maxlength="80" placeholder="Reason (optional), e.g. exams">
+    <button class="btn nv" style="margin:0" onclick="skUnAdd()">+ Add date</button>
+  </div>
   <button class="btn tl" id="skeGo" onclick="skSave()">Save</button>
   <button class="btn sc" onclick="closeM('SkM')">Cancel</button>
 </div></div>
@@ -544,6 +693,8 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div style="display:flex;gap:4px;margin:-4px 0 8px"><button class="ebtn" onclick="jbPreset('am')">Morning 6–9am</button><button class="ebtn" onclick="jbPreset('pm')">Evening 5–9pm</button><span class="cs" style="align-self:center">(then change the times)</span></div></div>
   <div id="jbHrs" style="display:none"><div class="cs">Hours needed</div><input class="mi" id="jbH" type="number" min="0.5" step="0.5" placeholder="e.g. 4"><div class="mrow"><div style="flex:1"><div class="cs">Earliest start</div><input class="mi" id="jbWS" type="time"></div><div style="flex:1"><div class="cs">Latest finish</div><input class="mi" id="jbWE" type="time"></div></div></div>
   <div class="mlbl">Staff needed</div><input class="mi" id="jbN" type="number" min="1" placeholder="1">
+  <div class="cs" style="margin:-2px 0 4px">Different number on some days? Fill in only those days (empty = use the number above).</div>
+  <div style="display:flex;gap:4px;margin-bottom:10px"><div style="flex:1;text-align:center"><div class="cs">Mon</div><input id="jbSD1" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Tue</div><input id="jbSD2" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Wed</div><input id="jbSD3" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Thu</div><input id="jbSD4" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Fri</div><input id="jbSD5" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sat</div><input id="jbSD6" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sun</div><input id="jbSD7" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div></div>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="jbLd" style="width:18px;height:18px;accent-color:var(--nv2)">Needs a team leader</label>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:12px"><input type="checkbox" id="jbSolo" style="width:18px;height:18px;accent-color:var(--nv2)">One-person site (only staff who can work alone)</label>
   <div class="mlbl">Skills needed</div>
@@ -587,6 +738,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="mlbl">Parking (optional)</div><textarea class="mta" id="sPk" placeholder="Where to park, visitor bays, permits..." style="min-height:55px"></textarea>
   <div class="mlbl">Alarm (optional)</div><textarea class="mta" id="sAl" placeholder="Alarm code or instructions..." style="min-height:55px"></textarea>
   <div class="mlbl">Watch out for (optional)</div><textarea class="mta" id="sWo" placeholder="Pets, stairs, hazards, things not to touch..." style="min-height:55px"></textarea>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0 12px"><input type="checkbox" id="sVan" style="width:18px;height:18px;accent-color:var(--nv2)">This site needs a car/van (Auto-Roster tries to include a driver)</label>
   <button class="btn tl" id="SiteSaveBtn" onclick="saveSite()">Add Site</button>
   <button class="btn sc" onclick="closeM('SiteM')">Cancel</button>
 </div></div>
@@ -1088,7 +1240,7 @@ function goPage(p){try{sgBarOff();dcBarOff()}catch(e){}
   else if(p==='payroll')initPayroll();
   else if(p==='admin'){try{adReset()}catch(e){}renderAdmin();try{hzBanner()}catch(e){}}
   else if(p==='incidents')renderIncidents();
-  else if(p==='skills'||p==='jobs'){var nA=q('n-admin');if(nA)nA.classList.add('on')}
+  else if(p==='skills'||p==='jobs'||p==='avreq'||p==='rules'||p==='jbrev'||p==='gaps'){var nA=q('n-admin');if(nA)nA.classList.add('on')}
 }
 // Force home re-render — used after sign in/out, break, travel actions
 async function goHome(){
@@ -1204,7 +1356,7 @@ async function renderHome(){
 async function renderAdminHome(el2,sm,tm){
   const vis=allStaff.filter(s=>!s.is_admin);
   const onS=vis.filter(s=>sm[s.id]&&sm[s.id].is_in).length;
-  el2.innerHTML='<div class="stats"><div class="sc"><div class="sn b">'+vis.length+'</div><div class="sl2">Total</div></div><div class="sc"><div class="sn g">'+onS+'</div><div class="sl2">On Shift</div></div><div class="sc"><div class="sn r">'+(vis.length-onS)+'</div><div class="sl2">Off</div></div></div><div id="FlagDiv"></div><div class="sl">Staff</div><input class="mi" id="hmSq" type="text" placeholder="🔍 Search staff…" value="'+esc(_homeQ).replace(/"/g,'&quot;')+'" oninput="homeSearch(this.value)" style="margin-bottom:10px;font-size:16px"><div class="sgrid" id="StaffGrid"></div>';
+  el2.innerHTML='<div class="stats"><div class="sc"><div class="sn b">'+vis.length+'</div><div class="sl2">Total</div></div><div class="sc"><div class="sn g">'+onS+'</div><div class="sl2">On Shift</div></div><div class="sc"><div class="sn r">'+(vis.length-onS)+'</div><div class="sl2">Off</div></div></div><div id="TodayDiv"></div><div id="FlagDiv"></div><div class="sl">Staff</div><input class="mi" id="hmSq" type="text" placeholder="🔍 Search staff…" value="'+esc(_homeQ).replace(/"/g,'&quot;')+'" oninput="homeSearch(this.value)" style="margin-bottom:10px;font-size:16px"><div class="sgrid" id="StaffGrid"></div>';
   loadFlags(sm);
   const sg=q('StaffGrid');sg.style.paddingBottom='200px';
   vis.forEach(s=>{
@@ -1225,6 +1377,7 @@ async function renderAdminHome(el2,sm,tm){
     card.appendChild(btn);sg.appendChild(card);
   });
   filterHomeStaff();
+  try{tdLoad()}catch(e){}
 }
 
 async function loadFlags(sm){
@@ -3960,6 +4113,7 @@ async function renderAdmin(){
   q('SiteList').innerHTML=allSites.slice().sort(adAZ).map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
   adF('staff');adF('site');
   try{skAdminLoad()}catch(e){}
+  try{avrCount()}catch(e){}
   // Bottom spacer
   const adminPage=q('p-admin');if(adminPage){const sp=document.createElement('div');sp.style.height='200px';adminPage.appendChild(sp);}
 }
@@ -4171,7 +4325,7 @@ async function skLoad(){
     var r=await Promise.all([db.from('rpc_skills').select('*').order('name'),db.from('rpc_staff_skills').select('*'),db.from('rpc_availability').select('*'),db.from('rpc_holiday_periods').select('*').order('start_date')]);
     SK.err=r.some(function(x){return x.error});
     if(SK.err){SK.skills=[];SK.links=[];SK.avail=[];SK.hol=[];SK.loaded=true;return}
-    SK.skills=(r[0].data||[]).slice().sort(adAZ);SK.links=r[1].data||[];SK.avail=r[2].data||[];SK.hol=r[3].data||[];SK.loaded=true;
+    SK.skills=(r[0].data||[]).slice().sort(adAZ);SK.links=r[1].data||[];SK.avail=r[2].data||[];SK.hol=r[3].data||[];try{var ru=await db.from('rpc_unavail').select('*').order('start_date');SK.unErr=!!ru.error;SK.un=ru.error?[]:(ru.data||[])}catch(e){SK.unErr=true;SK.un=[]}SK.loaded=true;
   }catch(e){SK.err=true;SK.loaded=true}
 }
 var SK_SEC='';
@@ -4271,13 +4425,11 @@ function skOpenStaff(id){
   if(!SK.loaded||SK.err){toast('Open Skills and Availability from the Admin page first');return}
   SKE={id:id,skills:{},av:{term:{},holiday:{}},mode:'term'};
   SK.links.filter(function(l){return l.staff_id===id}).forEach(function(l){SKE.skills[l.skill_id]=l.note||''});
-  [['term'],['holiday']].forEach(function(m){for(var d=1;d<=7;d++)SKE.av[m[0]][d]=[]});
-  SK.avail.filter(function(a){return a.staff_id===id}).forEach(function(a){var m=a.mode==='holiday'?'holiday':'term';(SKE.av[m][a.dow]=SKE.av[m][a.dow]||[]).push([String(a.start_time).slice(0,5),String(a.end_time).slice(0,5)])});
-  for(var m in SKE.av)for(var d=1;d<=7;d++)SKE.av[m][d].sort(function(a,b){return a[0]<b[0]?-1:1});
+  skLoadVers(id);
   q('skeN').textContent=s.name;
   q('skeTL').checked=!!s.team_leader;q('skeAL').checked=!!s.can_work_alone;
   q('skeTM').value=s.max_hours_fortnight||'';q('skeHM').value=s.holiday_hours_fortnight||'';q('skeHD').checked=!!s.hard_limit;
-  skRenderSkillTicks();skAvMode('term');openM('SkM');
+  skRenderSkillTicks();skVerRender();skUnRender();q('skeVerNew').style.display='none';skAvMode('term');openM('SkM');
 }
 function skRenderSkillTicks(){
   var el=q('skeSk');
@@ -4312,7 +4464,7 @@ function skAvCopy(all){
 }
 async function skSave(){
   var id=SKE.id,bad='';
-  ['term','holiday'].forEach(function(m){for(var d=1;d<=7;d++)SKE.av[m][d].forEach(function(b){if(!b[0]||!b[1]||b[1]<=b[0])bad=(m==='term'?'Term':'Holiday')+' '+SK_DAYS[d]+': the finish time must be after the start time'})});
+  Object.keys(SKE.vers).forEach(function(k){var v=SKE.vers[k];['term','holiday'].forEach(function(m){for(var d=1;d<=7;d++)v.av[m][d].forEach(function(b){if(!b[0]||!b[1]||b[1]<=b[0])bad=(v.from?skDS(v.from)+' set, ':'')+(m==='term'?'Term':'Holiday')+' '+SK_DAYS[d]+': the finish time must be after the start time'})})});
   if(bad){toast(bad);return}
   var btn=q('skeGo');btn.disabled=true;
   try{
@@ -4321,9 +4473,14 @@ async function skSave(){
     var rows=Object.keys(SKE.skills).map(function(k){return {staff_id:id,skill_id:+k,note:(SKE.skills[k]||'').trim()||null}});
     if(rows.length){r=await db.from('rpc_staff_skills').insert(rows);if(r.error)throw r.error}
     r=await db.from('rpc_availability').delete().eq('staff_id',id);if(r.error)throw r.error;
-    var av=[];['term','holiday'].forEach(function(m){for(var d=1;d<=7;d++)SKE.av[m][d].forEach(function(b){av.push({staff_id:id,mode:m,dow:d,start_time:b[0],end_time:b[1]})})});
-    if(av.length){r=await db.from('rpc_availability').insert(av);if(r.error)throw r.error}
-  }catch(e){btn.disabled=false;toast('Error: '+(e.message||e));return}
+    var oldAv=SK.avail.filter(function(a){return a.staff_id===id}).map(function(a){var o={};for(var kk in a)if(kk!=='id')o[kk]=a[kk];return o});
+    var av=[];Object.keys(SKE.vers).forEach(function(k){var v=SKE.vers[k];['term','holiday'].forEach(function(m){for(var d=1;d<=7;d++)v.av[m][d].forEach(function(b){var row={staff_id:id,mode:m,dow:d,start_time:b[0],end_time:b[1]};if(v.from)row.effective_from=v.from;if(v.to)row.effective_to=v.to;av.push(row)})})});
+    if(av.length){r=await db.from('rpc_availability').insert(av);if(r.error){try{if(oldAv.length)await db.from('rpc_availability').insert(oldAv)}catch(e2){}throw r.error}}
+    if(!SK.unErr||SKE.un.length){
+      var r2=await db.from('rpc_unavail').delete().eq('staff_id',id);if(r2.error)throw new Error('Run the v86 SQL in Supabase first (not-available dates need a new table)');
+      if(SKE.un.length){r2=await db.from('rpc_unavail').insert(SKE.un.map(function(u){return {staff_id:id,start_date:u.start_date,end_date:u.end_date||u.start_date,start_time:u.start_time||null,end_time:u.end_time||null,note:u.note||null,created_by:(CU&&CU.name)||null}}));if(r2.error)throw r2.error}
+    }
+  }catch(e){btn.disabled=false;var em=(e&&e.message)||String(e);toast(/effective_/.test(em)?'Run the v86 SQL in Supabase first, then save again.':'Error: '+em);return}
   btn.disabled=false;closeM('SkM');await loadStaff();await skLoad();skRenderAll();toast('Saved ✅');
 }
 // ---- Skills tracker ----
@@ -4357,9 +4514,11 @@ function skExcel(){
   st.forEach(function(p){SK.skills.forEach(function(s){var l=skHas(p.id,s.id);if(l)nt.push([C(p.name),C(s.name),C(l.note)])})});
   var lm=[H(['Staff','Term hours / fortnight','Holiday hours / fortnight','Hard limit','Team leader','Can work alone'])];
   st.forEach(function(p){lm.push([C(p.name),C(p.max_hours_fortnight||'No limit',3),C(p.holiday_hours_fortnight||'Unlimited',3),C(p.hard_limit?'Yes':'No',3),C(p.team_leader?'Yes':'No',3),C(p.can_work_alone?'Yes':'No',3)])});
-  var av=[H(['Staff','Term / Holiday','Day','From','To'])];
-  st.forEach(function(p){SK.avail.filter(function(a){return a.staff_id===p.id}).sort(function(a,b){return (a.mode<b.mode?1:-1)||a.dow-b.dow}).forEach(function(a){av.push([C(p.name),C(a.mode==='holiday'?'Holiday':'Term',3),C(SK_DAYS[a.dow],3),C(skT(a.start_time),3),C(skT(a.end_time),3)])})});
-  try{var blob=rxBook([{name:'Skills table',rows:m,w:[24,16].concat(SK.skills.map(function(){return 14}))},{name:'Skill notes',rows:nt,w:[24,24,44]},{name:'Hours and limits',rows:lm,w:[24,16,18,10,12,14]},{name:'Availability',rows:av,w:[24,14,14,10,10]}]);
+  var av=[H(['Staff','Term / Holiday','Day','From','To','Set starts','Set ends'])];
+  st.forEach(function(p){SK.avail.filter(function(a){return a.staff_id===p.id}).sort(function(a,b){return (a.mode<b.mode?1:-1)||a.dow-b.dow}).forEach(function(a){av.push([C(p.name),C(a.mode==='holiday'?'Holiday':'Term',3),C(SK_DAYS[a.dow],3),C(skT(a.start_time),3),C(skT(a.end_time),3),C(a.effective_from?skDS(a.effective_from):'Current',3),C(a.effective_to?skDS(a.effective_to):'',3)])})});
+  var un=[H(['Staff','From date','To date','Time','Reason'])];
+  st.forEach(function(p){(SK.un||[]).filter(function(u){return u.staff_id===p.id}).forEach(function(u){un.push([C(p.name),C(skDS(u.start_date),3),C(skDS(u.end_date),3),C(skUnWhole(u)?'Whole day':skT(String(u.start_time).slice(0,5))+'–'+skT(String(u.end_time).slice(0,5)),3),C(u.note||'')])})});
+  try{var blob=rxBook([{name:'Skills table',rows:m,w:[24,16].concat(SK.skills.map(function(){return 14}))},{name:'Skill notes',rows:nt,w:[24,24,44]},{name:'Hours and limits',rows:lm,w:[24,16,18,10,12,14]},{name:'Availability',rows:av,w:[24,14,14,10,10,12,12]},{name:'Not available dates',rows:un,w:[24,14,14,16,30]}]);
     rxSaveBlob(blob,'RapidProClean_Staff_Skills_'+todayStr()+'.xlsx');toast('Excel downloaded ✅')}catch(e){toast('Excel error: '+e.message)}
 }
 // ---- staff: view own skills (Home) ----
@@ -4376,7 +4535,7 @@ async function skMine(){
   }catch(e){el.innerHTML=''}
 }
 var _skRH=renderHome;renderHome=function(){var r=_skRH.apply(this,arguments);try{skMine()}catch(e){}return r};
-function skDelStaff(id){try{db.from('rpc_staff_skills').delete().eq('staff_id',id).then(function(){});db.from('rpc_availability').delete().eq('staff_id',id).then(function(){})}catch(e){}}
+function skDelStaff(id){try{db.from('rpc_staff_skills').delete().eq('staff_id',id).then(function(){});db.from('rpc_availability').delete().eq('staff_id',id).then(function(){});db.from('rpc_unavail').delete().eq('staff_id',id).then(function(){});db.from('rpc_avail_requests').delete().eq('staff_id',id).then(function(){});db.from('rpc_rules').delete().eq('staff_id',id).then(function(){});db.from('rpc_rules').delete().eq('staff_id2',id).then(function(){})}catch(e){}}
 async function skFromEdit(){var id=parseInt(q('eId').value);closeM('EM');await openSkills('staff');skOpenStaff(id)}
 
 // ═══ v76: JOBS & AUTO-DRAFT ROSTER ═══
@@ -4399,7 +4558,7 @@ async function jbLoad(){
 }
 async function openJobs(){
   goPage('jobs');q('JbC').style.display='none';q('JbErr').style.display='none';q('JbLoad').style.display='';
-  await Promise.all([jbLoad(),skLoad()]);q('JbLoad').style.display='none';
+  await Promise.all([jbLoad(),skLoad(),rlLoad()]);q('JbLoad').style.display='none';
   if(JB.err||SK.err){q('JbErr').style.display='';q('JbErr').innerHTML='⚠️ The database step for Jobs has not been run yet'+(SK.err?' (or the Skills step)':'')+'. Run the Jobs SQL in Supabase, then reopen this page.';return}
   q('JbC').style.display='';jbRender();
 }
@@ -4408,7 +4567,7 @@ function jbSumm(j){
   var when=j.kind==='once'?fmtDate(j.date_from):(jbDaysText(j)+(j.ph_mode==='only'?' (public holidays only)':'')+' · '+fmtDate(j.date_from)+' to '+fmtDate(j.date_to));
   var tm=j.time_mode==='hours'?(j.hours+'h between '+skT(j.win_start)+' and '+skT(j.win_end)):(skT(j.start_time)+' – '+skT(j.end_time));
   var sk=(j.skill_ids||[]).map(function(id){var s=SK.skills.find(function(x){return x.id===id});return s?s.name:''}).filter(Boolean);
-  return when+' · '+tm+' · '+j.staff_needed+' staff'+(j.need_leader?' · team leader':'')+(j.solo?' · works alone':'')+(sk.length?' · Skills: '+sk.join(', '):'')+((j.staff_ids||[]).length?' · '+j.staff_ids.length+' chosen by you':'');
+  return when+' · '+tm+' · '+jbNeedTxt(j)+(j.need_leader?' · team leader':'')+(j.solo?' · works alone':'')+(sk.length?' · Skills: '+sk.join(', '):'')+((j.staff_ids||[]).length?' · '+j.staff_ids.length+' chosen by you':'');
 }
 function jbRender(){
   var el=q('JbList');
@@ -4471,6 +4630,8 @@ async function jbSave(){
   var row={name:q('jbNm').value.trim()||null,site:site,kind:once?'once':'recurring',time_mode:q('jbTm').value,staff_needed:parseInt(q('jbN').value)||0,need_leader:q('jbLd').checked,solo:q('jbSolo').checked,description:q('jbDs').value.trim()||null,
     skill_ids:Array.prototype.map.call(document.querySelectorAll('.jbSkC:checked'),function(c){return +c.value}),staff_ids:pkGet('jbPk')};
   if(row.staff_needed<1){toast('Number of staff must be at least 1');return}
+  var sbd=[];for(var sd=1;sd<=7;sd++){var sv=parseInt(q('jbSD'+sd).value);if(sv>0)sbd.push(sd+'='+sv)}
+  if(sbd.length)row.staff_by_day=sbd.join(',');else if(JB.edit){var jj0=JB.jobs.find(function(x){return x.id===JB.edit});if(jj0&&('staff_by_day' in jj0))row.staff_by_day=null}
   if(once){if(!q('jbDt').value){toast('Choose the date');return}row.date_from=row.date_to=q('jbDt').value;row.days=null;row.ph_mode='normal'}
   else{
     row.date_from=q('jbFr').value;row.date_to=q('jbTo').value;if(!row.date_from||!row.date_to){toast('Choose the from and to dates');return}
@@ -4483,7 +4644,7 @@ async function jbSave(){
   else{row.hours=parseFloat(q('jbH').value);row.win_start=q('jbWS').value;row.win_end=q('jbWE').value;
     if(!(row.hours>0)||!row.win_start||!row.win_end||jbM(row.win_end)-jbM(row.win_start)<row.hours*60){toast('Check the hours and the earliest / latest times');return}row.start_time=row.end_time=null}
   var r=JB.edit?await db.from('rpc_jobs').update(row).eq('id',JB.edit):await db.from('rpc_jobs').insert(row);
-  if(r.error){toast('Error: '+r.error.message);return}
+  if(r.error){toast(/staff_by_day/.test(r.error.message||'')?'Run the v89 SQL in Supabase first (staff by day needs a new column).':'Error: '+r.error.message);return}
   closeM('JbM');await jbLoad();jbRender();toast('Job saved ✅ — tap Generate draft');
 }
 async function jbDel(id){
@@ -4512,27 +4673,31 @@ function jbPlan(job,D){
   var staff=allStaff.filter(function(s){return !s.is_admin});
   var byS={};staff.forEach(function(s){byS[s.id]={s:s,list:[],hrs:{},av:{term:{},holiday:{}}}});
   D.shifts.forEach(function(x){var o=byS[x.staff_id];if(!o)return;var a=jbM(x.start_time),b=jbM(x.end_time);o.list.push({date:x.shift_date,a:a,b:b,site:x.site,job:x.job_id});if(a!==null&&b!==null&&b>a)o.hrs[x.shift_date]=(o.hrs[x.shift_date]||0)+(b-a)/60});
-  SK.avail.forEach(function(a){var o=byS[a.staff_id];if(!o)return;var m=a.mode==='holiday'?'holiday':'term';(o.av[m][a.dow]=o.av[m][a.dow]||[]).push([jbM(a.start_time),jbM(a.end_time)])});
   var hasSk=function(sid,k){return SK.links.some(function(l){return l.staff_id===sid&&l.skill_id===k})};
   var req=job.skill_ids||[],manual=(job.staff_ids||[]).filter(function(i){return byS[i]});
   var H=job.time_mode==='hours'?job.hours:0,FS=jbM(job.start_time),FE=jbM(job.end_time),WS=jbM(job.win_start),WE=jbM(job.win_end);
   dates.forEach(function(date){
-    var dw=jbDow(date),inHol=SK.hol.some(function(h){return h.start_date<=date&&date<=h.end_date}),mode=inHol?'holiday':'term';
+    var dw=jbDow(date),inHol=SK.hol.some(function(h){return h.start_date<=date&&date<=h.end_date}),mode=inHol?'holiday':'term',tgt=jbNeedOn(job,dw);
     var exist=D.shifts.filter(function(x){return x.job_id===job.id&&x.shift_date===date}),exIds={};exist.forEach(function(x){exIds[x.staff_id]=1});
-    var need=Math.max(0,job.staff_needed-Object.keys(exIds).length);
+    var need=Math.max(0,tgt-Object.keys(exIds).length);
     var chosen=[],reasons={};
     function ev(o,isManual){
       var s=o.s,res={ok:false,warns:[],why:''};
       var lv=D.leave.find(function(l){return l.staff_id===s.id&&l.start_date<=date&&l.end_date>=date});
       if(lv){res.why='on approved leave';return res}
+      var wkDay=dw>=6||!!phMap[date];
+      if(wkDay&&s.weekend_pref==='never'){if(!isManual){res.why='marked "never weekends / public holidays"';return res}res.warns.push('Marked "never weekends / public holidays"')}
+      var nvr=rlNever(s.id,job.site);
+      if(nvr){if(!isManual){res.why='marked "never at this site"'+(nvr.note?' ('+nvr.note+')':'');return res}res.warns.push('Marked "never at this site"'+(nvr.note?' ('+nvr.note+')':''))}
       if(!isManual){
         var miss=req.filter(function(k){return !hasSk(s.id,k)});
         if(miss.length){res.why='missing skill: '+miss.map(function(k){var x=SK.skills.find(function(z){return z.id===k});return x?x.name:'?'}).join(', ');return res}
-        if(job.solo&&job.staff_needed===1&&!s.can_work_alone){res.why='not marked "can work alone"';return res}
+        if(job.solo&&tgt===1&&!s.can_work_alone){res.why='not marked "can work alone"';return res}
       }
-      var set=(mode==='holiday'&&Object.keys(o.av.holiday).length)?'holiday':'term';
-      var any=Object.keys(o.av.term).length||Object.keys(o.av.holiday).length;
-      var blocks=o.av[set][dw]||[],S=null,E=null,fit=false;
+      var ba=skBlocksAt(s.id,date),any=ba.any,blocks=ba.blocks,S=null,E=null,fit=false;
+      var uv=skUnavAt(s.id,date),uWhole=uv.filter(skUnWhole),uWin=uv.filter(function(u){return !skUnWhole(u)}).map(function(u){return [jbM(u.start_time)||0,jbM(u.end_time)||1440]});
+      if(uWhole.length&&!isManual){res.why='marked not available'+(uWhole[0].note?' ('+uWhole[0].note+')':'');return res}
+      if(uWin.length)blocks=skSubtract(blocks,uWin);
       if(job.time_mode==='hours'){for(var i=0;i<blocks.length&&!fit;i++){var b=blocks[i],a=Math.max(b[0],WS),e=a+H*60;if(e<=Math.min(b[1],WE)){S=a;E=e;fit=true}}}
       else{for(var j=0;j<blocks.length&&!fit;j++)if(blocks[j][0]<=FS&&blocks[j][1]>=FE)fit=true;S=FS;E=FE}
       if(!fit){
@@ -4541,12 +4706,13 @@ function jbPlan(job,D){
         res.warns.push(any?'Outside their availability':'No availability entered');
       }
       res.S=S;res.E=E;
+      if(isManual){if(uWhole.length)res.warns.push('Marked not available that day'+(uWhole[0].note?' ('+uWhole[0].note+')':''));else uWin.forEach(function(w){if(w[0]<E&&w[1]>S)res.warns.push('Marked not available at that time')})}
       // already booked / same-day
       var all=o.list.filter(function(x){return x.date===date});
       for(var k=0;k<all.length;k++){var x=all[k];
         if(x.a!==null&&x.b!==null){
           if(x.a<E&&x.b>S){res.why='already booked at '+(x.site||'a site')+' ('+jbT(x.a)+'–'+jbT(x.b)+')';return res}
-          if(x.site!==job.site){var gap=x.b<=S?S-x.b:x.a-E;res.warns.push('Also at '+(x.site||'another site')+' '+jbT(x.a)+'–'+jbT(x.b)+' — '+gap+' min gap, check travel time')}
+          if(rlSN(x.site)!==rlSN(job.site)){var gap=x.b<=S?S-x.b:x.a-E,need=rlTravel(x.site,job.site);if(gap<need){if(!isManual){res.why='not enough travel time from '+(x.site||'another site')+' ('+gap+' min, needs '+need+')';return res}res.warns.push('Only '+gap+' min from '+(x.site||'another site')+' '+jbT(x.a)+'–'+jbT(x.b)+' (travel time set to '+need+' min)')}}
         }else res.warns.push('Has another shift that day with no times ('+(x.site||'site')+')');
       }
       // hours limit
@@ -4554,11 +4720,18 @@ function jbPlan(job,D){
       if(lim){var tot=jbWinHours(o.hrs,date,(E-S)/60);
         if(tot>lim+1e-9){if(s.hard_limit){res.why='would go over the hard limit of '+lim+'h per fortnight ('+(Math.round(tot*10)/10)+'h)';return res}
           res.warns.push('Over '+lim+'h per fortnight limit ('+(Math.round(tot*10)/10)+'h)')}}
+      res.pref=rlPrefer(s.id,job.site)?1:0;
+      res.more=s.wants_more_hours?1:0;
+      if(wkDay){res.wkf=s.weekend_first?1:0;if(s.weekend_pref==='prefer_not'){res.wkn=1;res.warns.push('Prefers not to work weekends / public holidays')}res.wkc=o.list.filter(function(x){return jbDow(x.date)>=6||!!phMap[x.date]}).length}
+      var pq=dqPend(s.id,date);if(pq){res.pend=1;res.warns.push('Leave request waiting for approval ('+fmtDate(pq.start_date)+(pq.end_date!==pq.start_date?' – '+fmtDate(pq.end_date):'')+')')}
+      var dmx=dqDocTxt(s.id);if(dmx)res.warns.push('Has not finished a required document: '+dmx);
+      var apx=rlApartWith(byS,s.id,date,job.site,S,E);res.apart=apx.length;if(apx.length)res.warns.push('Not to be rostered with '+apx.join(', '));
       res.score=jbWinHours(o.hrs,date,0);res.ok=true;return res;
     }
     function take(o,r){
       chosen.push({staff:o.s,r:r});o.list.push({date:date,a:r.S,b:r.E,site:job.site,job:job.id});o.hrs[date]=(o.hrs[date]||0)+(r.E-r.S)/60;
     }
+    if(D.probe){D.probeOut=staff.map(function(s){var a=ev(byS[s.id],false),m=a.ok?a:ev(byS[s.id],true);return {id:s.id,name:s.name,a:a,m:m}});return}
     // 1) people you picked yourself
     manual.forEach(function(id){if(exIds[id]||chosen.some(function(c){return c.staff.id===id}))return;var o=byS[id],r=ev(o,true);if(r.ok)take(o,r);else reasons[o.s.name]=r.why});
     var remaining=need-chosen.length;
@@ -4566,39 +4739,31 @@ function jbPlan(job,D){
     if(remaining>0){
       var cands=[];
       staff.forEach(function(s){if(exIds[s.id]||chosen.some(function(c){return c.staff.id===s.id})||manual.indexOf(s.id)>-1)return;var r=ev(byS[s.id],false);if(r.ok)cands.push({o:byS[s.id],r:r});else reasons[s.name]=r.why});
-      cands.sort(function(a,b){return a.r.score-b.r.score||a.o.s.name.localeCompare(b.o.s.name)});
+      cands.sort(function(a,b){return (a.r.apart?1:0)-(b.r.apart?1:0)||(a.r.pend?1:0)-(b.r.pend?1:0)||(a.r.wkn?1:0)-(b.r.wkn?1:0)||(b.r.wkf||0)-(a.r.wkf||0)||(b.r.pref||0)-(a.r.pref||0)||(b.r.more||0)-(a.r.more||0)||(a.r.wkc||0)-(b.r.wkc||0)||a.r.score-b.r.score||a.o.s.name.localeCompare(b.o.s.name)});
       var haveLeader=chosen.some(function(c){return c.staff.team_leader})||exist.some(function(x){var s=byS[x.staff_id];return s&&s.s.team_leader});
       if(job.need_leader&&!haveLeader&&remaining>0){
         var li=cands.findIndex(function(c){return c.o.s.team_leader});
         if(li>-1){var c=cands.splice(li,1)[0];take(c.o,c.r);remaining--;haveLeader=true}
-        else gaps.push({date:date,text:'No team leader available'})
+        else gaps.push({date:date,text:'No team leader available',leader:1})
       }
-      while(remaining>0&&cands.length){var c2=cands.shift();take(c2.o,c2.r);remaining--}
+      if(siteNeedsVan(job.site)){
+        var haveDrv=chosen.some(function(c){return c.staff.has_vehicle})||exist.some(function(x){var sv=byS[x.staff_id];return sv&&sv.s.has_vehicle});
+        if(!haveDrv&&remaining>0){var vi=cands.findIndex(function(c){return c.o.s.has_vehicle});if(vi>-1){var cv=cands.splice(vi,1)[0];take(cv.o,cv.r);remaining--;haveDrv=true}}
+        if(!haveDrv)gaps.push({date:date,text:'No driver (car/van) on this shift',van:1});
+      }
+      while(remaining>0&&cands.length){var ix=cands.findIndex(function(c){return !rlApartWith(byS,c.o.s.id,date,job.site,c.r.S,c.r.E).length});if(ix<0)ix=0;var c2=cands.splice(ix,1)[0];var ap2=rlApartWith(byS,c2.o.s.id,date,job.site,c2.r.S,c2.r.E);if(ap2.length&&!c2.r.warns.some(function(w){return w.indexOf('Not to be rostered with')===0}))c2.r.warns.push('Not to be rostered with '+ap2.join(', '));take(c2.o,c2.r);remaining--}
     }
     var missing=Math.max(0,need-chosen.length);
     chosen.forEach(function(c){
-      var w=c.r.warns.slice();if(dw>=6)w.push(dw===6?'Saturday':'Sunday');if(phMap[date])w.push('Public holiday: '+phMap[date]);
+      var w=c.r.warns.slice();var wkN=byS[c.staff.id].list.filter(function(x){return x.date!==date&&(jbDow(x.date)>=6||!!phMap[x.date])}).length,wkT=wkN?' ('+wkN+' other weekend/holiday shift'+(wkN===1?'':'s')+' within 2 weeks)':'';if(dw>=6)w.push((dw===6?'Saturday':'Sunday')+wkT);if(phMap[date])w.push('Public holiday: '+phMap[date]+(dw>=6?'':wkT));
       items.push({date:date,staff_id:c.staff.id,name:c.staff.name,s:c.r.S,e:c.r.E,warns:w,on:true});
     });
     if(missing>0){
       var names=Object.keys(reasons).slice(0,8).map(function(n){return n+' ('+reasons[n]+')'});
-      gaps.push({date:date,text:'No staff available'+(chosen.length?' for '+missing+' more':'')+(phMap[date]?' — public holiday':'')+(names.length?': '+names.join('; '):'')});
+      gaps.push({date:date,text:'No staff available'+(chosen.length?' for '+missing+' more':'')+(phMap[date]?' — public holiday':'')+(names.length?': '+names.join('; '):''),missing:missing});
     }
   });
   return {items:items,gaps:gaps,dates:dates.length};
-}
-async function jbGen(id){
-  var job=JB.jobs.find(function(x){return x.id===id});if(!job)return;
-  if(!SK.skills.length&&(job.skill_ids||[]).length){toast('Skills are missing - open the Skills page first');return}
-  toast('Working out the draft…');
-  try{
-    var from=jbS(jbD(job.date_from)-14),to=jbS(jbD(job.date_to)+14);
-    var shifts=await bkFetchAll('rpc_shifts','id','shift_date',from,to);
-    var lr=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',job.date_to).gte('end_date',job.date_from);
-    await skLoad();
-    var plan=jbPlan(job,{shifts:shifts,leave:lr.data||[],ph:JB.ph});
-    plan.job=job;JB.plan=plan;jbShowPlan();
-  }catch(e){toast('Error: '+(e.message||e))}
 }
 function jbShowPlan(){
   var P=JB.plan,job=P.job,el=q('JbPrev'),by={};
@@ -4691,10 +4856,8 @@ async function renderBlocks(el){
 }
 function bkAvail(sid,date){
   if(!SK.avail||!SK.avail.length)return false;
-  var mine=SK.avail.filter(function(a){return a.staff_id===sid});if(!mine.length)return false;
-  var inHol=(SK.hol||[]).some(function(h){return h.start_date<=date&&date<=h.end_date});
-  var hol=mine.filter(function(a){return a.mode==='holiday'}),mode=(inHol&&hol.length)?'holiday':'term',dw=jbDow(date);
-  return mine.some(function(a){return (a.mode==='holiday'?'holiday':'term')===mode&&a.dow===dw});
+  if(skUnavWhole(sid,date))return false;
+  return skBlocksAt(sid,date).blocks.length>0;
 }
 function bkHrs(s){var a=jbM(s.start_time),b=jbM(s.end_time);return (a!==null&&b!==null&&b>a)?(b-a)/60:0}
 function bkShort(n,k){n=String(n||'');return n.length>k?n.slice(0,k-1)+'…':n}
@@ -4729,8 +4892,9 @@ function bkDraw(){
     days.forEach(function(d){
       var list=cell[r.key+'|'+d]||[],lv=leave[r.key+'|'+d],td=d===today;
       var bg=td?'#f3f8ff':'transparent';
-      if(!list.length&&!lv&&byS&&BLK.tint&&bkAvail(r.key,d))bg='#eefaf4';
+      var na=false;if(!list.length&&!lv&&byS&&BLK.tint){if(skUnavWhole(r.key,d)){bg='#f7ecec';na=true}else if(bkAvail(r.key,d))bg='#eefaf4'}
       var inner='';
+      if(na)inner+='<div style="font-size:9px;color:#9a5b5b;font-weight:700">Not avail.</div>';
       if(lv)inner+='<div style="background:#dfe3e8;border-radius:4px;padding:3px 4px;margin-bottom:3px;font-weight:700;color:#4b5563">Leave</div>';
       list.sort(function(a,b){return String(a.start_time||'').localeCompare(String(b.start_time||''))}).forEach(function(s){
         var pub=s.status==='published',tm=s.start_time?skT(String(s.start_time).slice(0,5))+(s.end_time?'–'+skT(String(s.end_time).slice(0,5)):''):'No time';
@@ -4783,26 +4947,13 @@ function bkAdd(key,date){
 }
 
 // ═══ v83: skills + availability shown in the staff list and Edit Staff ═══
-function skAvSum(id,mode){
-  var rows=SK.avail.filter(function(a){return a.staff_id===id&&(a.mode==='holiday'?'holiday':'term')===mode});
-  if(!rows.length)return '';
-  var per={};rows.forEach(function(a){(per[a.dow]=per[a.dow]||[]).push([String(a.start_time).slice(0,5),String(a.end_time).slice(0,5)])});
-  var txt={};for(var d=1;d<=7;d++){if(per[d])txt[d]=per[d].sort(function(a,b){return a[0]<b[0]?-1:1}).map(function(b){return skT(b[0])+'–'+skT(b[1])}).join(', ')}
-  var out=[],d2=1;
-  while(d2<=7){
-    if(!txt[d2]){d2++;continue}
-    var e=d2;while(e+1<=7&&txt[e+1]===txt[d2])e++;
-    out.push((e>d2?SK_DAYS[d2].slice(0,3)+'–'+SK_DAYS[e].slice(0,3):SK_DAYS[d2].slice(0,3))+' '+txt[d2]);d2=e+1;
-  }
-  return out.join('; ');
-}
 function skLine(id){
   var s=allStaff.find(function(x){return x.id===id})||{};
   var names=SK.links.filter(function(l){return l.staff_id===id}).map(function(l){var k=SK.skills.find(function(x){return x.id===l.skill_id});return k?k.name:''}).filter(Boolean).sort();
   var t=SK.avail.length||true?skAvSum(id,'term'):'',h=skAvSum(id,'holiday');
   var l1='🧰 '+(names.length?esc(names.join(', ')):'<span style="opacity:.7">No skills set</span>')+(s.team_leader?' · ★ Team leader':'')+(s.can_work_alone?' · Works alone':'');
   var l2='🕘 '+(t||h?(t?esc(t):'<span style="opacity:.7">Term: not set</span>')+(h?' · Holidays: '+esc(h):''):'<span style="opacity:.7">No availability set</span>');
-  return '<div>'+l1+'</div><div>'+l2+'</div>';
+  return '<div>'+l1+'</div><div>'+l2+'</div>'+skUpcoming(id).map(function(x){return '<div>'+esc(x)+'</div>'}).join('');
 }
 function skFillLines(){
   var list=q('StaffList');if(!list||SK.err||!SK.loaded)return;
@@ -4834,9 +4985,980 @@ async function skEditBox(id){
    +'<div><b style="color:var(--tx)">Roles:</b> '+([s.team_leader?'Team leader':'',s.can_work_alone?'Can work alone':''].filter(Boolean).join(', ')||'none ticked')+'</div>'
    +'<div><b style="color:var(--tx)">Hours per fortnight:</b> Term '+(s.max_hours_fortnight?s.max_hours_fortnight+'h':'no limit')+' · Holidays '+(s.holiday_hours_fortnight?s.holiday_hours_fortnight+'h':'unlimited')+(s.hard_limit?' · hard limit':'')+'</div>'
    +'<div><b style="color:var(--tx)">Available (term):</b> '+(t?esc(t):'not set')+'</div>'
-   +'<div><b style="color:var(--tx)">Available (holidays):</b> '+(h?esc(h):'same as term')+'</div></div>';
+   +'<div><b style="color:var(--tx)">Available (holidays):</b> '+(h?esc(h):'same as term')+'</div>'+skUpcoming(id).map(function(x){return '<div>'+esc(x)+'</div>'}).join('')+'</div>';
 }
 var _skOES=openEditStaff;openEditStaff=function(id){var r=_skOES.apply(this,arguments);try{skEditBox(id)}catch(e){}return r};
+// ═══ v86: AVAILABILITY FROM A DATE + ONE-OFF UNAVAILABLE DATES ═══
+SK.un=[];SK.unErr=false;
+var SK_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function skVerKey(a){return (a.effective_from||'')+'|'+(a.effective_to||'')}
+function skDS(ds){if(!ds)return '';var p=String(ds).slice(0,10).split('-');if(p.length<3)return ds;var y=+p[0],t=todayStr().slice(0,4);return (+p[2])+' '+SK_MON[+p[1]-1]+(String(y)!==t?' '+y:'')}
+function skRange(a,b){if(!b||b===a)return skDS(a);var pa=String(a).split('-'),pb=String(b).split('-');if(pa[0]===pb[0]&&pa[1]===pb[1])return (+pa[2])+'–'+skDS(b);return skDS(a)+' – '+skDS(b)}
+function skRowsAt(sid,mode,date){
+  var rows=SK.avail.filter(function(a){return a.staff_id===sid&&(a.mode==='holiday'?'holiday':'term')===mode});
+  var best=null;
+  rows.forEach(function(a){var f=a.effective_from||'',t=a.effective_to||'9999-12-31';
+    if((f===''||f<=date)&&t>=date){if(best===null||f>best.f||(f===best.f&&t<best.t))best={f:f,t:t}}});
+  if(!best)return [];
+  return rows.filter(function(a){return (a.effective_from||'')===best.f&&(a.effective_to||'9999-12-31')===best.t});
+}
+function skAvAt(sid,date){
+  var inHol=(SK.hol||[]).some(function(h){return h.start_date<=date&&date<=h.end_date});
+  var t=skRowsAt(sid,'term',date),h=skRowsAt(sid,'holiday',date);
+  var mode=(inHol&&h.length)?'holiday':'term';
+  return {mode:mode,rows:mode==='holiday'?h:t,any:!!(t.length||h.length),inHol:inHol};
+}
+function skBlocksAt(sid,date){
+  var x=skAvAt(sid,date),dw=jbDow(date);
+  return {mode:x.mode,any:x.any,blocks:x.rows.filter(function(a){return a.dow===dw}).map(function(a){return [jbM(a.start_time),jbM(a.end_time)]})};
+}
+function skUnavAt(sid,date){return (SK.un||[]).filter(function(u){return u.staff_id===sid&&u.start_date<=date&&(u.end_date||u.start_date)>=date})}
+function skUnWhole(u){return !u.start_time&&!u.end_time}
+function skUnavWhole(sid,date){return skUnavAt(sid,date).some(skUnWhole)}
+function skUnTxt(u){
+  var t=skUnWhole(u)?'':' '+skT(String(u.start_time||'00:00').slice(0,5))+'–'+skT(String(u.end_time||'23:59').slice(0,5));
+  return skRange(u.start_date,u.end_date)+t+(u.note?' ('+u.note+')':'');
+}
+function skSubtract(blocks,wins){
+  var out=blocks.map(function(b){return [b[0],b[1]]});
+  wins.forEach(function(w){var n=[];out.forEach(function(b){
+    if(w[1]<=b[0]||w[0]>=b[1]){n.push(b);return}
+    if(w[0]>b[0])n.push([b[0],w[0]]);if(w[1]<b[1])n.push([w[1],b[1]])});out=n});
+  return out;
+}
+function skSumRows(rows){
+  if(!rows.length)return '';
+  var per={};rows.forEach(function(a){(per[a.dow]=per[a.dow]||[]).push([String(a.start_time).slice(0,5),String(a.end_time).slice(0,5)])});
+  var txt={};for(var d=1;d<=7;d++){if(per[d])txt[d]=per[d].sort(function(a,b){return a[0]<b[0]?-1:1}).map(function(b){return skT(b[0])+'–'+skT(b[1])}).join(', ')}
+  var out=[],d2=1;
+  while(d2<=7){
+    if(!txt[d2]){d2++;continue}
+    var e=d2;while(e+1<=7&&txt[e+1]===txt[d2])e++;
+    out.push((e>d2?SK_DAYS[d2].slice(0,3)+'–'+SK_DAYS[e].slice(0,3):SK_DAYS[d2].slice(0,3))+' '+txt[d2]);d2=e+1;
+  }
+  return out.join('; ');
+}
+function skAvSum(id,mode){return skSumRows(skRowsAt(id,mode,todayStr()))}
+// upcoming changes (future sets) + upcoming unavailable dates, as small text lines
+function skUpcoming(id){
+  var td=todayStr(),out=[],seen={};
+  SK.avail.filter(function(a){return a.staff_id===id&&a.effective_from&&a.effective_from>td}).forEach(function(a){
+    var k=a.effective_from+'|'+(a.effective_to||'');var o=seen[k];if(!o){o=seen[k]={from:a.effective_from,to:a.effective_to,term:[],holiday:[]};}
+    o[a.mode==='holiday'?'holiday':'term'].push(a)});
+  Object.keys(seen).sort().forEach(function(k){var o=seen[k],p=[];
+    if(o.term.length)p.push((o.holiday.length?'Term ':'')+skSumRows(o.term));
+    if(o.holiday.length)p.push('Holidays '+skSumRows(o.holiday));
+    out.push('📅 From '+skDS(o.from)+(o.to?' to '+skDS(o.to):'')+': '+p.join(' · '))});
+  var un=(SK.un||[]).filter(function(u){return u.staff_id===id&&(u.end_date||u.start_date)>=td}).sort(function(a,b){return a.start_date<b.start_date?-1:1});
+  if(un.length)out.push('⛔ Not available: '+un.slice(0,4).map(skUnTxt).join('; ')+(un.length>4?' +'+(un.length-4)+' more':''));
+  return out;
+}
+// ---- editor: sets of availability ----
+function skEmptyAv(){var a={term:{},holiday:{}};for(var d=1;d<=7;d++){a.term[d]=[];a.holiday[d]=[]}return a}
+function skVerLabel(v){
+  if(!v.from)return 'Current (no start date)';
+  return 'From '+skDS(v.from)+(v.to?' until '+skDS(v.to):'');
+}
+function skLoadVers(id){
+  SKE.vers={};
+  SK.avail.filter(function(a){return a.staff_id===id}).forEach(function(a){
+    var k=skVerKey(a),v=SKE.vers[k];
+    if(!v)v=SKE.vers[k]={from:a.effective_from||'',to:a.effective_to||'',av:skEmptyAv()};
+    var m=a.mode==='holiday'?'holiday':'term';v.av[m][a.dow].push([String(a.start_time).slice(0,5),String(a.end_time).slice(0,5)]);
+  });
+  if(!SKE.vers['|'])SKE.vers['|']={from:'',to:'',av:skEmptyAv()};
+  Object.keys(SKE.vers).forEach(function(k){var av=SKE.vers[k].av;['term','holiday'].forEach(function(m){for(var d=1;d<=7;d++)av[m][d].sort(function(a,b){return a[0]<b[0]?-1:1})})});
+  SKE.vk='|';SKE.av=SKE.vers['|'].av;
+  SKE.un=(SK.un||[]).filter(function(u){return u.staff_id===id}).map(function(u){return {start_date:u.start_date,end_date:u.end_date||u.start_date,start_time:u.start_time?String(u.start_time).slice(0,5):'',end_time:u.end_time?String(u.end_time).slice(0,5):'',note:u.note||''}});
+}
+function skVerRender(){
+  var sel=q('skeVer');if(!sel)return;
+  var keys=Object.keys(SKE.vers).sort(function(a,b){return a==='|'?-1:b==='|'?1:(a<b?-1:1)});
+  sel.innerHTML=keys.map(function(k){return '<option value="'+esc(k)+'">'+esc(skVerLabel(SKE.vers[k]))+'</option>'}).join('')+'<option value="__new">➕ New availability from a date…</option>';
+  sel.value=SKE.vk;
+  var v=SKE.vers[SKE.vk];
+  q('skeVerDel').style.display=SKE.vk==='|'?'none':'';
+  q('skeVerInfo').textContent=SKE.vk==='|'?'This is the usual pattern. It applies until a later set starts.':'This set applies from '+skDS(v.from)+(v.to?' to '+skDS(v.to)+', then the earlier set returns':' onwards')+'. Leave Term or Holidays empty here to keep the earlier pattern for that part.';
+}
+function skVerPick(v){
+  if(v==='__new'){q('skeVerNew').style.display='';q('skeVer').value=SKE.vk;q('skeVF').value='';q('skeVT').value='';return}
+  q('skeVerNew').style.display='none';SKE.vk=v;SKE.av=SKE.vers[v].av;skVerRender();skAvMode(SKE.mode||'term');
+}
+function skVerCreate(){
+  var f=q('skeVF').value,t=q('skeVT').value;
+  if(!f){toast('Choose the date it starts');return}
+  if(t&&t<f){toast('The end date must be after the start date');return}
+  var k=f+'|'+t;
+  if(!SKE.vers[k]){var src=SKE.vers[SKE.vk].av,av=skEmptyAv();['term','holiday'].forEach(function(m){for(var d=1;d<=7;d++)av[m][d]=src[m][d].map(function(b){return [b[0],b[1]]})});SKE.vers[k]={from:f,to:t,av:av}}
+  q('skeVerNew').style.display='none';SKE.vk=k;SKE.av=SKE.vers[k].av;skVerRender();skAvMode(SKE.mode||'term');
+  toast('New set started. It begins as a copy, so change only what is different.');
+}
+function skVerDel(){
+  if(SKE.vk==='|')return;if(!confirm('Remove this set of availability ('+skVerLabel(SKE.vers[SKE.vk])+')?'))return;
+  delete SKE.vers[SKE.vk];SKE.vk='|';SKE.av=SKE.vers['|'].av;skVerRender();skAvMode(SKE.mode||'term');
+}
+// ---- editor: one-off unavailable dates ----
+function skUnRender(){
+  var el=q('skeUn');if(!el)return;var td=todayStr(),n=0,h='';
+  SKE.un.map(function(u,i){return {u:u,i:i}}).sort(function(a,b){return a.u.start_date<b.u.start_date?-1:1}).forEach(function(x){
+    if(x.u.end_date<td){n++;return}
+    h+='<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--bd);padding:7px 0"><div style="flex:1;font-size:13px;color:var(--tx)">⛔ '+esc(skUnTxt(x.u))+'</div><button class="dbtn" onclick="skUnDel('+x.i+')">✕</button></div>'});
+  if(!h)h='<div class="cs">No dates blocked.</div>';
+  if(n)h+='<div class="cs" style="margin-top:6px">'+n+' past date'+(n===1?'':'s')+' not shown.</div>';
+  el.innerHTML=h;
+}
+function skUnAdd(){
+  var f=q('skeUF').value,t=q('skeUT').value||f,s=q('skeUS').value,e=q('skeUE').value,nt=(q('skeUN').value||'').trim();
+  if(!f){toast('Choose the date');return}
+  if(t<f){toast('The last date must be after the first date');return}
+  if((s&&!e)||(!s&&e)){toast('Enter both times, or leave both empty for the whole day');return}
+  if(s&&e&&e<=s){toast('The finish time must be after the start time');return}
+  SKE.un.push({start_date:f,end_date:t,start_time:s,end_time:e,note:nt});
+  ['skeUF','skeUT','skeUS','skeUE','skeUN'].forEach(function(i){q(i).value=''});skUnRender();
+}
+function skUnDel(i){SKE.un.splice(i,1);skUnRender()}
+
+// ═══ v87: STAFF AVAILABILITY REQUESTS + ADMIN APPROVAL ═══
+var AVQ={err:false,list:[]},AQ=null,AVR={list:[],shifts:[],err:false,decl:0};
+function aqRows(bl,m){var o=[];if(!bl||!bl[m])return o;for(var d=1;d<=7;d++)(bl[m][d]||[]).forEach(function(b){o.push({dow:d,start_time:b[0],end_time:b[1]})});return o}
+function aqHas(bl,m){return aqRows(bl,m).length>0}
+function aqAgo(iso){var d=new Date(iso);if(isNaN(d))return '';var m=Math.round((Date.now()-d.getTime())/60000);if(m<2)return 'just now';if(m<60)return m+' min ago';if(m<1440)return Math.round(m/60)+' h ago';return Math.round(m/1440)+' day'+(Math.round(m/1440)===1?'':'s')+' ago'}
+function aqDesc(r){
+  var t=[];
+  if(r.kind==='change'){
+    t.push('📅 New availability from '+skDS(r.start_date)+(r.end_date?' until '+skDS(r.end_date):''));
+    ['term','holiday'].forEach(function(m){if(aqHas(r.blocks,m))t.push((m==='term'?'Term: ':'Holidays: ')+skSumRows(aqRows(r.blocks,m)))});
+  }else{
+    t.push('⛔ Not available '+skUnTxt({start_date:r.start_date,end_date:r.end_date,start_time:r.start_time,end_time:r.end_time,note:''}));
+  }
+  if(r.note)t.push('“'+r.note+'”');
+  return t;
+}
+// ---------- staff: "My availability" card on Home ----------
+async function avMine(){
+  var el=q('AvMine');if(!el)return;
+  if(!CU||CU.is_admin){el.innerHTML='';return}
+  try{
+    var r=await Promise.all([db.from('rpc_availability').select('*').eq('staff_id',CU.id),db.from('rpc_unavail').select('*').eq('staff_id',CU.id),db.from('rpc_holiday_periods').select('*'),db.from('rpc_avail_requests').select('*').eq('staff_id',CU.id).order('created_at',{ascending:false}).limit(20)]);
+    if(r[0].error||r[2].error){el.innerHTML='';return}
+    SK.avail=r[0].data||[];SK.un=r[1].error?[]:(r[1].data||[]);SK.hol=r[2].data||[];SK.loaded=true;
+    AVQ.err=!!r[3].error;AVQ.list=r[3].error?[]:(r[3].data||[]);
+    var t=skAvSum(CU.id,'term'),h=skAvSum(CU.id,'holiday'),up=skUpcoming(CU.id);
+    var h2='<div class="sl" style="margin-top:14px">My availability</div><div class="card" style="padding:12px 14px">';
+    h2+='<div style="font-size:13px;line-height:1.6;color:var(--tx)"><div><b>Term:</b> '+(t?esc(t):'<span style="color:var(--t3)">not set</span>')+'</div>'+(h?'<div><b>Holidays:</b> '+esc(h)+'</div>':'')+up.map(function(x){return '<div style="color:var(--t2)">'+esc(x)+'</div>'}).join('')+'</div>';
+    var td=new Date(Date.now()-14*86400000).toISOString();
+    var rq=AVQ.list.filter(function(x){return x.status==='pending'||(x.status!=='cancelled'&&x.created_at>=td)});
+    rq.forEach(function(x){
+      var col=x.status==='pending'?'#b34700':x.status==='approved'?'var(--tl)':'var(--rd)',lab=x.status==='pending'?'⏳ Waiting for approval':x.status==='approved'?'✅ Approved':'❌ Declined';
+      h2+='<div style="border-top:1px solid var(--bd);margin-top:10px;padding-top:8px;font-size:12px;line-height:1.5"><div style="font-weight:800;color:'+col+'">'+lab+' <span style="font-weight:500;color:var(--t3)">· sent '+aqAgo(x.created_at)+'</span></div>'+aqDesc(x).map(function(l){return '<div style="color:var(--t2)">'+esc(l)+'</div>'}).join('')+(x.reply?'<div style="color:var(--tx)"><b>Office:</b> '+esc(x.reply)+'</div>':'')+(x.status==='pending'?'<button class="ebtn" style="margin-left:-8px;margin-top:2px" onclick="aqCancel('+x.id+')">Cancel request</button>':'')+'</div>';
+    });
+    if(!AVQ.err)h2+='<div style="display:flex;gap:8px;margin-top:12px"><button class="btn nv" style="margin:0;font-size:13px;padding:10px 6px" onclick="aqOpen(\'change\')">✏️ Change my availability</button><button class="btn sc" style="margin:0;font-size:13px;padding:10px 6px" onclick="aqOpen(\'unavail\')">⛔ Not available on…</button></div><div class="cs" style="margin-top:6px">Changes only apply after the office approves them.</div>';
+    el.innerHTML=h2+'</div>';
+  }catch(e){el.innerHTML=''}
+}
+var _avRH=renderHome;renderHome=function(){var r=_avRH.apply(this,arguments);try{avMine()}catch(e){}return r};
+function aqOpen(kind){
+  var td=todayStr();AQ={kind:kind,mode:'term',av:{term:{},holiday:{}}};
+  for(var d=1;d<=7;d++){AQ.av.term[d]=[];AQ.av.holiday[d]=[]}
+  ['term','holiday'].forEach(function(m){skRowsAt(CU.id,m,td).forEach(function(a){AQ.av[m][a.dow].push([String(a.start_time).slice(0,5),String(a.end_time).slice(0,5)])});for(var d=1;d<=7;d++)AQ.av[m][d].sort(function(a,b){return a[0]<b[0]?-1:1})});
+  q('aqT').textContent=kind==='change'?'Change my availability':'I am not available on…';
+  q('aqChg').style.display=kind==='change'?'':'none';q('aqUn').style.display=kind==='change'?'none':'';
+  ['aqF','aqE','aqUF','aqUT','aqUS','aqUE','aqNt'].forEach(function(i){q(i).value=''});
+  q('aqF').min=td;q('aqUF').min=td;
+  aqMode('term');openM('AqM');
+}
+function aqMode(m){
+  AQ.mode=m;q('aqBT').className='btn '+(m==='term'?'nv':'sc');q('aqBH').className='btn '+(m==='holiday'?'nv':'sc');
+  q('aqNote').textContent=m==='term'?'Times you can work during the term. No time = not available that day.':'Times you can work in the holidays. Leave every day empty to keep your current holiday availability.';
+  aqRender();
+}
+function aqRender(){
+  var av=AQ.av[AQ.mode],h='';
+  for(var d=1;d<=7;d++){
+    h+='<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+SK_DAYS[d]+'</div><button class="ebtn" style="font-size:18px;line-height:1;padding:2px 10px" onclick="aqAdd('+d+')">+</button></div>';
+    if(!av[d].length)h+='<div class="cs">Not available</div>';
+    av[d].forEach(function(b,i){h+='<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="time" class="mi" style="margin:0;flex:1;padding:8px;font-size:15px" value="'+b[0]+'" onchange="AQ.av[AQ.mode]['+d+']['+i+'][0]=this.value"><span class="cs">to</span><input type="time" class="mi" style="margin:0;flex:1;padding:8px;font-size:15px" value="'+b[1]+'" onchange="AQ.av[AQ.mode]['+d+']['+i+'][1]=this.value"><button class="dbtn" onclick="aqDel('+d+','+i+')">✕</button></div>'});
+    h+='</div>';
+  }
+  q('aqAv').innerHTML=h;
+}
+function aqAdd(d){var a=AQ.av[AQ.mode][d],last=a[a.length-1];a.push(last?[last[1]<'20:00'?last[1]:'17:00','23:00']:['09:00','17:00']);aqRender()}
+function aqDel(d,i){AQ.av[AQ.mode][d].splice(i,1);aqRender()}
+function aqCopy(all){var av=AQ.av[AQ.mode],src=av[1];if(!src.length&&!confirm('Monday has no times, so this will clear the other days. Continue?'))return;for(var d=2;d<=(all?7:5);d++)av[d]=src.map(function(b){return [b[0],b[1]]});aqRender()}
+async function aqSend(){
+  var td=todayStr(),nt=(q('aqNt').value||'').trim(),row={staff_id:CU.id,kind:AQ.kind,note:nt||null,status:'pending'},desc='';
+  if(AQ.kind==='change'){
+    var f=q('aqF').value,t=q('aqE').value;
+    if(!f){toast('Choose the date the new availability starts');return}
+    if(f<td){toast('The start date cannot be in the past');return}
+    if(t&&t<f){toast('The end date must be after the start date');return}
+    var bl={},any=false,bad='';
+    ['term','holiday'].forEach(function(m){var has=false;for(var d=1;d<=7;d++)(AQ.av[m][d]).forEach(function(b){has=true;if(!b[0]||!b[1]||b[1]<=b[0])bad=(m==='term'?'Term':'Holiday')+' '+SK_DAYS[d]+': the finish time must be after the start time'});if(has){bl[m]={};for(var d2=1;d2<=7;d2++)bl[m][d2]=AQ.av[m][d2].map(function(b){return [b[0],b[1]]});any=true}});
+    if(bad){toast(bad);return}
+    if(!any){toast('Add at least one time. To block whole dates, use "Not available on…" instead.');return}
+    row.start_date=f;row.end_date=t||null;row.blocks=bl;desc='new availability from '+skDS(f);
+  }else{
+    var f2=q('aqUF').value,t2=q('aqUT').value||f2,s=q('aqUS').value,e=q('aqUE').value;
+    if(!f2){toast('Choose the date');return}
+    if(f2<td){toast('The date cannot be in the past');return}
+    if(t2<f2){toast('The last date must be after the first date');return}
+    if((s&&!e)||(!s&&e)){toast('Enter both times, or leave both empty for the whole day');return}
+    if(s&&e&&e<=s){toast('The finish time must be after the start time');return}
+    row.start_date=f2;row.end_date=t2;row.start_time=s||null;row.end_time=e||null;desc='not available '+skRange(f2,t2);
+  }
+  var btn=q('aqGo');btn.disabled=true;
+  try{
+    var r=await db.from('rpc_avail_requests').insert(row);if(r.error)throw r.error;
+    var admins=allStaff.filter(function(x){return x.is_admin});
+    if(admins.length){try{await db.from('rpc_notifications').insert(admins.map(function(a){return {staff_id:a.id,title:'Availability request',message:CU.name+' sent a request: '+desc+'. Open Admin > Roster > Availability requests.',icon:'🕘',is_read:false}}))}catch(e2){}}
+  }catch(e){btn.disabled=false;toast(/relation|schema cache|does not exist/i.test((e&&e.message)||'')?'The office has not finished setting this up yet.':'Error: '+((e&&e.message)||'try again'));return}
+  btn.disabled=false;closeM('AqM');toast('Sent for approval ✅');avMine();
+}
+async function aqCancel(id){
+  if(!confirm('Cancel this request?'))return;
+  var r=await db.from('rpc_avail_requests').update({status:'cancelled'}).eq('id',id).eq('staff_id',CU.id).eq('status','pending');
+  if(r.error){toast('Error: '+r.error.message);return}
+  toast('Request cancelled');avMine();
+}
+// ---------- admin: approval inbox ----------
+async function openAvr(){
+  goPage('avreq');q('AvrC').innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';q('AvrErr').style.display='none';
+  await avrLoad();avrRender();
+}
+async function avrLoad(){
+  AVR.err=false;
+  var since=new Date(Date.now()-30*86400000).toISOString();
+  var r=await db.from('rpc_avail_requests').select('*').eq('status','pending').order('created_at',{ascending:false}).limit(200);
+  if(r.error){AVR.err=true;AVR.list=[];return}
+  var r2=await db.from('rpc_avail_requests').select('*').gte('created_at',since).order('created_at',{ascending:false}).limit(200);
+  var seen={};AVR.list=(r.data||[]).concat(r2.error?[]:(r2.data||[])).filter(function(x){if(seen[x.id])return false;seen[x.id]=1;return true});
+  await skLoad();
+  var ids=Array.from(new Set(AVR.list.filter(function(x){return x.status==='pending'}).map(function(x){return x.staff_id})));
+  AVR.shifts=[];
+  if(ids.length){try{var s=await db.from('rpc_shifts').select('id,staff_id,shift_date,start_time,end_time,site,status').in('staff_id',ids).gte('shift_date',todayStr()).order('shift_date').limit(1000);AVR.shifts=s.data||[]}catch(e){}}
+}
+function avrNm(id){var s=allStaff.find(function(x){return x.id===id});return s?s.name:'Staff #'+id}
+function avrClash(r){
+  var out=[],ms=AVR.shifts.filter(function(x){return x.staff_id===r.staff_id});
+  var wd=function(ds){return SK_DAYS[jbDow(ds)].slice(0,3)+' '+skDS(ds)};
+  var tm=function(x){return x.start_time?skT(String(x.start_time).slice(0,5))+(x.end_time?'–'+skT(String(x.end_time).slice(0,5)):''):'no time'};
+  if(r.kind==='unavail'){
+    var a=jbM(r.start_time),b=jbM(r.end_time);
+    ms.forEach(function(x){if(x.shift_date<r.start_date||x.shift_date>(r.end_date||r.start_date))return;
+      if(a!==null&&b!==null){var s1=jbM(x.start_time),e1=jbM(x.end_time);if(s1!==null&&e1!==null&&(s1>=b||e1<=a))return}
+      out.push(wd(x.shift_date)+' '+tm(x)+(x.site?' · '+x.site:'')+' ('+x.status+')')});
+  }else{
+    var lim=jbD(r.start_date)+120;
+    ms.forEach(function(x){if(x.shift_date<r.start_date||(r.end_date&&x.shift_date>r.end_date)||jbD(x.shift_date)>lim)return;
+      var s1=jbM(x.start_time),e1=jbM(x.end_time);if(s1===null||e1===null)return;
+      var inHol=(SK.hol||[]).some(function(h){return h.start_date<=x.shift_date&&x.shift_date<=h.end_date});
+      var m=(inHol&&aqHas(r.blocks,'holiday'))?'holiday':'term',dw=jbDow(x.shift_date),blocks;
+      if(aqHas(r.blocks,m))blocks=((r.blocks[m]||{})[dw]||[]).map(function(b){return [jbM(b[0]),jbM(b[1])]});
+      else blocks=skBlocksAt(r.staff_id,x.shift_date).blocks;
+      if(!blocks.some(function(b){return b[0]<=s1&&b[1]>=e1}))out.push(wd(x.shift_date)+' '+tm(x)+(x.site?' · '+x.site:'')+' ('+x.status+')')});
+  }
+  return out;
+}
+function avrRender(){
+  var el=q('AvrC'),err=q('AvrErr');
+  if(AVR.err){err.style.display='';err.innerHTML='⚠️ The database step for availability requests has not been run yet. Run the v87 SQL in Supabase, then reopen this page.';el.innerHTML='';return}
+  var pend=AVR.list.filter(function(x){return x.status==='pending'}).sort(function(a,b){return a.created_at<b.created_at?-1:1}),done=AVR.list.filter(function(x){return x.status!=='pending'&&x.status!=='cancelled'});
+  var h='<div class="sl">Waiting for you ('+pend.length+')</div>';
+  if(!pend.length)h+='<div class="card"><div class="cr"><div class="cs">No requests waiting.</div></div></div>';
+  pend.forEach(function(r){
+    var d=aqDesc(r),cl=avrClash(r),nowTxt='';
+    if(r.kind==='change'){var p=[];['term','holiday'].forEach(function(m){if(aqHas(r.blocks,m)){var cur=skSumRows(skRowsAt(r.staff_id,m,r.start_date));p.push((m==='term'?'Term: ':'Holidays: ')+(cur||'none set'))}});nowTxt='Now: '+p.join(' · ')}
+    h+='<div class="card" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><div style="font-weight:800;font-size:15px;color:var(--tx)">'+esc(avrNm(r.staff_id))+'</div><div class="cs">'+aqAgo(r.created_at)+'</div></div>'
+     +'<div style="font-size:13px;line-height:1.6;color:var(--tx);margin-top:4px">'+d.map(function(l){return '<div>'+esc(l)+'</div>'}).join('')+'</div>'
+     +(nowTxt?'<div class="cs" style="margin-top:4px">'+esc(nowTxt)+'</div>':'')
+     +(cl.length?'<div style="background:#fff4e5;border:1px solid #f0c27a;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12px;line-height:1.5;color:#7a4a00"><b>⚠️ '+(r.kind==='unavail'?'Already rostered in this period':'Rostered outside the new availability')+' ('+cl.length+'):</b><br>'+cl.slice(0,5).map(esc).join('<br>')+(cl.length>5?'<br>+'+(cl.length-5)+' more':'')+'</div>':'')
+     +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn tl" style="margin:0" onclick="avrApprove('+r.id+')">✓ Approve</button><button class="btn sc" style="margin:0" onclick="avrDeclineOpen('+r.id+')">Decline</button></div></div>';
+  });
+  h+='<div class="sl" style="margin-top:18px">Decided in the last 30 days</div>';
+  if(!done.length)h+='<div class="card"><div class="cr"><div class="cs">Nothing yet.</div></div></div>';
+  else h+='<div class="card">'+done.map(function(r){return '<div class="cr" style="display:block"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+(r.status==='approved'?'✅':'❌')+' '+esc(avrNm(r.staff_id))+'</div>'+aqDesc(r).map(function(l){return '<div class="cs">'+esc(l)+'</div>'}).join('')+'<div class="cs">'+(r.status==='approved'?'Approved':'Declined')+(r.decided_by?' by '+esc(r.decided_by):'')+(r.reply?' · '+esc(r.reply):'')+'</div></div>'}).join('')+'</div>';
+  el.innerHTML=h;
+}
+async function avrClaim(id,status,reply){
+  var r=await db.from('rpc_avail_requests').update({status:status,reply:reply||null,decided_by:CU.name,decided_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select();
+  if(r.error)throw r.error;
+  if(!r.data||!r.data.length){toast('That request was already handled or cancelled.');await avrLoad();avrRender();return null}
+  return r.data[0];
+}
+async function avrNotify(r,ok,reply){
+  var what=r.kind==='change'?'new availability from '+skDS(r.start_date):'not available '+skRange(r.start_date,r.end_date);
+  try{await db.from('rpc_notifications').insert({staff_id:r.staff_id,title:ok?'Availability approved':'Availability not approved',message:(ok?'Your request was approved: ':'Your request was not approved: ')+what+(reply?'. '+reply:'.'),icon:ok?'✅':'❌',is_read:false})}catch(e){}
+}
+async function avrApprove(id){
+  var r0=AVR.list.find(function(x){return x.id===id});if(!r0)return;
+  var cl=avrClash(r0);
+  if(!confirm('Approve this request for '+avrNm(r0.staff_id)+'?'+(cl.length?'\n\n'+cl.length+' rostered shift'+(cl.length===1?'':'s')+' will clash. They are NOT changed automatically.':'')))return;
+  var r=null;
+  try{
+    r=await avrClaim(id,'approved','');if(!r)return;
+    if(r.kind==='change'){
+      var ins=[];
+      for(var mi=0;mi<2;mi++){var m=['term','holiday'][mi];if(!aqHas(r.blocks,m))continue;
+        var dq=db.from('rpc_availability').delete().eq('staff_id',r.staff_id).eq('mode',m).eq('effective_from',r.start_date);
+        dq=r.end_date?dq.eq('effective_to',r.end_date):dq.is('effective_to',null);
+        var dr=await dq;if(dr.error)throw dr.error;
+        aqRows(r.blocks,m).forEach(function(a){var o={staff_id:r.staff_id,mode:m,dow:a.dow,start_time:a.start_time,end_time:a.end_time,effective_from:r.start_date};if(r.end_date)o.effective_to=r.end_date;ins.push(o)});
+      }
+      if(ins.length){var ir=await db.from('rpc_availability').insert(ins);if(ir.error)throw ir.error}
+    }else{
+      var ur=await db.from('rpc_unavail').insert({staff_id:r.staff_id,start_date:r.start_date,end_date:r.end_date||r.start_date,start_time:r.start_time||null,end_time:r.end_time||null,note:r.note||null,created_by:CU.name});if(ur.error)throw ur.error;
+    }
+  }catch(e){
+    if(r){try{await db.from('rpc_avail_requests').update({status:'pending',decided_by:null,decided_at:null}).eq('id',id)}catch(e2){}}
+    toast(/effective_|rpc_unavail/.test((e&&e.message)||'')?'Run the v86 SQL in Supabase first, then try again.':'Error: '+((e&&e.message)||e));await avrLoad();avrRender();return;
+  }
+  await avrNotify(r,true,'');toast('Approved ✅ Availability updated');await avrLoad();avrRender();avrCount();
+}
+function avrDeclineOpen(id){AVR.decl=id;q('arRe').value='';q('arWho').textContent=avrNm((AVR.list.find(function(x){return x.id===id})||{}).staff_id);openM('ArM')}
+async function avrDecline(){
+  var id=AVR.decl,re=(q('arRe').value||'').trim();if(!id)return;
+  try{var r=await avrClaim(id,'declined',re);if(!r)return;closeM('ArM');await avrNotify(r,false,re)}catch(e){toast('Error: '+((e&&e.message)||e));return}
+  toast('Declined');await avrLoad();avrRender();avrCount();
+}
+async function avrCount(){
+  var b=q('avrBtn');if(!b||!CU||!CU.is_admin)return;
+  try{var r=await db.from('rpc_avail_requests').select('id',{count:'exact',head:true}).eq('status','pending');
+    var n=r.error?0:(r.count||0);b.textContent='📩 Availability requests'+(n?' ('+n+' waiting)':'');b.style.background=n?'#b34700':''}catch(e){}
+}
+
+// ═══ v88: STAFF/SITE PREFERENCES, NOT-TOGETHER PAIRS, TRAVEL TIME ═══
+var RL={rules:[],err:false,loaded:false,sec:'pref'};
+async function rlLoad(){
+  try{var r=await db.from('rpc_rules').select('*').order('id');RL.err=!!r.error;RL.rules=r.error?[]:(r.data||[])}catch(e){RL.err=true;RL.rules=[]}
+  RL.loaded=true;
+}
+function rlSN(x){return String(x||'').trim().toLowerCase()}
+function rlNever(sid,site){return RL.rules.find(function(r){return r.kind==='never'&&r.staff_id===sid&&rlSN(r.site)===rlSN(site)})}
+function rlPrefer(sid,site){return RL.rules.some(function(r){return r.kind==='prefer'&&r.staff_id===sid&&rlSN(r.site)===rlSN(site)})}
+function rlPartners(sid){var o=[];RL.rules.forEach(function(r){if(r.kind!=='apart')return;if(r.staff_id===sid)o.push(r.staff_id2);else if(r.staff_id2===sid)o.push(r.staff_id)});return o}
+function rlDefTravel(){var d=RL.rules.find(function(r){return r.kind==='travel_default'});return d&&d.minutes!==null&&d.minutes!==undefined?d.minutes:30}
+function rlTravel(a,b){
+  if(rlSN(a)===rlSN(b))return 0;
+  var p=RL.rules.find(function(r){return r.kind==='travel'&&((rlSN(r.site)===rlSN(a)&&rlSN(r.site2)===rlSN(b))||(rlSN(r.site)===rlSN(b)&&rlSN(r.site2)===rlSN(a)))});
+  return p?p.minutes:rlDefTravel();
+}
+function rlStaffName(id){var s=allStaff.find(function(x){return x.id===id});return s?s.name:'Staff #'+id}
+// ---------- admin pages ----------
+async function openRules(sec){
+  goPage('rules');RL.sec=sec||'pref';rlShowSec();
+  q('RlErr').style.display='none';q('RlC').style.display='none';
+  await rlLoad();
+  if(RL.err){q('RlErr').style.display='';q('RlErr').innerHTML='⚠️ The database step for rules has not been run yet. Run the v88 SQL in Supabase, then reopen this page.';return}
+  q('RlC').style.display='';rlFill();rlRender();
+}
+function rlShowSec(){
+  var T={pref:'Staff & site preferences',apart:'Not rostered together',travel:'Travel time between sites'};
+  ['pref','apart','travel'].forEach(function(k){var e=q('rlS_'+k);if(e)e.style.display=k===RL.sec?'':'none'});
+  q('RlTitle').textContent=T[RL.sec];
+}
+function rlFill(){
+  var st=allStaff.filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return a.name.localeCompare(b.name)});
+  var opts='<option value="">Choose staff…</option>'+st.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('');
+  ['rlPS','rlAA','rlAB'].forEach(function(i){q(i).innerHTML=opts});
+  q('rlSites').innerHTML=(allSites||[]).map(function(s){return '<option value="'+esc(s.name)+'">'}).join('');
+}
+function rlSiteName(v){var t=rlSN(v);if(!t)return null;var s=(allSites||[]).find(function(x){return rlSN(x.name)===t});return s?s.name:null}
+function rlRender(){
+  var R=RL.rules,h='';
+  // preferences
+  var pr=R.filter(function(r){return r.kind==='never'||r.kind==='prefer'}).sort(function(a,b){return rlStaffName(a.staff_id).localeCompare(rlStaffName(b.staff_id))||a.site.localeCompare(b.site)});
+  q('rlPL').innerHTML=pr.length?pr.map(function(r){return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+(r.kind==='never'?'🚫 Never':'⭐ Prefer')+' · '+esc(rlStaffName(r.staff_id))+'</div><div class="cs">'+esc(r.site)+(r.note?' · '+esc(r.note):'')+'</div></div><button class="dbtn" onclick="rlDel('+r.id+')">Remove</button></div>'}).join(''):'<div class="cr"><div class="cs">Nothing set yet.</div></div>';
+  q('rlPC').textContent='Preferences ('+pr.length+')';
+  // pairs
+  var ap=R.filter(function(r){return r.kind==='apart'});
+  q('rlAL').innerHTML=ap.length?ap.map(function(r){return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">👥 '+esc(rlStaffName(r.staff_id))+' &amp; '+esc(rlStaffName(r.staff_id2))+'</div>'+(r.note?'<div class="cs">'+esc(r.note)+'</div>':'')+'</div><button class="dbtn" onclick="rlDel('+r.id+')">Remove</button></div>'}).join(''):'<div class="cr"><div class="cs">No pairs set.</div></div>';
+  q('rlAC').textContent='Pairs ('+ap.length+')';
+  // travel
+  q('rlTD').value=rlDefTravel();
+  var tv=R.filter(function(r){return r.kind==='travel'});
+  q('rlTL').innerHTML=tv.length?tv.map(function(r){return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+esc(r.site)+' ⇄ '+esc(r.site2)+'</div><div class="cs">'+r.minutes+' min</div></div><button class="dbtn" onclick="rlDel('+r.id+')">Remove</button></div>'}).join(''):'<div class="cr"><div class="cs">No special pairs. The default applies everywhere.</div></div>';
+  q('rlTC').textContent='Special site pairs ('+tv.length+')';
+}
+async function rlIns(row){
+  row.created_by=CU.name;var r=await db.from('rpc_rules').insert(row);if(r.error){toast('Error: '+r.error.message);return false}
+  await rlLoad();rlRender();return true;
+}
+async function rlDel(id){
+  if(!confirm('Remove this rule?'))return;
+  var r=await db.from('rpc_rules').delete().eq('id',id);if(r.error){toast('Error: '+r.error.message);return}
+  await rlLoad();rlRender();toast('Removed');
+}
+async function rlAddPref(){
+  var sid=parseInt(q('rlPS').value),site=rlSiteName(q('rlSite').value),kind=q('rlPK').value,nt=(q('rlPN').value||'').trim();
+  if(!sid){toast('Choose a staff member');return}
+  if(!site){toast('Choose the site from the list (start typing its name)');return}
+  if(RL.rules.some(function(r){return (r.kind==='never'||r.kind==='prefer')&&r.staff_id===sid&&rlSN(r.site)===rlSN(site)})){toast('That person already has a rule for this site. Remove it first to change it.');return}
+  if(await rlIns({kind:kind,staff_id:sid,site:site,note:nt||null})){q('rlSite').value='';q('rlPN').value='';toast(kind==='never'?'Saved: never at this site':'Saved: preferred at this site')}
+}
+async function rlAddApart(){
+  var a=parseInt(q('rlAA').value),b=parseInt(q('rlAB').value),nt=(q('rlAN').value||'').trim();
+  if(!a||!b){toast('Choose both staff members');return}
+  if(a===b){toast('Choose two different people');return}
+  if(RL.rules.some(function(r){return r.kind==='apart'&&((r.staff_id===a&&r.staff_id2===b)||(r.staff_id===b&&r.staff_id2===a))})){toast('That pair is already listed');return}
+  if(await rlIns({kind:'apart',staff_id:a,staff_id2:b,note:nt||null})){q('rlAA').value='';q('rlAB').value='';q('rlAN').value='';toast('Saved')}
+}
+async function rlSaveDefault(){
+  var m=parseInt(q('rlTD').value);if(isNaN(m)||m<0||m>240){toast('Enter minutes between 0 and 240');return}
+  var d=RL.rules.find(function(r){return r.kind==='travel_default'}),r;
+  if(d)r=await db.from('rpc_rules').update({minutes:m}).eq('id',d.id);else r=await db.from('rpc_rules').insert({kind:'travel_default',minutes:m,created_by:CU.name});
+  if(r.error){toast('Error: '+r.error.message);return}
+  await rlLoad();rlRender();toast('Default travel time saved: '+m+' min');
+}
+async function rlAddTravel(){
+  var a=rlSiteName(q('rlTA').value),b=rlSiteName(q('rlTB').value),m=parseInt(q('rlTM').value);
+  if(!a||!b){toast('Choose both sites from the list (start typing the name)');return}
+  if(rlSN(a)===rlSN(b)){toast('Choose two different sites');return}
+  if(isNaN(m)||m<0||m>240){toast('Enter minutes between 0 and 240');return}
+  var ex=RL.rules.find(function(r){return r.kind==='travel'&&((rlSN(r.site)===rlSN(a)&&rlSN(r.site2)===rlSN(b))||(rlSN(r.site)===rlSN(b)&&rlSN(r.site2)===rlSN(a)))});
+  if(ex){var u=await db.from('rpc_rules').update({minutes:m}).eq('id',ex.id);if(u.error){toast('Error: '+u.error.message);return}await rlLoad();rlRender();q('rlTA').value='';q('rlTB').value='';q('rlTM').value='';toast('Updated');return}
+  if(await rlIns({kind:'travel',site:a,site2:b,minutes:m})){q('rlTA').value='';q('rlTB').value='';q('rlTM').value='';toast('Saved')}
+}
+// ---------- used by the auto-roster engine ----------
+function rlApartWith(byS,sid,date,site,S,E){
+  var out=[];rlPartners(sid).forEach(function(t){var o=byS[t];if(!o)return;
+    if(o.list.some(function(x){return x.date===date&&rlSN(x.site)===rlSN(site)&&x.a!==null&&x.b!==null&&x.a<E&&x.b>S}))out.push(o.s.name)});
+  return out;
+}
+// ---------- Assign Shift (by hand): warn, never block ----------
+async function rlHandCheck(){
+  var sel=Array.from(q('shSt').querySelectorAll('input[type=checkbox]:checked')).map(function(o){return parseInt(o.value)}),site=q('shSi').value,date=q('shDt').value,s=q('shS').value,e=q('shE').value;
+  if(!sel.length||!site||!date)return [];
+  if(!RL.loaded)await rlLoad();
+  if(!SK.loaded){try{await skLoad()}catch(x){}}
+  var S=jbM(s),E=jbM(e),w=[],nm=rlStaffName;
+  var ex=[];try{var r=await db.from('rpc_shifts').select('staff_id,site,start_time,end_time').eq('shift_date',date);ex=r.data||[]}catch(x){}
+  sel.forEach(function(id){
+    var nv=rlNever(id,site);if(nv)w.push('⛔ '+nm(id)+' is marked "never at '+site+'"'+(nv.note?' ('+nv.note+')':''));
+    if(SK.loaded&&!SK.err){skUnavAt(id,date).forEach(function(u){if(skUnWhole(u)||S===null||E===null||(jbM(u.start_time)<E&&jbM(u.end_time)>S))w.push('📅 '+nm(id)+' is marked not available'+(skUnWhole(u)?' that day':' '+skUnTxt(u))+(u.note&&skUnWhole(u)?' ('+u.note+')':''))})}
+    if(S!==null&&E!==null){
+      ex.filter(function(x){return x.staff_id===id&&x.site&&rlSN(x.site)!==rlSN(site)&&x.start_time&&x.end_time}).forEach(function(x){
+        var a=jbM(x.start_time),b=jbM(x.end_time);if(a<E&&b>S)return;
+        var gap=b<=S?S-b:a-E,need=rlTravel(x.site,site);if(gap<need)w.push('🚗 '+nm(id)+': only '+gap+' min between '+x.site+' and '+site+' (travel time set to '+need+' min)')});
+    }
+  });
+  var seen={};
+  sel.forEach(function(id){rlPartners(id).forEach(function(t){
+    var k=Math.min(id,t)+'-'+Math.max(id,t);if(seen[k])return;
+    var together=sel.indexOf(t)>-1||(S!==null&&E!==null&&ex.some(function(x){return x.staff_id===t&&rlSN(x.site)===rlSN(site)&&x.start_time&&x.end_time&&jbM(x.start_time)<E&&jbM(x.end_time)>S}));
+    if(together){seen[k]=1;w.push('👥 '+nm(id)+' and '+nm(t)+' are marked not to work together')}})});
+  return w;
+}
+var _rlSS=saveShift;
+saveShift=async function(){
+  try{var w=await rlHandCheck();if(w.length&&!confirm('Please check before assigning:\n\n'+w.join('\n')+'\n\nAssign anyway?'))return}catch(e){}
+  return _rlSS.apply(this,arguments);
+};
+
+// ═══ v89: PLAN SEVERAL SITES TOGETHER + REVIEW PAGE + QUICK ADD + STAFF BY DAY ═══
+var JP={from:'',to:'',rows:[]},QA={rows:[]};
+function jbNeedOn(job,dw){
+  if(job._n>0)return job._n;
+  var p=String(job.staff_by_day||'').split(',').filter(Boolean);
+  for(var i=0;i<p.length;i++){var kv=p[i].split('=');if(+kv[0]===dw&&+kv[1]>0)return +kv[1]}
+  return job.staff_needed;
+}
+function jbNeedTxt(j){
+  var p=String(j.staff_by_day||'').split(',').filter(Boolean);
+  if(!p.length)return j.staff_needed+' staff';
+  return 'staff: '+p.map(function(x){var kv=x.split('=');return SK_DAYS[+kv[0]].slice(0,3)+' '+kv[1]}).join(', ')+' (others '+j.staff_needed+')';
+}
+// ---- job form: staff by day ----
+var _jbOpenV89=jbOpen;
+jbOpen=function(id){
+  _jbOpenV89.apply(this,arguments);
+  var j=id?JB.jobs.find(function(x){return x.id===id}):null,m={};
+  String((j&&j.staff_by_day)||'').split(',').filter(Boolean).forEach(function(x){var kv=x.split('=');m[+kv[0]]=kv[1]});
+  for(var d=1;d<=7;d++){var e=q('jbSD'+d);if(e)e.value=m[d]||''}
+};
+// ---- shared calculation for one job or many ----
+async function jbCompute(rows,f,t){
+  var base=await bkFetchAll('rpc_shifts','id','shift_date',jbS(jbD(f)-14),jbS(jbD(t)+14));
+  var lr=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',t).gte('end_date',f);
+  await skLoad();if(!RL.loaded)await rlLoad();
+  var leave=lr.data||[],virt=[],out=[];
+  rows.forEach(function(r){
+    var orig=JB.jobs.find(function(x){return x.id===r.id});if(!orig)return;
+    var job=Object.assign({},orig);
+    job.date_from=orig.date_from<f?f:orig.date_from;job.date_to=orig.date_to>t?t:orig.date_to;
+    if(job.date_from>job.date_to){out.push({job:job,items:[],gaps:[],dates:0});return}
+    if(r.n>0)job._n=r.n;
+    var plan=jbPlan(job,{shifts:base.concat(virt),leave:leave,ph:JB.ph});
+    plan.items.forEach(function(it){virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:job.site,job_id:job.id,status:'draft'})});
+    out.push({job:job,items:plan.items,gaps:plan.gaps,dates:plan.dates});
+  });
+  return {from:f,to:t,jobs:out,base:base,leave:leave,open:{},sw:null};
+}
+async function jbGen(id){
+  var job=JB.jobs.find(function(x){return x.id===id});if(!job)return;
+  if(!SK.skills.length&&(job.skill_ids||[]).length){toast('Skills are missing - open the Skills page first');return}
+  toast('Working out the draft…');
+  try{JB.rev=await jbCompute([{id:id,n:0}],job.date_from,job.date_to);jbShowRev()}catch(e){toast('Error: '+(e.message||e))}
+}
+// ---- plan several sites: picker ----
+function jbPlanOpen(){
+  var t=todayStr(),mon=jbS(jbD(t)-(jbDow(t)-1)+7);
+  JP={from:mon,to:jbS(jbD(mon)+6),rows:[]};
+  var ord=[];try{ord=JSON.parse(localStorage.getItem('rpc_jp_order')||'[]')}catch(e){}
+  var ids=JB.jobs.map(function(j){return j.id});
+  ids.sort(function(a,b){var ia=ord.indexOf(a),ib=ord.indexOf(b);if(ia<0)ia=999+ids.indexOf(a);if(ib<0)ib=999+ids.indexOf(b);return ia-ib});
+  JP.rows=ids.map(function(id){return {id:id,on:true,n:''}});
+  q('jpF').value=JP.from;q('jpT').value=JP.to;jpDraw();openM('JpM');
+}
+function jpDates(){
+  var f=q('jpF').value,t=q('jpT').value;if(!f)return;if(!t||t<f)t=f;
+  if(jbD(t)-jbD(f)>30){toast('Please keep it to 31 days or less');t=jbS(jbD(f)+30)}
+  JP.from=f;JP.to=t;q('jpT').value=t;jpDraw();
+}
+function jpDraw(){
+  var h='',shown=0;
+  JP.rows.forEach(function(r,i){
+    var j=JB.jobs.find(function(x){return x.id===r.id});if(!j)return;
+    if(j.date_to<JP.from||j.date_from>JP.to)return;shown++;
+    h+='<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--bd);padding:8px 0"><input type="checkbox" '+(r.on?'checked ':'')+'style="width:20px;height:20px;flex:none;accent-color:var(--nv2)" onchange="JP.rows['+i+'].on=this.checked">'
+     +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+esc(j.name||j.site)+'</div><div class="cs">'+esc(jbSumm(j))+'</div></div>'
+     +'<input type="number" min="1" placeholder="'+j.staff_needed+'" value="'+(r.n||'')+'" onchange="JP.rows['+i+'].n=parseInt(this.value)||0" style="width:46px;padding:6px 4px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)" title="Staff for this run">'
+     +'<div style="display:flex;flex-direction:column;gap:2px"><button class="ebtn" style="padding:2px 9px;font-size:12px" onclick="jpMove('+i+',-1)">▲</button><button class="ebtn" style="padding:2px 9px;font-size:12px" onclick="jpMove('+i+',1)">▼</button></div></div>'});
+  q('jpList').innerHTML=h||'<div class="cs" style="padding:10px 0">No jobs run in these dates.</div>';
+}
+function jpMove(i,d){
+  // move among the jobs that are currently shown
+  var vis=[];JP.rows.forEach(function(r,k){var j=JB.jobs.find(function(x){return x.id===r.id});if(j&&!(j.date_to<JP.from||j.date_from>JP.to))vis.push(k)});
+  var p=vis.indexOf(i),n=p+d;if(p<0||n<0||n>=vis.length)return;
+  var a=vis[p],b=vis[n],t=JP.rows[a];JP.rows[a]=JP.rows[b];JP.rows[b]=t;jpDraw();
+}
+async function jpRun(){
+  var sel=JP.rows.filter(function(r){return r.on&&JB.jobs.some(function(j){return j.id===r.id&&!(j.date_to<JP.from||j.date_from>JP.to)})});
+  if(!sel.length){toast('Tick at least one site');return}
+  try{localStorage.setItem('rpc_jp_order',JSON.stringify(JP.rows.map(function(r){return r.id})))}catch(e){}
+  if(!SK.skills.length&&sel.some(function(r){var j=JB.jobs.find(function(x){return x.id===r.id});return (j.skill_ids||[]).length})){toast('Skills are missing - open the Skills page first');return}
+  toast('Working out the plan…');
+  try{JB.rev=await jbCompute(sel,JP.from,JP.to);closeM('JpM');jbShowRev()}catch(e){toast('Error: '+(e.message||e))}
+}
+// ---- review page ----
+function jbRevGaps(J){var n=0;J.gaps.forEach(function(g){n+=g.missing>0?g.missing:((g.leader||g.van)?0:1)});return n}
+function jbShowRev(){
+  var R=JB.rev;R.jobs.forEach(function(J,i){R.open[i]=R.jobs.length<=2||jbRevGaps(J)>0});
+  goPage('jbrev');rvDraw();var p=q('p-jbrev');if(p)p.scrollTop=0;
+}
+function rvTog(i){JB.rev.open[i]=!JB.rev.open[i];rvDraw()}
+function rvOn(ji,i,on){JB.rev.jobs[ji].items[i].on=on;rvDraw()}
+function rvDraw(){
+  var R=JB.rev;if(!R)return;var p=q('p-jbrev'),st=p?p.scrollTop:0;
+  var tot=0,wn=0,gp=0,att=[];
+  var h='';
+  R.jobs.forEach(function(J,ji){
+    var on=J.items.filter(function(x){return x.on}),w=on.filter(function(x){return x.warns.length}).length,g=jbRevGaps(J);
+    tot+=on.length;wn+=w;gp+=g;
+    if(g>0)att.push('<div style="font-size:12px;color:var(--rd);margin-top:3px">⛔ <b>'+esc(J.job.name||J.job.site)+'</b>: '+J.gaps.filter(function(x){return x.missing>0}).map(function(x){return esc(jbDayName(x.date))+' (short '+x.missing+')'}).join(', ')+'</div>');
+    var by={};J.items.forEach(function(it,i){it._i=i;(by[it.date]=by[it.date]||{items:[],gaps:[]}).items.push(it)});J.gaps.forEach(function(x,gi){x._i=gi;(by[x.date]=by[x.date]||{items:[],gaps:[]}).gaps.push(x)});
+    var open=R.open[ji];
+    h+='<div class="card" style="padding:0;margin-bottom:10px;overflow:hidden"><div onclick="rvTog('+ji+')" style="display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:var(--tx)">'+esc(J.job.name||J.job.site)+(J.job.name?' <span style="font-weight:500;color:var(--t3)">· '+esc(J.job.site)+'</span>':'')+'</div><div class="cs">'+on.length+' shift'+(on.length===1?'':'s')+(w?' · <span style="color:#b34700">'+w+' warning'+(w===1?'':'s')+'</span>':'')+(g?' · <span style="color:var(--rd)">'+g+' empty</span>':'')+(J.dates===0?' · no dates in this range':'')+'</div></div><div style="font-size:16px;color:var(--t2)">'+(open?'▾':'▸')+'</div></div>';
+    if(open){
+      h+='<div style="padding:0 14px 8px">';
+      var dates=Object.keys(by).sort();
+      if(!dates.length)h+='<div class="cs" style="padding:6px 0">Nothing to do: every date already has its staff.</div>';
+      dates.forEach(function(d){
+        h+='<div style="border-top:1px solid var(--bd);padding:8px 0"><div style="font-size:12px;font-weight:800;color:var(--nv)">'+esc(jbDayName(d))+'</div>';
+        by[d].items.forEach(function(it){
+          h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="rvOn('+ji+','+it._i+',this.checked)"><div style="flex:1;min-width:0"><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x)+'</div>'}).join('')+'</div><button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvSwap('+ji+','+it._i+')">Swap</button></div>'});
+        by[d].gaps.forEach(function(x){h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><div style="flex:1;font-size:12px;color:var(--rd)">⛔ '+esc(x.text)+'</div>'+(x.missing>0?'<button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvFill('+ji+','+x._i+')">+ Fill</button>':'')+'</div>'});
+        h+='</div>'});
+      h+='</div>';
+    }
+    h+='</div>';
+  });
+  q('rvSum').innerHTML='<div style="font-size:14px"><b>'+tot+'</b> shift'+(tot===1?'':'s')+' to create across <b>'+R.jobs.length+'</b> site'+(R.jobs.length===1?'':'s')+'</div><div style="font-size:13px;margin-top:2px"><span style="color:#b34700"><b>'+wn+'</b> with warnings</span> · <span style="color:var(--rd)"><b>'+gp+'</b> places empty</span></div>'+att.join('')+'<div class="cs" style="margin-top:6px">Nothing is saved yet. Untick a shift to leave it out, tap Swap to change the person, or + Fill to choose someone for an empty place.</div>';
+  q('rvBody').innerHTML=h;
+  q('rvGo').style.display=tot?'':'none';
+  if(p)p.scrollTop=st;
+}
+function rvBack(){
+  var R=JB.rev;if(R&&R.jobs.some(function(J){return J.items.length})&&!confirm('Leave without saving? Nothing has been created yet.'))return;
+  JB.rev=null;goPage('jobs');try{jbRender()}catch(e){}
+}
+// ---- swap / fill ----
+function rvProbe(ji,date,excl){
+  var R=JB.rev,J=R.jobs[ji],virt=[];
+  R.jobs.forEach(function(JJ,k){JJ.items.forEach(function(it,i){if(!it.on||(k===ji&&i===excl))return;virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:JJ.job.site,job_id:JJ.job.id,status:'draft'})})});
+  var job=Object.assign({},J.job,{kind:'once',date_from:date,date_to:date,staff_needed:1,staff_by_day:null,_n:1,staff_ids:[],need_leader:false});
+  var D={shifts:R.base.concat(virt),leave:R.leave,ph:JB.ph,probe:true};
+  jbPlan(job,D);return D.probeOut||[];
+}
+function rvSwap(ji,i){var it=JB.rev.jobs[ji].items[i];rvPick(ji,it.date,i,-1)}
+function rvFill(ji,gi){var g=JB.rev.jobs[ji].gaps[gi];rvPick(ji,g.date,-1,gi)}
+function rvPick(ji,date,idx,gi){
+  var list=rvProbe(ji,date,idx),R=JB.rev,J=R.jobs[ji],cur=idx>-1?J.items[idx].staff_id:0;
+  list=list.filter(function(x){return x.id!==cur});
+  R.sw={ji:ji,date:date,idx:idx,gi:gi,list:list};
+  q('swT').textContent=(idx>-1?'Swap '+J.items[idx].name:'Fill an empty place')+' · '+jbDayName(date);
+  q('swS').textContent=(J.job.name||J.job.site);
+  var av=[],pw=[],no=[];
+  list.forEach(function(x,k){if(x.a.ok)av.push(k);else if(x.m.ok)pw.push(k);else no.push(k)});
+  av.sort(function(a,b){return (list[a].a.pend?1:0)-(list[b].a.pend?1:0)||list[a].a.score-list[b].a.score});
+  var row=function(k,kind){var x=list[k],r=kind==='av'?x.a:x.m,tm=r.S!==undefined&&r.S!==null?' <span style="font-weight:500;color:var(--t3)">'+jbT(r.S)+' – '+jbT(r.E)+'</span>':'';
+    var sub=kind==='av'?r.warns.map(function(w){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(w)+'</div>'}).join(''):kind==='pw'?'<div style="font-size:11px;color:#b34700">Not normally picked: '+esc(x.a.why)+'</div>'+r.warns.map(function(w){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(w)+'</div>'}).join(''):'<div style="font-size:11px;color:var(--t3)">'+esc(x.m.why||x.a.why)+'</div>';
+    return '<div style="display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid var(--bd);padding:8px 0'+(kind==='no'?';opacity:.6':'')+'"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+esc(x.name)+tm+'</div>'+sub+'</div>'+(kind==='no'?'':'<button class="btn '+(kind==='av'?'tl':'sc')+'" style="margin:0;width:auto;padding:7px 14px;font-size:13px" onclick="rvChoose('+k+')">Choose</button>')+'</div>'};
+  var h='';
+  h+='<div class="cs" style="font-weight:800;margin-top:4px">Available ('+av.length+')</div>'+(av.map(function(k){return row(k,'av')}).join('')||'<div class="cs" style="padding:6px 0">Nobody is free at that time.</div>');
+  if(pw.length)h+='<div class="cs" style="font-weight:800;margin-top:10px">Possible, with a warning ('+pw.length+')</div>'+pw.map(function(k){return row(k,'pw')}).join('');
+  if(no.length)h+='<div class="cs" style="font-weight:800;margin-top:10px">Not available ('+no.length+')</div>'+no.map(function(k){return row(k,'no')}).join('');
+  q('swL').innerHTML=h;openM('SwM');
+}
+function rvChoose(k){
+  var R=JB.rev,S=R.sw,J=R.jobs[S.ji],x=S.list[k],r=x.a.ok?x.a:x.m,w=r.warns.slice();
+  if(!x.a.ok)w.unshift('Not normally picked: '+x.a.why);
+  var dw=jbDow(S.date);if(dw>=6)w.push(dw===6?'Saturday':'Sunday');
+  var ph=JB.ph.find(function(p){return p.hol_date===S.date});if(ph)w.push('Public holiday: '+(ph.name||''));
+  var it={date:S.date,staff_id:x.id,name:x.name,s:r.S,e:r.E,warns:w,on:true};
+  if(S.idx>-1)J.items[S.idx]=it;
+  else{J.items.push(it);var g=J.gaps[S.gi];if(g){g.missing--;if(g.missing<=0)J.gaps.splice(S.gi,1);else g.text='Still '+g.missing+' more to fill'}}
+  R.sw=null;closeM('SwM');rvDraw();
+}
+// ---- save ----
+async function rvSave(publish){
+  var R=JB.rev;if(!R)return;
+  var rows=[],staffSet={};
+  R.jobs.forEach(function(J){
+    var site=(allSites||[]).find(function(x){return x.name===J.job.site})||{};
+    J.items.filter(function(i){return i.on}).forEach(function(it){
+      var r={staff_id:it.staff_id,site:J.job.site,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),status:publish?'published':'draft',job_id:J.job.id};
+      if(J.job.description)r.description=J.job.description;
+      ['site_contact_name','site_contact_phone','parking','alarm_info','watch_out','lockbox'].forEach(function(k){if(site[k])r[k]=site[k]});
+      rows.push(r);staffSet[it.staff_id]=1});
+  });
+  if(!rows.length){toast('Nothing ticked');return}
+  var gp=0;R.jobs.forEach(function(J){gp+=jbRevGaps(J)});
+  if(gp&&!confirm(gp+' place'+(gp===1?' is':'s are')+' still empty. Save anyway?'))return;
+  var ns=Object.keys(staffSet).length;
+  if(publish&&!confirm('Publish '+rows.length+' shift'+(rows.length===1?'':'s')+' now?\n\n'+ns+' staff member'+(ns===1?'':'s')+' will be notified straight away.'))return;
+  var b1=q('rvB1'),b2=q('rvB2');b1.disabled=b2.disabled=true;
+  try{
+    for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50));if(r.error)throw r.error}
+    if(publish){
+      var per={};rows.forEach(function(s){(per[s.staff_id]=per[s.staff_id]||[]).push(s)});
+      for(var sid in per){var l=per[sid].sort(function(a,b){return a.shift_date<b.shift_date?-1:1});
+        var msg=l.length===1?('Your shift at '+l[0].site+' on '+fmtDate(l[0].shift_date)+' is now confirmed.'):(l.length+' shifts are now confirmed: '+fmtDate(l[0].shift_date)+' to '+fmtDate(l[l.length-1].shift_date)+'. Check your Roster.');
+        try{await db.from('rpc_notifications').insert({staff_id:+sid,title:'Shifts Confirmed ✅',message:msg,icon:'📅',is_read:false})}catch(e2){}}
+    }
+  }catch(e){b1.disabled=b2.disabled=false;toast(/job_id/i.test((e&&e.message)||'')?'Run the Jobs SQL first':'Error: '+((e&&e.message)||e));return}
+  b1.disabled=b2.disabled=false;
+  var f=R.from,t=R.to;JB.rev=null;await jbLoad();
+  BLK.mode='range';BLK.from=f;BLK.to=jbD(t)-jbD(f)>30?jbS(jbD(f)+30):t;BLK.stat='both';
+  goPage('roster');setRV('blocks');
+  toast(publish?rows.length+' shifts published ✅ staff notified':rows.length+' draft shifts saved ✅ — check them here, then publish');
+}
+// ---- quick add sites ----
+function qaOpen(){
+  var t=todayStr();q('qaF').value=jbS(jbD(t)-(jbDow(t)-1)+7);q('qaT').value=jbS(jbD(t)-(jbDow(t)-1)+7+27);
+  q('qaSites').innerHTML=(allSites||[]).map(function(s){return '<option value="'+esc(s.name)+'">'}).join('');
+  QA.rows=[qaNew()];qaDraw();openM('QaM');
+}
+function qaNew(){return {site:'',n:1,s:'06:00',e:'09:00',days:[1,2,3,4,5]}}
+function qaAdd(){QA.rows.push(qaNew());qaDraw()}
+function qaDel(i){QA.rows.splice(i,1);if(!QA.rows.length)QA.rows.push(qaNew());qaDraw()}
+function qaDay(i,d){var a=QA.rows[i].days,p=a.indexOf(d);if(p>-1)a.splice(p,1);else a.push(d);qaDraw()}
+function qaDraw(){
+  q('qaRows').innerHTML=QA.rows.map(function(r,i){
+    var chips='';for(var d=1;d<=7;d++){var on=r.days.indexOf(d)>-1;chips+='<button onclick="qaDay('+i+','+d+')" style="flex:1;border:1.5px solid '+(on?'var(--nv)':'var(--bd)')+';background:'+(on?'var(--nv)':'var(--sf)')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:8px;padding:7px 0;font-size:11px;font-weight:700;font-family:var(--fn)">'+SK_DAYS[d].slice(0,3)+'</button>'}
+    return '<div style="border:1px solid var(--bd);border-radius:var(--rs);padding:10px;margin-bottom:10px"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="mi" list="qaSites" autocomplete="off" placeholder="Site (start typing)…" value="'+esc(r.site)+'" onchange="QA.rows['+i+'].site=this.value" style="margin:0;flex:1;min-width:0"><button class="dbtn" onclick="qaDel('+i+')">✕</button></div>'
+     +'<div class="mrow" style="margin-bottom:6px"><div style="flex:1"><div class="cs">Staff</div><input class="mi" type="number" min="1" value="'+r.n+'" onchange="QA.rows['+i+'].n=parseInt(this.value)||0" style="margin:0"></div><div style="flex:1.3"><div class="cs">Start</div><input class="mi" type="time" value="'+r.s+'" onchange="QA.rows['+i+'].s=this.value" style="margin:0"></div><div style="flex:1.3"><div class="cs">Finish</div><input class="mi" type="time" value="'+r.e+'" onchange="QA.rows['+i+'].e=this.value" style="margin:0"></div></div>'
+     +'<div style="display:flex;gap:4px">'+chips+'</div></div>'}).join('');
+}
+async function qaSave(){
+  var f=q('qaF').value,t=q('qaT').value;
+  if(!f||!t){toast('Choose the from and to dates');return}
+  if(t<f){toast('The end date is before the start date');return}
+  if(jbD(t)-jbD(f)>92){toast('Please keep jobs to 3 months or less');return}
+  var out=[];
+  for(var i=0;i<QA.rows.length;i++){
+    var r=QA.rows[i],nm=rlSiteName(r.site),lab='Row '+(i+1)+': ';
+    if(!r.site&&QA.rows.length>1&&!r.days.length)continue;
+    if(!nm){toast(lab+'choose the site from the list (start typing its name)');return}
+    if(!(r.n>=1)){toast(lab+'staff must be at least 1');return}
+    if(!r.s||!r.e||r.e<=r.s){toast(lab+'the finish time must be after the start time');return}
+    if(!r.days.length){toast(lab+'tick at least one day');return}
+    out.push({site:nm,kind:'recurring',date_from:f,date_to:t,days:r.days.slice().sort().join(','),ph_mode:'normal',time_mode:'fixed',start_time:r.s,end_time:r.e,hours:null,win_start:null,win_end:null,staff_needed:r.n,need_leader:false,solo:false,skill_ids:[],staff_ids:[],name:null,description:null});
+  }
+  if(!out.length){toast('Add at least one site');return}
+  var rr=await db.from('rpc_jobs').insert(out);if(rr.error){toast('Error: '+rr.error.message);return}
+  closeM('QaM');await jbLoad();jbRender();toast(out.length+' job'+(out.length===1?'':'s')+' created ✅ — tap "Plan several sites together"');
+}
+
+// ═══ v90: TODAY VIEW (admin Home) + ROSTER GAPS ═══
+var TD={open:false,jobs:null,ph:null,at:0},GP={span:7,from:'',to:'',data:null};
+function tdPerthMin(){var p=new Date().toLocaleTimeString('en-GB',{timeZone:'Australia/Perth',hour:'2-digit',minute:'2-digit',hour12:false}).split(':');return (+p[0])*60+(+p[1])}
+function tdClock(ts){return new Date(ts).toLocaleTimeString('en-AU',{timeZone:'Australia/Perth',hour:'numeric',minute:'2-digit',hour12:true}).replace(' ','').toLowerCase()}
+// dates a job applies to inside [f,t] (same rules as the auto-roster)
+function jbDatesFor(job,f,t,phMap){
+  var days=String(job.days||'').split(',').filter(Boolean).map(Number),out=[];
+  if(job.kind==='once'){if(job.date_from>=f&&job.date_from<=t)out.push(job.date_from);return out}
+  var a=Math.max(jbD(job.date_from),jbD(f)),b=Math.min(jbD(job.date_to),jbD(t));
+  for(var n=a;n<=b;n++){var ds=jbS(n),dw=jbDow(ds),ph=phMap[ds];
+    if(job.ph_mode==='only'){if(ph)out.push(ds)}else if(job.ph_mode==='skip'&&ph)continue;else if(days.indexOf(dw)>-1)out.push(ds)}
+  return out;
+}
+function jbGapList(jobs,ph,shifts,f,t){
+  var phMap={};(ph||[]).forEach(function(p){phMap[p.hol_date]=p.name||'Public holiday'});var out=[];
+  jobs.forEach(function(j){
+    jbDatesFor(j,f,t,phMap).forEach(function(d){
+      var tgt=jbNeedOn(j,jbDow(d)),have=shifts.filter(function(s){return s.job_id===j.id&&s.shift_date===d}).length;
+      if(have<tgt)out.push({job:j,date:d,tgt:tgt,have:have,need:tgt-have})});
+  });
+  return out.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.job.site<b.job.site?-1:1)});
+}
+async function tdJobs(){
+  if(TD.jobs&&Date.now()-TD.at<300000)return;
+  try{var r=await Promise.all([db.from('rpc_jobs').select('*'),db.from('rpc_public_holidays').select('*')]);
+    TD.jobs=r[0].error?[]:(r[0].data||[]);TD.ph=r[1].error?[]:(r[1].data||[]);TD.at=Date.now()}catch(e){TD.jobs=[];TD.ph=[];TD.at=Date.now()}
+}
+async function tdLoad(){
+  var el=q('TodayDiv');if(!el||!CU||!CU.is_admin)return;
+  var today=todayStr();
+  try{
+    await tdJobs();
+    var r=await Promise.all([db.from('rpc_shifts').select('*').eq('shift_date',today),db.from('rpc_attendance').select('*').eq('shift_date',today).order('created_at'),db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',today).gte('end_date',today),db.from('rpc_unavail').select('*').lte('start_date',today).gte('end_date',today)]);
+    var shifts=r[0].data||[],att=r[1].data||[],lv=r[2].data||[],un=r[3].error?[]:(r[3].data||[]);
+    var now=tdPerthMin(),rows=[],cnt={in:0,done:0,late:0,wait:0,draft:0};
+    shifts.slice().sort(function(a,b){return String(a.start_time||'')<String(b.start_time||'')?-1:1}).forEach(function(s){
+      var st=allStaff.find(function(x){return x.id===s.staff_id}),nm=st?st.name:'Staff #'+s.staff_id;
+      var mine=att.filter(function(a){return a.staff_id===s.staff_id}),ins=mine.filter(function(a){return a.action==='Signed in'}),outs=mine.filter(function(a){return a.action==='Signed out'});
+      var sm=jbM(s.start_time),status,col;
+      if(s.status==='draft'){status='Draft (not published)';col='var(--t3)';cnt.draft++}
+      else if(ins.length&&outs.length&&outs[outs.length-1].created_at>ins[ins.length-1].created_at){status='✔ Finished '+tdClock(outs[outs.length-1].created_at);col='var(--t2)';cnt.done++}
+      else if(ins.length){status='✅ In since '+tdClock(ins[ins.length-1].created_at);col='var(--tl)';cnt.in++}
+      else if(sm!==null&&now>=sm+10){status='🔴 Not signed in ('+((now-sm)>=60?Math.floor((now-sm)/60)+'h '+((now-sm)%60)+'m':(now-sm)+' min')+' late)';col='var(--rd)';cnt.late++}
+      else if(sm!==null&&now>=sm){status='⏳ Due to start';col='#b34700';cnt.wait++}
+      else{status='⏳ Starts '+(s.start_time?skT(String(s.start_time).slice(0,5)):'');col='var(--t2)';cnt.wait++}
+      rows.push({site:s.site||'(no site)',nm:nm,t:(s.start_time?skT(String(s.start_time).slice(0,5)):'')+(s.end_time?'–'+skT(String(s.end_time).slice(0,5)):''),status:status,col:col});
+    });
+    var gaps=jbGapList(TD.jobs||[],TD.ph||[],shifts,today,today);
+    var nGap=0;gaps.forEach(function(g){nGap+=g.need});
+    var onLv=lv.map(function(l){var s=allStaff.find(function(x){return x.id===l.staff_id});return s?s.name:null}).filter(Boolean);
+    var unv=un.map(function(u){var s=allStaff.find(function(x){return x.id===u.staff_id});return s?s.name+(u.note&&!u.start_time?' ('+u.note+')':'')+(u.start_time?' '+skT(String(u.start_time).slice(0,5))+'–'+skT(String(u.end_time).slice(0,5)):''):null}).filter(Boolean);
+    var pub=rows.length-cnt.draft;
+    var sum='<b>'+pub+'</b> shift'+(pub===1?'':'s')+' · <span style="color:var(--tl)"><b>'+cnt.in+'</b> in</span>'+(cnt.done?' · <b>'+cnt.done+'</b> finished':'')+(cnt.late?' · <span style="color:var(--rd)"><b>'+cnt.late+'</b> late</span>':'')+(nGap?' · <span style="color:var(--rd)"><b>'+nGap+'</b> empty</span>':'');
+    var h='<div class="card" style="padding:0;margin-bottom:12px;overflow:hidden"><div onclick="TD.open=!TD.open;tdLoad()" style="display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--t3)">📅 TODAY</div><div style="font-size:13px;color:var(--tx);margin-top:2px">'+sum+'</div></div><div style="font-size:16px;color:var(--t2)">'+(TD.open?'▾':'▸')+'</div></div>';
+    if(TD.open){
+      h+='<div style="padding:0 14px 10px;border-top:1px solid var(--bd)">';
+      if(!rows.length&&!gaps.length)h+='<div class="cs" style="padding:10px 0">No shifts today.</div>';
+      var bySite={};rows.forEach(function(x){(bySite[x.site]=bySite[x.site]||[]).push(x)});
+      Object.keys(bySite).sort().forEach(function(site){
+        h+='<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div style="font-size:12px;font-weight:800;color:var(--nv)">📍 '+esc(site)+'</div>'+bySite[site].map(function(x){return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0"><div style="color:var(--tx)"><b>'+esc(x.nm)+'</b> <span style="color:var(--t3)">'+esc(x.t)+'</span></div><div style="color:'+x.col+';font-weight:600;text-align:right">'+esc(x.status)+'</div></div>'}).join('')+'</div>'});
+      gaps.forEach(function(g){h+='<div style="font-size:13px;color:var(--rd);padding:6px 0">⛔ <b>'+esc(g.job.name||g.job.site)+'</b>: '+g.have+' of '+g.tgt+' filled (short '+g.need+')</div>'});
+      if(onLv.length)h+='<div style="font-size:13px;padding:6px 0;color:var(--tx)">🌴 <b>On leave:</b> '+esc(onLv.join(', '))+'</div>';
+      if(unv.length)h+='<div style="font-size:13px;padding:6px 0;color:var(--tx)">⛔ <b>Not available today:</b> '+esc(unv.join(', '))+'</div>';
+      h+='<button class="btn sc" style="margin:8px 0 0;padding:10px;font-size:13px" onclick="openGaps()">🕳️ Roster gaps for this week</button></div>';
+    }
+    el.innerHTML=h+'</div>';
+  }catch(e){el.innerHTML=''}
+}
+// ---- Roster gaps page ----
+function gpRange(){
+  if(!GP.from){var t=todayStr();GP.from=jbS(jbD(t)-(jbDow(t)-1))}
+  GP.to=jbS(jbD(GP.from)+GP.span-1);
+}
+async function openGaps(){
+  GP.span=7;GP.from='';gpRange();goPage('gaps');await gpLoad();
+}
+function gpSpan(n){GP.span=n;gpRange();gpLoad()}
+function gpNav(d){GP.from=jbS(jbD(GP.from)+d*GP.span);gpRange();gpLoad()}
+async function gpLoad(){
+  gpRange();var f=GP.from,t=GP.to;
+  q('GpC').innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
+  try{
+    await Promise.all([jbLoad(),skLoad()]);
+    var shifts=await bkFetchAll('rpc_shifts','id','shift_date',f,t);
+    var lr=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',t).gte('end_date',f);
+    GP.data={shifts:shifts,leave:lr.data||[]};gpDraw();
+  }catch(e){q('GpC').innerHTML='<div class="card" style="padding:14px;font-size:13px">⚠️ Could not load: '+esc((e&&e.message)||String(e))+'</div>'}
+}
+function gpDraw(){
+  var f=GP.from,t=GP.to,D=GP.data,sh=D.shifts,staff=allStaff.filter(function(s){return !s.is_admin});
+  var lab=GP.span===7?(fmtDate(f)+' – '+fmtDate(t)):(fmtDate(f)+' – '+fmtDate(t));
+  var btn=function(on,l,fn){return '<button onclick="'+fn+'" style="flex:1 1 auto;border:1.5px solid '+(on?'var(--nv)':'var(--bd)')+';background:'+(on?'var(--nv)':'var(--sf)')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:8px;padding:8px 6px;font-size:12px;font-weight:700;font-family:var(--fn)">'+l+'</button>'};
+  var h='<div style="display:flex;gap:6px;margin-bottom:8px">'+btn(GP.span===7,'1 week','gpSpan(7)')+btn(GP.span===14,'2 weeks','gpSpan(14)')+btn(GP.span===28,'4 weeks','gpSpan(28)')+'</div>'
+   +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><button class="ebtn" style="font-size:16px;padding:6px 14px" onclick="gpNav(-1)">◀</button><div style="flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--tx)">'+esc(lab)+'</div><button class="ebtn" style="font-size:16px;padding:6px 14px" onclick="gpNav(1)">▶</button></div>';
+  // 1 empty places
+  var gaps=jbGapList(JB.jobs,JB.ph,sh,f,t).filter(function(g){return g.date>=todayStr()}),nG=0;gaps.forEach(function(g){nG+=g.need});
+  h+='<div class="sl">Empty places ('+nG+')</div><div class="card">'+(gaps.length?gaps.map(function(g){return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+esc(jbDayName(g.date))+' · '+esc(g.job.name||g.job.site)+'</div><div class="cs">'+g.have+' of '+g.tgt+' filled · <span style="color:var(--rd);font-weight:700">short '+g.need+'</span></div></div></div>'}).join('')+'<div style="padding:10px 14px"><button class="btn tl" style="margin:0" onclick="gpPlan()">🗓️ Plan these dates</button></div>':'<div class="cr"><div class="cs">✅ Every job has its staff in these dates (past days are not counted).</div></div>')+'</div>';
+  // 2 drafts
+  var dr=sh.filter(function(s){return s.status==='draft'}),byD={};dr.forEach(function(s){(byD[s.shift_date]=byD[s.shift_date]||[]).push(s)});
+  h+='<div class="sl" style="margin-top:16px">Drafts not published ('+dr.length+')</div><div class="card">'+(dr.length?Object.keys(byD).sort().map(function(d){var sites=Array.from(new Set(byD[d].map(function(s){return s.site||'?'})));return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+esc(jbDayName(d))+' · '+byD[d].length+' draft'+(byD[d].length===1?'':'s')+'</div><div class="cs">'+esc(sites.slice(0,4).join(', ')+(sites.length>4?' +'+(sites.length-4)+' more':''))+'</div></div></div>'}).join('')+'<div style="padding:10px 14px"><button class="btn nv" style="margin:0" onclick="gpDrafts()">🧱 Show the drafts in Blocks</button></div>':'<div class="cr"><div class="cs">✅ Nothing waiting to be published.</div></div>')+'</div>';
+  // 3 clashes
+  var cl=[];
+  sh.forEach(function(s){
+    var st=allStaff.find(function(x){return x.id===s.staff_id}),nm=st?st.name:'Staff #'+s.staff_id;
+    if(D.leave.some(function(l){return l.staff_id===s.staff_id&&l.start_date<=s.shift_date&&l.end_date>=s.shift_date}))cl.push({d:s.shift_date,t:'🌴 '+nm+' is on approved leave but rostered at '+(s.site||'a site')});
+    var a=jbM(s.start_time),b=jbM(s.end_time);
+    skUnavAt(s.staff_id,s.shift_date).forEach(function(u){if(skUnWhole(u)||a===null||b===null||(jbM(u.start_time)<b&&jbM(u.end_time)>a))cl.push({d:s.shift_date,t:'⛔ '+nm+' is marked not available'+(skUnWhole(u)?'':' '+skT(String(u.start_time).slice(0,5))+'–'+skT(String(u.end_time).slice(0,5)))+' but rostered at '+(s.site||'a site')})});
+  });
+  cl.sort(function(a,b){return a.d<b.d?-1:1});
+  h+='<div class="sl" style="margin-top:16px">Clashes ('+cl.length+')</div><div class="card">'+(cl.length?cl.map(function(c){return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl" style="font-size:13px">'+esc(c.t)+'</div><div class="cs">'+esc(jbDayName(c.d))+'</div></div></div>'}).join(''):'<div class="cr"><div class="cs">✅ Nobody is rostered on leave or on a day they marked unavailable.</div></div>')+'</div>';
+  // 4 no shifts
+  var hrs={};sh.forEach(function(s){hrs[s.staff_id]=(hrs[s.staff_id]||0)+1});
+  var none=staff.filter(function(s){return !hrs[s.id]}).map(function(s){var onl=D.leave.some(function(l){return l.staff_id===s.id&&l.start_date<=f&&l.end_date>=t});return s.name+(onl?' (on leave)':'')});
+  h+='<div class="sl" style="margin-top:16px">Staff with no shifts ('+none.length+')</div><div class="card">'+(none.length?'<div class="cr"><div class="cs" style="color:var(--tx);line-height:1.6">'+esc(none.join(', '))+'</div></div>':'<div class="cr"><div class="cs">✅ Everyone has at least one shift.</div></div>')+'</div>';
+  h+='<div class="cs" style="margin-top:10px;line-height:1.5">Empty places are worked out from your Jobs. A site with no job set up will not show here.</div><div style="height:150px"></div>';
+  q('GpC').innerHTML=h;
+}
+function gpPlan(){
+  jbPlanOpen();q('jpF').value=GP.from;q('jpT').value=GP.to;jpDates();
+  var gj={};jbGapList(JB.jobs,JB.ph,GP.data.shifts,GP.from,GP.to).forEach(function(g){if(g.date>=todayStr())gj[g.job.id]=1});
+  JP.rows.forEach(function(r){r.on=!!gj[r.id]});jpDraw();
+}
+function gpDrafts(){
+  BLK.mode='range';BLK.from=GP.from;BLK.to=jbD(GP.to)-jbD(GP.from)>30?jbS(jbD(GP.from)+30):GP.to;BLK.stat='draft';
+  goPage('roster');setRV('blocks');
+}
+
+// ═══ v91: REPLACE (sick call) + REQUIRED-DOCUMENT WARNING + PENDING-LEAVE WARNING ═══
+var DQ={must:{},pend:[],at:0,ok:false};
+function dqPend(sid,date){return (DQ.pend||[]).find(function(l){return l.staff_id===sid&&l.start_date<=date&&l.end_date>=date})}
+function dqDocTxt(sid){var d=DQ.must[sid];if(!d||!d.length)return '';return d.slice(0,2).join(', ')+(d.length>2?' +'+(d.length-2)+' more':'')}
+async function dqLoad(force){
+  if(!force&&DQ.ok&&Date.now()-DQ.at<60000)return;
+  var must={},pend=[];
+  try{
+    var r=await Promise.all([db.from('rpc_documents').select('*'),db.from('rpc_doc_folders').select('*'),db.from('rpc_signed_docs').select('*'),db.from('rpc_policy_reads').select('*'),db.from('rpc_folder_access').select('folder_id,staff_id'),db.from('rpc_doc_assign').select('doc_id,staff_id,must_before_shift,due_date'),db.from('rpc_leave').select('staff_id,start_date,end_date,status').eq('status','pending')]);
+    if(!r[6].error)pend=r[6].data||[];
+    if(!r[0].error&&!r[1].error){
+      var ar=r[5];if(ar.error)ar=await db.from('rpc_doc_assign').select('doc_id,staff_id');
+      var accMap={},asgIds={};_asgRq={};
+      (r[4].data||[]).forEach(function(x){(accMap[x.folder_id]=accMap[x.folder_id]||[]).push(x.staff_id)});
+      (ar.data||[]).forEach(function(x){(asgIds[x.doc_id]=asgIds[x.doc_id]||[]).push(x.staff_id);(_asgRq[x.doc_id]=_asgRq[x.doc_id]||{})[x.staff_id]=x});
+      var A=trkCompute(r[0].data||[],r[1].data||[],r[2].data||[],accMap,asgIds,r[3].data||[]);
+      A.rows.forEach(function(row){Object.keys(row.cells).forEach(function(i){if(row.cells[i].st==='must'){(must[i]=must[i]||[]).push(row.d.name)}})});
+    }
+    DQ.ok=true;
+  }catch(e){}
+  DQ.must=must;DQ.pend=pend;DQ.at=Date.now();
+}
+// the planner always loads this first
+var _dqJbC=jbCompute;
+jbCompute=async function(){try{await dqLoad()}catch(e){}return _dqJbC.apply(this,arguments)};
+// manual shifts: add the two new warnings to the existing "please check" box
+var _dqHC=rlHandCheck;
+rlHandCheck=async function(){
+  var w=await _dqHC.apply(this,arguments);
+  try{
+    var sel=Array.from(q('shSt').querySelectorAll('input[type=checkbox]:checked')).map(function(o){return parseInt(o.value)}),date=q('shDt').value;
+    if(sel.length&&date){
+      await dqLoad();
+      sel.forEach(function(id){
+        var p=dqPend(id,date);if(p)w.push('📝 '+rlStaffName(id)+' has a leave request waiting for approval ('+fmtDate(p.start_date)+(p.end_date!==p.start_date?' – '+fmtDate(p.end_date):'')+')');
+        var d=dqDocTxt(id);if(d)w.push('📄 '+rlStaffName(id)+' has not finished a required document: '+d);
+      });
+    }
+  }catch(e){}
+  return w;
+};
+// ---- Replace (sick call) from the Edit Shift screen ----
+var RP={list:[],sh:null,date:''};
+async function rpOpen(){
+  var sh=currentEditShift;if(!sh)return;
+  var date=q('esDt').value,st=q('esSt').value,en=q('esEt').value;
+  if(!date||!st||!en){toast('Set the date and the start and end times first');return}
+  RP={list:[],sh:sh,date:date};
+  q('rpT').textContent='Replace '+esStaffName(sh.staff_id);
+  q('rpS').textContent=sh.site+' · '+fmtDate(date)+' · '+fmt12(st)+' – '+fmt12(en);
+  q('rpL').innerHTML='<div class="loader"><div class="spin"></div>Checking who is free…</div>';openM('RpM');
+  try{
+    await skLoad();if(!RL.loaded)await rlLoad();await dqLoad(true);
+    var base=await bkFetchAll('rpc_shifts','id','shift_date',jbS(jbD(date)-14),jbS(jbD(date)+14));
+    base=base.filter(function(x){return x.id!==sh.id});
+    var lr=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',date).gte('end_date',date);
+    var ph=[];try{var pr=await db.from('rpc_public_holidays').select('*');ph=pr.data||[]}catch(e){}
+    if(RP.sh!==sh||q('RpM').className.indexOf('on')<0)return;
+    var orig=(sh.job_id&&JB.jobs)?JB.jobs.find(function(j){return j.id===sh.job_id}):null;
+    var job=Object.assign({},orig||{},{id:sh.job_id||0,site:sh.site,kind:'once',date_from:date,date_to:date,time_mode:'fixed',start_time:st,end_time:en,win_start:null,win_end:null,hours:0,staff_needed:1,staff_by_day:null,_n:1,staff_ids:[],need_leader:false,solo:false,ph_mode:'',days:'',skill_ids:(orig&&orig.skill_ids)||[]});
+    var D={shifts:base,leave:lr.data||[],ph:ph,probe:true};
+    jbPlan(job,D);
+    var list=(D.probeOut||[]).filter(function(x){return x.id!==sh.staff_id});
+    RP.list=list;RP.ph=ph.find(function(p){return p.hol_date===date});
+    rpDraw();
+  }catch(e){q('rpL').innerHTML='<div class="cs" style="padding:8px 0">Could not check right now: '+esc((e&&e.message)||'try again')+'</div>'}
+}
+function rpDraw(){
+  var list=RP.list,av=[],pw=[],no=[],dw=jbDow(RP.date);
+  list.forEach(function(x,k){if(x.a.ok)av.push(k);else if(x.m.ok)pw.push(k);else no.push(k)});
+  av.sort(function(a,b){return (list[a].a.pend?1:0)-(list[b].a.pend?1:0)||((sbStaff(list[b].id).standby?1:0)-(sbStaff(list[a].id).standby?1:0))||list[a].a.score-list[b].a.score||list[a].name.localeCompare(list[b].name)});
+  var row=function(k,kind){var x=list[k],r=kind==='av'?x.a:x.m,tm=r.S!==undefined&&r.S!==null?' <span style="font-weight:500;color:var(--t3)">'+jbT(r.S)+' – '+jbT(r.E)+'</span>':'';
+    var sub=kind==='av'?r.warns.map(function(w){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(w)+'</div>'}).join(''):kind==='pw'?'<div style="font-size:11px;color:#b34700">Not normally picked: '+esc(x.a.why)+'</div>'+r.warns.map(function(w){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(w)+'</div>'}).join(''):'<div style="font-size:11px;color:var(--t3)">'+esc(x.m.why||x.a.why)+'</div>';
+    return '<div style="display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid var(--bd);padding:8px 0'+(kind==='no'?';opacity:.6':'')+'"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+esc(x.name)+tm+sbTag(x.id)+'</div>'+sub+'</div>'+(kind==='no'?'':'<button class="btn '+(kind==='av'?'tl':'sc')+'" style="margin:0;width:auto;padding:7px 14px;font-size:13px" onclick="rpChoose('+k+')">Choose</button>')+'</div>'};
+  var h='';
+  if(dw>=6||RP.ph)h+='<div class="cs" style="color:#b34700;font-weight:700;margin-bottom:4px">'+(RP.ph?'Public holiday: '+esc(RP.ph.name||''):(dw===6?'Saturday':'Sunday'))+'</div>';
+  h+='<div class="cs" style="font-weight:800;margin-top:4px">Free ('+av.length+')</div>'+(av.map(function(k){return row(k,'av')}).join('')||'<div class="cs" style="padding:6px 0">Nobody is free at that time.</div>');
+  if(pw.length)h+='<div class="cs" style="font-weight:800;margin-top:10px">Possible, with a warning ('+pw.length+')</div>'+pw.map(function(k){return row(k,'pw')}).join('');
+  if(no.length)h+='<div class="cs" style="font-weight:800;margin-top:10px">Not available ('+no.length+')</div>'+no.map(function(k){return row(k,'no')}).join('');
+  q('rpL').innerHTML=h;
+}
+function rpChoose(k){
+  var x=RP.list[k],sh=RP.sh;if(!x||!sh||currentEditShift!==sh)return;
+  q('esPq').value='';fillStaffSel('esPs','esPq',x.id);q('esPs').value=x.id;
+  if((sh.status||'draft')==='published'){q('esPubNow').checked=true;q('esNn').checked=false}
+  closeM('RpM');esWarn();
+  toast(x.name+' chosen. Tap Save to finish'+((sh.status||'draft')==='published'?' (it will be published and both people told)':''));
+}
+
+// ═══ v92: WANTS MORE HOURS · WEEKENDS / PUBLIC HOLIDAYS · CAR/VAN · STANDBY ═══
+// rpc_staff: wants_more_hours, weekend_pref ('happy'|'prefer_not'|'never'), weekend_first, has_vehicle, standby;  rpc_sites: needs_vehicle
+function sbStaff(id){return allStaff.find(function(x){return x.id===id})||{}}
+function siteNeedsVan(name){return (allSites||[]).some(function(x){return x.name===name&&x.needs_vehicle})}
+function stTags(s){
+  var t=[];
+  if(s.wants_more_hours)t.push('➕ Wants more hours');
+  if(s.weekend_pref==='prefer_not')t.push('Weekends: prefers not');else if(s.weekend_pref==='never')t.push('Weekends: never');
+  if(s.weekend_first)t.push('📆 Weekend/holiday first pick');
+  if(s.has_vehicle)t.push('🚗 Has car/van');
+  if(s.standby)t.push('⭐ Standby');
+  return t.join(' · ');
+}
+var _v92Open=skOpenStaff;
+skOpenStaff=function(id){
+  _v92Open.apply(this,arguments);
+  var s=allStaff.find(function(x){return x.id===id});if(!s)return;
+  if(q('skeWM')){q('skeWM').checked=!!s.wants_more_hours;q('skeWF').checked=!!s.weekend_first;q('skeVH').checked=!!s.has_vehicle;q('skeSB').checked=!!s.standby;q('skeWP').value=s.weekend_pref||''}
+};
+var _v92Save=skSave;
+skSave=async function(){
+  var id=SKE&&SKE.id,s=id?allStaff.find(function(x){return x.id===id}):null;
+  if(s&&q('skeWM')){
+    var v={wants_more_hours:q('skeWM').checked,weekend_first:q('skeWF').checked,has_vehicle:q('skeVH').checked,standby:q('skeSB').checked,weekend_pref:q('skeWP').value||null};
+    var ch=false;for(var k in v){var old=s[k];if(typeof v[k]==='boolean'?(!!old!==v[k]):((old||null)!==v[k]))ch=true}
+    if(ch){
+      var r=await db.from('rpc_staff').update(v).eq('id',id);
+      if(r.error){toast(/column|schema cache/i.test(r.error.message||'')?'Run the v92 SQL in Supabase first, then save again.':'Error: '+r.error.message);return}
+    }
+  }
+  return _v92Save.apply(this,arguments);
+};
+// staff list line
+var _v92Line=skLine;
+skLine=function(id){var h=_v92Line.apply(this,arguments),t=stTags(sbStaff(id));return h+(t?'<div>'+esc(t)+'</div>':'')};
+// site: "needs a car/van"
+var _v92AS=openAddSite,_v92ES=openEditSite,_v92SS=saveSite;
+openAddSite=function(){_v92AS.apply(this,arguments);if(q('sVan'))q('sVan').checked=false};
+openEditSite=function(id){_v92ES.apply(this,arguments);var s=(allSites||[]).find(function(x){return x.id===id});if(q('sVan'))q('sVan').checked=!!(s&&s.needs_vehicle)};
+saveSite=async function(){
+  var van=q('sVan')?q('sVan').checked:false,nm=q('sNm').value.trim(),eid=editSiteId,old=eid?(allSites||[]).find(function(x){return x.id===eid}):null;
+  await _v92SS.apply(this,arguments);
+  if(q('SiteM').className.indexOf('on')>-1)return;           // the normal save did not finish
+  if(!(van||(old&&old.needs_vehicle)))return;
+  if(old&&!!old.needs_vehicle===van)return;
+  try{
+    var r=await (eid?db.from('rpc_sites').update({needs_vehicle:van}).eq('id',eid):db.from('rpc_sites').update({needs_vehicle:van}).eq('name',nm));
+    if(r.error)throw r.error;
+    await loadSites();try{renderAdmin()}catch(e){}
+  }catch(e){toast(/column|schema cache/i.test((e&&e.message)||'')?'Site saved, but "needs a car/van" needs the v92 SQL first':'Site saved, but car/van was not saved: '+((e&&e.message)||''))}
+};
+// Replace + Swap lists: standby people first
+function sbTag(id){var s=sbStaff(id),t=[];if(s.standby)t.push('⭐ Standby');if(s.wants_more_hours)t.push('➕ wants hours');return t.length?' <span style="font-size:10px;font-weight:700;color:#7a5a00;background:#fff4c2;border-radius:6px;padding:1px 6px">'+t.join(' · ')+'</span>':''}
+
 function filterRows(listId,inputId){var t=(q(inputId).value||'').trim().toLowerCase();Array.prototype.forEach.call(q(listId).children,function(r){r.style.display=(!t||r.textContent.toLowerCase().indexOf(t)!==-1)?'':'none'})}
 function filterHomeStaff(){var t=_homeQ.trim().toLowerCase();document.querySelectorAll('#StaffGrid .scard').forEach(function(c){c.style.display=(!t||(c.getAttribute('data-n')||'').indexOf(t)!==-1)?'':'none'})}
 function homeSearch(v){_homeQ=v;phHold=Date.now()+60000;filterHomeStaff()}   // pauses the 30s Home refresh while you are searching
@@ -6402,7 +7524,7 @@ async function doBackup(from,to,plabel){
       ['photos','rpc_photos','id','created_at'],['doc_folders','rpc_doc_folders','id',null],['documents','rpc_documents','id',null],['signed_docs','rpc_signed_docs','id',null],
       ['notifications','rpc_notifications','id','created_at'],['incidents','rpc_incidents','id',null],['photo_comments','rpc_photo_comments','id',null],
       ['folder_access','rpc_folder_access','id',null],['shift_files','rpc_shift_files','id',null],['job_types','rpc_job_types','id',null],
-      ['doc_assign','rpc_doc_assign','id',null],['hazards','rpc_hazards','id',null],['report_comments','rpc_report_comments','id',null],['skills','rpc_skills','id',null],['jobs','rpc_jobs','id',null],['public_holidays','rpc_public_holidays','id',null],['staff_skills','rpc_staff_skills','id',null],['availability','rpc_availability','id',null],['holiday_periods','rpc_holiday_periods','id',null],['held_hours','rpc_held_hours','id',null],['signed_history','rpc_signed_history','id',null],
+      ['doc_assign','rpc_doc_assign','id',null],['hazards','rpc_hazards','id',null],['report_comments','rpc_report_comments','id',null],['skills','rpc_skills','id',null],['unavail','rpc_unavail','id',null],['avail_requests','rpc_avail_requests','id',null],['rules','rpc_rules','id',null],['jobs','rpc_jobs','id',null],['public_holidays','rpc_public_holidays','id',null],['staff_skills','rpc_staff_skills','id',null],['availability','rpc_availability','id',null],['holiday_periods','rpc_holiday_periods','id',null],['held_hours','rpc_held_hours','id',null],['signed_history','rpc_signed_history','id',null],
       ['policy_reads','rpc_policy_reads','id',null],['doc_versions','rpc_doc_versions','id',null]
     ];
     var labels=[],results=[],errors=[];
@@ -7779,6 +8901,7 @@ async function publishShift(id){
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span id="esStatT" style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px"></span><button class="ebtn" id="esPubB" onclick="esTogglePublish()"></button></div>
   <div style="font-size:11px;color:var(--t3);margin-bottom:10px">Publish and Unpublish act on the saved shift straight away.</div>
   <div class="mlbl">Staff Member</div><input class="mi" id="esPq" type="text" placeholder="🔍 Search staff…" oninput="fillStaffSel('esPs','esPq');esWarn()" style="margin-bottom:6px;font-size:16px"><select class="msel" id="esPs" onchange="esWarn()"></select>
+  <button class="ebtn" type="button" id="esRepB" onclick="rpOpen()" style="margin:6px 0 12px">🔁 Replace — show who is free</button>
   <div class="mlbl">Job Site 🔒</div><div id="esSiteTxt" style="padding:12px 14px;border:1.5px solid var(--bd);border-radius:var(--rs);background:var(--sf);font-size:14px;font-weight:600;color:var(--tx);margin-bottom:4px;word-break:break-word"></div>
   <div style="font-size:11px;color:var(--t3);margin-bottom:12px">The site is locked. To use a different site, delete this shift and create a new one.</div>
   <input id="esSq" type="hidden"><select id="esS" style="display:none"></select>
@@ -7951,5 +9074,10 @@ async function publishShift(id){
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div id="DcN" style="flex:1;font-size:13px;font-weight:700;color:var(--tx)">0 selected</div><button class="ebtn" onclick="dcSelMode(false)">Done</button></div>
   <button class="btn tl sm" style="width:100%;margin:0" onclick="dcOpenCopy()">📋 Copy to folder…</button>
 </div>
+<div class="mov" id="RpM"><div class="msh"><div class="mh"></div><div class="mt" id="rpT">Replace</div>
+  <div class="cs" id="rpS" style="margin-bottom:6px"></div>
+  <div id="rpL" style="max-height:52vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('RpM')">Cancel</button>
+</div></div>
 </body>
 </html>
