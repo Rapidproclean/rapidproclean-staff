@@ -319,7 +319,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="PayC"></div>
 </div>
 <div class="pg" id="p-skills">
-  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('rost')}catch(e){}},80)">← Back to Admin</button>
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('trk')}catch(e){}},80)">← Back to Staff Hub</button>
   <div class="sl" id="SkTitle" style="font-size:13px;letter-spacing:.5px">Staff Skills &amp; Availability</div>
   <div class="card" id="SkErr" style="display:none;padding:14px;font-size:13px;line-height:1.5"></div>
   <div id="SkC" style="display:none"></div>
@@ -350,7 +350,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="height:150px"></div>
 </div>
 <div class="pg" id="p-avreq">
-  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('rost')}catch(e){}},80)">← Back to Admin</button>
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('trk')}catch(e){}},80)">← Back to Staff Hub</button>
   <div class="sl" style="font-size:13px;letter-spacing:.5px">Availability requests</div>
   <div class="card" id="AvrErr" style="display:none;padding:14px;font-size:13px;line-height:1.5"></div>
   <div id="AvrC"></div>
@@ -490,7 +490,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <button id="adT_jt" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('jt')">Job Types</button>
     <button id="adT_rost" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('rost')">Roster</button>
     <button id="adT_tools" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('tools')">Tools</button>
-    <button id="adT_trk" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('trk')">Tracker</button>
+    <button id="adT_trk" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('trk')">Staff Hub</button>
   </div>
   <div id="adP_staff">
     <div id="CpBan"></div>
@@ -516,13 +516,6 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <button class="btn nv" onclick="openAssign()">+ Assign Shift to Staff</button>
     <div class="sl" style="margin-top:18px">Jobs &amp; Auto-Roster</div>
     <button class="btn nv" onclick="openJobs()">📋 Jobs &amp; Auto-Roster (draft)</button>
-    <div class="sl" style="margin-top:18px">Skills &amp; Availability</div>
-    <button class="btn nv" onclick="openSkills('skills')">🧰 Skills list</button>
-    <button class="btn nv" onclick="openSkills('hol')">📅 Holiday periods</button>
-    <button class="btn nv" onclick="openSkills('staff')">👥 Staff skills &amp; availability</button>
-    <button class="btn nv" onclick="openSkills('trk')">📊 Skills Tracker</button>
-    <div class="sl" style="margin-top:18px">Availability requests</div>
-    <button class="btn nv" id="avrBtn" onclick="openAvr()">📩 Availability requests</button>
     <div class="sl" style="margin-top:18px">Roster check</div>
     <button class="btn nv" onclick="openGaps()">🕳️ Roster gaps</button>
     <div class="sl" style="margin-top:18px">Auto-roster rules</div>
@@ -539,22 +532,29 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
   <div id="adP_trk" style="display:none">
     <div id="TkMenu">
-      <div class="sl">Trackers</div>
+      <div class="sl">Requests</div>
+      <button class="btn nv" id="avrBtn" onclick="openAvr()">📩 Availability requests</button>
+      <div class="sl" style="margin-top:18px">Set up skills &amp; availability</div>
+      <button class="btn nv" onclick="openSkills('staff')">👥 Staff skills &amp; availability</button>
+      <button class="btn nv" onclick="openSkills('skills')">🧰 Skills list</button>
+      <button class="btn nv" onclick="openSkills('hol')">📅 Holiday periods</button>
+      <button class="btn nv" onclick="openSkills('trk')">📊 Skills table &amp; Excel</button>
+      <div class="sl" style="margin-top:18px">Trackers (tap a box to edit)</div>
       <button class="btn tl" onclick="tkOpenSec('doc')">&#128196; Documents tracker</button>
       <button class="btn tl" onclick="tkOpenSec('skl')">&#129520; Skills tracker</button>
       <button class="btn tl" onclick="tkOpenSec('avl')">&#128197; Availability tracker</button>
     </div>
     <div id="tkS_doc" style="display:none">
-      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Trackers</button>
+      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Staff Hub</button>
       <div class="sl" style="margin-top:0">Documents tracker</div>
       <div id="TkC"></div>
     </div>
     <div id="tkS_skl" style="display:none">
-      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Trackers</button>
+      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Staff Hub</button>
       <div class="sl" style="margin-top:0">Skills tracker</div>
       <div id="TkSk"></div>
     </div><div id="tkS_avl" style="display:none">
-      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Trackers</button>
+      <button class="btn sc" style="margin:0 0 10px" onclick="tkOpenSec('')">&larr; Back to Staff Hub</button>
       <div class="sl" style="margin-top:0">Availability tracker</div>
       <div id="TkAv"></div>
     </div>
@@ -4356,7 +4356,7 @@ async function skLoad(){
 var SK_SEC='';
 function skShowSec(sec){
   SK_SEC=sec||'';
-  var T={skills:'Skills list',hol:'Holiday periods',staff:'Staff skills & availability',trk:'Skills Tracker'};
+  var T={skills:'Skills list',hol:'Holiday periods',staff:'Staff skills & availability',trk:'Skills table & Excel'};
   ['skills','hol','staff','trk'].forEach(function(k){var e=q('skS_'+k);if(e)e.style.display=(!sec||sec===k)?'':'none'});
   var t=q('SkTitle');if(t){t.textContent=sec&&T[sec]?T[sec]:'Staff Skills & Availability';t.style.display=sec?'none':''}
   // first visible heading needs no top gap
