@@ -673,6 +673,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="display:flex;gap:8px;margin-bottom:6px"><button class="btn nv" id="skeAvT" style="margin:0" onclick="skAvMode('term')">Term</button><button class="btn sc" id="skeAvH" style="margin:0" onclick="skAvMode('holiday')">Holidays</button></div>
   <div class="cs" id="skeAvNote" style="margin-bottom:6px"></div>
   <div style="display:flex;gap:6px;margin-bottom:6px"><button class="ebtn" onclick="skAvCopy(false)">Copy Mon → Tue–Fri</button><button class="ebtn" onclick="skAvCopy(true)">Copy Mon → every day</button></div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><button class="ebtn" onclick="skAvAnyAll()">⏱ Any time, every day</button></div>
   <div id="skeAv" style="margin-bottom:14px"></div>
   <div class="mlbl">Not available on specific dates</div>
   <div class="cs" style="margin-bottom:6px">One-off dates this person cannot work (not leave, no approval needed). Auto-roster will skip them and Blocks will show them.</div>
@@ -4472,7 +4473,7 @@ function skAvMode(m){
 function skRenderAv(){
   var av=SKE.av[SKE.mode],h='';
   for(var d=1;d<=7;d++){
-    h+='<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+SK_DAYS[d]+'</div><button class="ebtn" style="font-size:18px;line-height:1;padding:2px 10px" onclick="skAvAdd('+d+')">+</button></div>';
+    h+='<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+SK_DAYS[d]+'</div><span><button class="ebtn" style="font-size:12px;padding:5px 9px;margin-right:6px" onclick="skAvAny('+d+')">Any time</button><button class="ebtn" style="font-size:18px;line-height:1;padding:2px 10px" onclick="skAvAdd('+d+')">+</button></span></div>';
     if(!av[d].length)h+='<div class="cs">Not available</div>';
     av[d].forEach(function(b,i){h+='<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="time" class="mi" style="margin:0;flex:1;padding:8px;font-size:15px" value="'+b[0]+'" onchange="SKE.av[SKE.mode]['+d+']['+i+'][0]=this.value"><span class="cs">to</span><input type="time" class="mi" style="margin:0;flex:1;padding:8px;font-size:15px" value="'+b[1]+'" onchange="SKE.av[SKE.mode]['+d+']['+i+'][1]=this.value"><button class="dbtn" onclick="skAvDel('+d+','+i+')">✕</button></div>'});
     h+='</div>';
@@ -4480,6 +4481,8 @@ function skRenderAv(){
   q('skeAv').innerHTML=h;
 }
 function skAvAdd(d){var a=SKE.av[SKE.mode][d],last=a[a.length-1];a.push(last?[last[1]<'20:00'?last[1]:'17:00','23:00']:['09:00','17:00']);skRenderAv()}
+function skAvAny(d){SKE.av[SKE.mode][d]=[['00:00','23:59']];skRenderAv()}
+function skAvAnyAll(){for(var d=1;d<=7;d++)SKE.av[SKE.mode][d]=[['00:00','23:59']];skRenderAv();toast('Any time, every day'+(SKE.mode==='term'?' (holidays use this too unless you set them separately)':''))}
 function skAvDel(d,i){SKE.av[SKE.mode][d].splice(i,1);skRenderAv()}
 function skAvCopy(all){
   var av=SKE.av[SKE.mode],src=av[1];if(!src.length&&!confirm('Monday has no times, so this will clear the other days. Continue?'))return;
@@ -5054,7 +5057,7 @@ function skSubtract(blocks,wins){
 function skSumRows(rows){
   if(!rows.length)return '';
   var per={};rows.forEach(function(a){(per[a.dow]=per[a.dow]||[]).push([String(a.start_time).slice(0,5),String(a.end_time).slice(0,5)])});
-  var txt={};for(var d=1;d<=7;d++){if(per[d])txt[d]=per[d].sort(function(a,b){return a[0]<b[0]?-1:1}).map(function(b){return skT(b[0])+'–'+skT(b[1])}).join(', ')}
+  var txt={};for(var d=1;d<=7;d++){if(per[d])txt[d]=per[d].sort(function(a,b){return a[0]<b[0]?-1:1}).map(function(b){return (b[0]==='00:00'&&b[1]>='23:59')?'any time':skT(b[0])+'–'+skT(b[1])}).join(', ')}
   var out=[],d2=1;
   while(d2<=7){
     if(!txt[d2]){d2++;continue}
@@ -6271,13 +6274,13 @@ tkOpenSec=async function(sec){
 // ═══ v96: TRACKER – Availability grid (tap a box to open that person's editor) ═══
 TK.av='term';
 function tkAvTimes(rows){
-  return rows.slice().sort(function(a,b){return String(a.start_time)<String(b.start_time)?-1:1}).map(function(a){return skT(a.start_time)+'–'+skT(a.end_time)}).join('<br>');
+  return rows.slice().sort(function(a,b){return String(a.start_time)<String(b.start_time)?-1:1}).map(function(a){return (String(a.start_time).slice(0,5)==='00:00'&&String(a.end_time).slice(0,5)>='23:59')?'Any time':skT(a.start_time)+'–'+skT(a.end_time)}).join('<br>');
 }
 function tkAvDraw(){
   var el=q('TkAv');if(!el)return;
   var td=todayStr(),st=skStaff(),mode=TK.av;
   var h='<div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn '+(mode==='term'?'tl':'sc')+'" style="margin:0;flex:1" onclick="TK.av=\'term\';tkAvDraw()">Term</button><button class="btn '+(mode==='holiday'?'tl':'sc')+'" style="margin:0;flex:1" onclick="TK.av=\'holiday\';tkAvDraw()">Holidays</button></div>';
-  h+='<div class="cs" style="margin-bottom:8px;line-height:1.7">Shows the set that applies <b>today</b>. A time = available. <span style="color:#b0b7bf;font-weight:800">–</span> = not available that day. <span style="color:#a85d00;font-weight:800">not set</span> = no availability entered (the roster treats them as free any day). Tap a box to open that person.</div>';
+  h+='<div class="cs" style="margin-bottom:8px;line-height:1.7">Shows the set that applies <b>today</b>. A time = available. <span style="color:#b0b7bf;font-weight:800">–</span> = not available that day. <span style="color:#1e7a34;font-weight:800">Any time</span> = available all day. A pale dashed <span style="color:#1e7a34;font-weight:800">Any time</span> = no times entered, so the roster treats them as free. Tap a box to open that person.</div>';
   if(SK.err){el.innerHTML=h+'<div class="cs">⚠️ The Skills &amp; Availability database step has not been run.</div>';return}
   if(!st.length){el.innerHTML=h+'<div class="cs">No staff yet.</div>';return}
   var DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],cnt=[0,0,0,0,0,0,0],notSet=0;
@@ -6290,15 +6293,15 @@ function tkAvDraw(){
     var up=0;try{up=skUpcoming(p.id).length}catch(e){}
     return {p:p,set:set,same:same,by:by,up:up};
   });
-  h+='<div class="cs" style="margin-bottom:8px"><b>'+st.length+'</b> staff'+(notSet?' · <span style="color:#a85d00;font-weight:800">'+notSet+' with no availability set</span>':' · everyone has availability set')+'</div>';
+  h+='<div class="cs" style="margin-bottom:8px"><b>'+st.length+'</b> staff'+(notSet?' · '+notSet+(notSet===1?' has':' have')+' no times entered (treated as any time)':'')+'</div>';
   var t='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:#fff"><table style="border-collapse:separate;border-spacing:0;font-size:11px"><thead><tr><th style="position:sticky;left:0;z-index:2;background:#f3f5f8;min-width:92px;max-width:92px;text-align:left;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd)">Staff</th>';
   DN.forEach(function(n,i){t+='<th style="background:#f3f5f8;padding:4px 2px;border-bottom:1px solid var(--bd);min-width:66px;font-weight:700;color:var(--t2)">'+n+'<div style="font-weight:800;color:#1e7a34">'+cnt[i]+'/'+st.length+'</div></th>'});
   t+='</tr></thead><tbody>';
   info.forEach(function(x){
-    t+='<tr><td onclick="skOpenStaff('+x.p.id+')" style="position:sticky;left:0;z-index:1;background:#fff;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:700;max-width:92px;cursor:pointer"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.p.name)+'</div>'+(!x.set?'<div style="font-weight:800;color:#a85d00;font-size:10px">not set</div>':x.same?'<div style="font-weight:400;color:var(--t3);font-size:10px">same as term</div>':'')+(x.up?'<div style="font-weight:400;color:#3a6ea5;font-size:10px">📅 changes coming</div>':'')+'</td>';
+    t+='<tr><td onclick="skOpenStaff('+x.p.id+')" style="position:sticky;left:0;z-index:1;background:#fff;padding:6px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:700;max-width:92px;cursor:pointer"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.p.name)+'</div>'+(x.same?'<div style="font-weight:400;color:var(--t3);font-size:10px">same as term</div>':'')+(x.up?'<div style="font-weight:400;color:#3a6ea5;font-size:10px">📅 changes coming</div>':'')+'</td>';
     x.by.forEach(function(a){
       var c;
-      if(!x.set)c='<div style="margin:0 auto;width:60px;min-height:30px;line-height:30px;border-radius:7px;background:#fff4e0;color:#a85d00;font-size:10px;font-weight:700">any</div>';
+      if(!x.set)c='<div style="margin:0 auto;width:56px;min-height:26px;line-height:26px;border-radius:7px;background:#f4fbf6;border:1px dashed #9bd3a9;color:#6aa97a;font-size:10px;font-weight:700">Any time</div>';
       else if(!a.length)c='<div style="margin:0 auto;width:60px;min-height:30px;line-height:30px;border-radius:7px;background:#f3f5f8;color:#b0b7bf;font-weight:800;font-size:14px">–</div>';
       else c='<div style="margin:0 auto;width:60px;min-height:30px;padding:2px 0;line-height:1.25;border-radius:7px;background:#d9f2e0;color:#1e7a34;font-weight:700;font-size:10px;display:flex;align-items:center;justify-content:center;text-align:center">'+tkAvTimes(a)+'</div>';
       t+='<td onclick="skOpenStaff('+x.p.id+')" style="padding:3px;border-bottom:1px solid var(--bd);text-align:center;cursor:pointer">'+c+'</td>';
