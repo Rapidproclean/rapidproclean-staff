@@ -269,7 +269,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 </div>
 <!-- PAGES -->
 <div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
-<div class="pg" id="p-me"><div id="PfTop"></div><div id="SkMine"></div><div id="AvMine"></div><div id="PfDocs"></div></div>
+<div class="pg" id="p-me"><div id="PfTop"></div><div id="AvMine"></div><div id="PfRost"></div><div id="SkMine"></div><div id="PfDocs"></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
   <button class="btn tl" id="RxBtn" style="margin:0 0 10px" onclick="openRosterExport()">&#11015;&#65039; Export roster</button>
@@ -6478,10 +6478,11 @@ async function pfRender(){
   var lim=null;try{if(!SK.loaded)await skLoad();var m=skAvAt(CU.id,td).mode;lim=m==='holiday'?me.holiday_hours_fortnight:me.max_hours_fortnight}catch(e){}
   var h='<div class="card" style="padding:18px 16px;display:flex;align-items:center;gap:14px">'+pfAvatar(72)+'<div style="min-width:0;flex:1"><div style="font-size:18px;font-weight:800;color:var(--tx)">'+esc(CU.name)+'</div><div style="font-size:13px;color:var(--t2);margin-top:2px">'+esc(me.role||'Team member')+'</div><div style="margin-top:6px"><span style="display:inline-block;background:#E3F6EC;color:#0a7a45;font-size:11px;font-weight:800;border-radius:10px;padding:3px 9px">● Active</span></div></div></div>'
    +'<div style="margin:-4px 0 12px"><button class="ebtn" onclick="q(\'pfFile\').click()">📷 Change photo</button><input type="file" id="pfFile" accept="image/*" style="display:none" onchange="pfPhoto(this)"></div>';
+  var h1=h;h='';
   h+='<div class="sl">Hours</div><div class="card" style="padding:12px 14px"><div style="font-size:14px;color:var(--tx)">Rostered next 14 days: <b>'+hrs+' h</b>'+(lim?' of <b>'+lim+' h</b>':'')+'</div>'+(lim?'<div style="height:8px;border-radius:4px;background:#e6edf5;margin-top:8px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,Math.round(hrs/lim*100))+'%;background:'+(hrs>lim?'#c0392b':'var(--tl)')+'"></div></div>':'')+'</div>';
   var nx=sh.slice(0,3);
   h+='<div class="sl">Next shifts</div><div class="card" style="padding:4px 14px">'+(nx.length?nx.map(function(x){return '<div style="padding:9px 0;border-top:1px solid var(--bd);font-size:13px"><div style="font-weight:700;color:var(--tx)">'+esc(x.site||'')+'</div><div style="color:var(--t2)">'+fmtDate(x.shift_date)+(x.start_time?' · '+fmt12(String(x.start_time).slice(0,5))+(x.end_time?' – '+fmt12(String(x.end_time).slice(0,5)):''):'')+'</div></div>'}).join('').replace('border-top:1px solid var(--bd);',''):'<div style="padding:12px 0;font-size:13px;color:var(--t3)">No upcoming shifts rostered yet</div>')+'</div>';
-  el.innerHTML=h;
+  el.innerHTML=h1;var ro=q('PfRost');if(ro)ro.innerHTML=h;
   var dl=q('PfDocs');
   if(dl){try{await cpLoad(false);if(CP.err){dl.innerHTML=''}else{var n=cpAlerts([CU.id]).length;dl.innerHTML='<div class="card" onclick="goPage(\'docs\')" style="padding:12px 14px;margin-top:12px;cursor:pointer;font-size:13px;font-weight:700;color:'+(n?'#b34700':'#0a7a45')+'">'+(n?'⚠️ Documents: '+n+' need'+(n===1?'s':'')+' attention ›':'✅ Documents: all up to date ›')+'</div>'}}catch(e){dl.innerHTML=''}}
 }
