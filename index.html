@@ -5492,6 +5492,12 @@ async function rlHandCheck(){
   sel.forEach(function(id){
     var nv=rlNever(id,site);if(nv)w.push('⛔ '+nm(id)+' is marked "never at '+site+'"'+(nv.note?' ('+nv.note+')':''));
     if(SK.loaded&&!SK.err){skUnavAt(id,date).forEach(function(u){if(skUnWhole(u)||S===null||E===null||(jbM(u.start_time)<E&&jbM(u.end_time)>S))w.push('📅 '+nm(id)+' is marked not available'+(skUnWhole(u)?' that day':' '+skUnTxt(u))+(u.note&&skUnWhole(u)?' ('+u.note+')':''))})}
+    if(SK.loaded&&!SK.err){var stf=allStaff.find(function(z){return z.id===id});if(stf&&!stf.is_admin){
+      var ba2=skBlocksAt(id,date);
+      if(!ba2.any)w.push('🕒 '+nm(id)+' has no availability entered');
+      else if(!ba2.blocks.length)w.push('🕒 '+nm(id)+' is not available on that day of the week');
+      else if(S!==null&&E!==null&&!ba2.blocks.some(function(b){return b[0]<=S&&b[1]>=E}))w.push('🕒 '+nm(id)+' is outside their availability ('+ba2.blocks.map(function(b){return jbT(b[0])+'–'+jbT(b[1])}).join(', ')+')');
+    }}
     if(S!==null&&E!==null){
       ex.filter(function(x){return x.staff_id===id&&x.site&&rlSN(x.site)!==rlSN(site)&&x.start_time&&x.end_time}).forEach(function(x){
         var a=jbM(x.start_time),b=jbM(x.end_time);if(a<E&&b>S)return;
@@ -5507,7 +5513,7 @@ async function rlHandCheck(){
 }
 var _rlSS=saveShift;
 saveShift=async function(){
-  try{var w=await rlHandCheck();if(w.length&&!confirm('Please check before assigning:\n\n'+w.join('\n')+'\n\nAssign anyway?'))return}catch(e){}
+  try{var w=await rlHandCheck();if(w.length&&!confirm('Please check before assigning:\n\n'+w.join('\n')+'\n\nOK = override and assign anyway. Cancel = go back.'))return}catch(e){}
   return _rlSS.apply(this,arguments);
 };
 
