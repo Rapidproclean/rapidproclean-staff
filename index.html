@@ -362,7 +362,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div class="cs">Ends on (optional, only if this is temporary)</div><input class="mi" id="aqE" type="date">
     <div style="display:flex;gap:8px;margin-bottom:6px"><button class="btn nv" id="aqBT" style="margin:0" onclick="aqMode('term')">Term</button><button class="btn sc" id="aqBH" style="margin:0" onclick="aqMode('holiday')">Holidays</button></div>
     <div class="cs" id="aqNote" style="margin-bottom:6px"></div>
-    <div style="display:flex;gap:6px;margin-bottom:6px"><button class="ebtn" onclick="aqCopy(false)">Copy Mon → Tue–Fri</button><button class="ebtn" onclick="aqCopy(true)">Copy Mon → every day</button></div>
+    <div style="display:flex;gap:6px;margin-bottom:6px"><button class="ebtn" onclick="aqCopy(false)">Copy Mon → Tue–Fri</button><button class="ebtn" onclick="aqCopy(true)">Copy Mon → every day</button><button class="ebtn" onclick="aqAnyAll()">Any time, every day</button></div>
     <div id="aqAv" style="margin-bottom:10px"></div>
   </div>
   <div id="aqUn" style="display:none">
@@ -5193,7 +5193,7 @@ async function avMine(){
     var rq=AVQ.list.filter(function(x){return x.status==='pending'||(x.status!=='cancelled'&&x.created_at>=td)});
     rq.forEach(function(x){
       var col=x.status==='pending'?'#b34700':x.status==='approved'?'var(--tl)':'var(--rd)',lab=x.status==='pending'?'⏳ Waiting for approval':x.status==='approved'?'✅ Approved':'❌ Declined';
-      h2+='<div style="border-top:1px solid var(--bd);margin-top:10px;padding-top:8px;font-size:12px;line-height:1.5"><div style="font-weight:800;color:'+col+'">'+lab+' <span style="font-weight:500;color:var(--t3)">· sent '+aqAgo(x.created_at)+'</span></div>'+aqDesc(x).map(function(l){return '<div style="color:var(--t2)">'+esc(l)+'</div>'}).join('')+(x.reply?'<div style="color:var(--tx)"><b>Office:</b> '+esc(x.reply)+'</div>':'')+(x.status==='pending'?'<button class="ebtn" style="margin-left:-8px;margin-top:2px" onclick="aqCancel('+x.id+')">Cancel request</button>':'')+'</div>';
+      h2+='<div style="border-top:1px solid var(--bd);margin-top:10px;padding-top:8px;font-size:12px;line-height:1.5"><div style="font-weight:800;color:'+col+'">'+lab+' <span style="font-weight:500;color:var(--t3)">· sent '+aqAgo(x.created_at)+'</span></div>'+aqDesc(x).map(function(l){return '<div style="color:var(--t2)">'+esc(l)+'</div>'}).join('')+(x.reply?'<div style="color:var(--tx)"><b>Office:</b> '+esc(x.reply)+'</div>':'')+(x.status==='pending'?'<button class="ebtn" style="margin-left:-8px;margin-top:2px" onclick="aqCancel('+x.id+')">Cancel request</button>':(x.status==='approved'?'<button class="ebtn" style="margin-left:-8px;margin-top:2px" onclick="aqAskRemove('+x.id+')">Ask office to remove</button>':''))+'</div>';
     });
     if(!AVQ.err)h2+='<div style="display:flex;gap:8px;margin-top:12px"><button class="btn nv" style="margin:0;font-size:13px;padding:10px 6px" onclick="aqOpen(\'change\')">✏️ Change my availability</button><button class="btn sc" style="margin:0;font-size:13px;padding:10px 6px" onclick="aqOpen(\'unavail\')">⛔ Not available on…</button></div><div class="cs" style="margin-top:6px">Changes only apply after the office approves them.</div>';
     el.innerHTML=h2+'</div>';
@@ -5207,7 +5207,7 @@ function aqOpen(kind){
   q('aqT').textContent=kind==='change'?'Change my availability':'I am not available on…';
   q('aqChg').style.display=kind==='change'?'':'none';q('aqUn').style.display=kind==='change'?'none':'';
   ['aqF','aqE','aqUF','aqUT','aqUS','aqUE','aqNt'].forEach(function(i){q(i).value=''});
-  q('aqF').min=td;q('aqUF').min=td;q('aqF').value=td;q('aqUF').value=td;
+  q('aqF').removeAttribute('min');q('aqUF').removeAttribute('min');q('aqF').value=td;q('aqUF').value=td;
   try{q('AqM').querySelector('.msh').scrollTop=0}catch(e){}
   aqMode('term');openM('AqM');
 }
@@ -5219,13 +5219,15 @@ function aqMode(m){
 function aqRender(){
   var av=AQ.av[AQ.mode],h='';
   for(var d=1;d<=7;d++){
-    h+='<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+SK_DAYS[d]+'</div><button class="ebtn" style="font-size:18px;line-height:1;padding:2px 10px" onclick="aqAdd('+d+')">+</button></div>';
+    h+='<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+SK_DAYS[d]+'</div><button class="ebtn" style="font-size:18px;line-height:1;padding:2px 10px" onclick="aqAdd('+d+')">+</button></div><div style="margin-top:4px"><button class="ebtn" style="font-size:11px" onclick="aqAny('+d+')">Any time</button></div>';
     if(!av[d].length)h+='<div class="cs">Not available</div>';
     av[d].forEach(function(b,i){h+='<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="time" class="mi" style="margin:0;flex:1;padding:8px;font-size:15px" value="'+b[0]+'" onchange="AQ.av[AQ.mode]['+d+']['+i+'][0]=this.value"><span class="cs">to</span><input type="time" class="mi" style="margin:0;flex:1;padding:8px;font-size:15px" value="'+b[1]+'" onchange="AQ.av[AQ.mode]['+d+']['+i+'][1]=this.value"><button class="dbtn" onclick="aqDel('+d+','+i+')">✕</button></div>'});
     h+='</div>';
   }
   q('aqAv').innerHTML=h;
 }
+function aqAny(d){AQ.av[AQ.mode][d]=[['00:00','23:59']];aqRender()}
+function aqAnyAll(){for(var d=1;d<=7;d++)AQ.av[AQ.mode][d]=[['00:00','23:59']];aqRender()}
 function aqAdd(d){var a=AQ.av[AQ.mode][d],last=a[a.length-1];a.push(last?[last[1]<'20:00'?last[1]:'17:00','23:00']:['09:00','17:00']);aqRender()}
 function aqDel(d,i){AQ.av[AQ.mode][d].splice(i,1);aqRender()}
 function aqCopy(all){var av=AQ.av[AQ.mode],src=av[1];if(!src.length&&!confirm('Monday has no times, so this will clear the other days. Continue?'))return;for(var d=2;d<=(all?7:5);d++)av[d]=src.map(function(b){return [b[0],b[1]]});aqRender()}
@@ -5235,7 +5237,6 @@ async function aqSend(){
   if(AQ.kind==='change'){
     var f=q('aqF').value,t=q('aqE').value;
     if(!f){aqWarn('aqF');toast('Please choose the date your new availability starts (top of this page)');return}
-    if(f<td){toast('The start date cannot be in the past');return}
     if(t&&t<f){toast('The end date must be after the start date');return}
     var bl={},any=false,bad='';
     ['term','holiday'].forEach(function(m){var has=false;for(var d=1;d<=7;d++)(AQ.av[m][d]).forEach(function(b){has=true;if(!b[0]||!b[1]||b[1]<=b[0])bad=(m==='term'?'Term':'Holiday')+' '+SK_DAYS[d]+': the finish time must be after the start time'});if(has){bl[m]={};for(var d2=1;d2<=7;d2++)bl[m][d2]=AQ.av[m][d2].map(function(b){return [b[0],b[1]]});any=true}});
@@ -5245,7 +5246,6 @@ async function aqSend(){
   }else{
     var f2=q('aqUF').value,t2=q('aqUT').value||f2,s=q('aqUS').value,e=q('aqUE').value;
     if(!f2){aqWarn('aqUF');toast('Please choose the date you are not available');return}
-    if(f2<td){toast('The date cannot be in the past');return}
     if(t2<f2){toast('The last date must be after the first date');return}
     if((s&&!e)||(!s&&e)){toast('Enter both times, or leave both empty for the whole day');return}
     if(s&&e&&e<=s&&!unCont(f2,t2,s,e)){toast('The finish time must be after the start time (or choose a different last date for a continuous period)');return}
@@ -5258,6 +5258,15 @@ async function aqSend(){
     if(admins.length){try{await db.from('rpc_notifications').insert(admins.map(function(a){return {staff_id:a.id,title:'Availability request',message:CU.name+' sent a request: '+desc+'. Open Admin > Roster > Availability requests.',icon:'🕘',is_read:false}}))}catch(e2){}}
   }catch(e){btn.disabled=false;toast(/relation|schema cache|does not exist/i.test((e&&e.message)||'')?'The office has not finished setting this up yet.':'Error: '+((e&&e.message)||'try again'));return}
   btn.disabled=false;closeM('AqM');toast('Sent for approval ✅');avMine();
+}
+async function aqAskRemove(id){
+  var x=AVQ.list.find(function(r){return r.id===id});if(!x)return;
+  if(!confirm('Ask the office to remove this approved request?'))return;
+  try{
+    var admins=allStaff.filter(function(a){return a.is_admin});
+    var r=await db.from('rpc_notifications').insert(admins.map(function(a){return {staff_id:a.id,title:'Please remove approved availability',message:CU.name+' asks to remove an approved request: '+aqDesc(x).join(' · ')+'. Open Admin > Staff Hub to remove it.',icon:'🕘',is_read:false}}));
+    if(r.error)throw r.error;toast('Sent to the office ✅')
+  }catch(e){toast('Could not send: '+((e&&e.message)||'try again'))}
 }
 async function aqCancel(id){
   if(!confirm('Cancel this request?'))return;
