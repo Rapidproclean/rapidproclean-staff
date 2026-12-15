@@ -1232,7 +1232,9 @@ async function startApp(){
   loadNotifs();goHome();
   if(CU.must_change)openPinChange(true);   // v59
 }
-async function loadStaff(){try{const {data}=await db.from('rpc_staff').select('*').order('name');allStaff=data||[];
+// v102: names A-Z, sites A-Z with numbers in number order (35 before 180)
+function azN(a,b){return String(a==null?'':a).trim().localeCompare(String(b==null?'':b).trim(),undefined,{numeric:true,sensitivity:'base'})}
+async function loadStaff(){try{const {data}=await db.from('rpc_staff').select('*').order('name');allStaff=(data||[]).slice().sort(function(a,b){return azN(a.name,b.name)});
   // v57: PINs live in an admin-only table; only Admin can read them
   if(CU&&CU.is_admin){try{const pr=await db.from('rpc_staff_pins').select('staff_id,pin');if(pr.data){const m={};pr.data.forEach(p=>{m[p.staff_id]=p.pin});allStaff.forEach(x=>{x.pin=m[x.id]||''})}}catch(e){}}
   }catch{}}
@@ -1241,9 +1243,9 @@ async function loadSites(){try{
     const sr=await db.from('rpc_shifts').select('site').eq('staff_id',CU.id).eq('status','published');
     const names=Array.from(new Set((sr.data||[]).map(function(x){return x.site}).filter(Boolean)));
     if(!names.length){allSites=[];return}
-    const {data:sd}=await db.from('rpc_sites').select('*').in('name',names).order('name');allSites=sd||[];return;
+    const {data:sd}=await db.from('rpc_sites').select('*').in('name',names).order('name');allSites=(sd||[]).slice().sort(function(a,b){return azN(a.name,b.name)});return;
   }
-  const {data}=await db.from('rpc_sites').select('*').order('name');allSites=data||[]}catch{}}
+  const {data}=await db.from('rpc_sites').select('*').order('name');allSites=(data||[]).slice().sort(function(a,b){return azN(a.name,b.name)})}catch{}}
 
 // NAV
 function buildNav(){
@@ -1352,7 +1354,7 @@ async function checkTraining(){
         +(d.version_note&&(d.version||1)>1?'<div style="font-size:12px;color:var(--tx);margin-top:4px">📝 What changed: '+esc(d.version_note)+'</div>':'');
       var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
       var rb=document.createElement('button');rb.className='btn sc sm';rb.style.cssText='margin:0;flex:1';rb.textContent='📖 Read';
-      (function(url){rb.onclick=function(){window.open(url,'_blank')};})(d.url);
+      (function(url){rb.onclick=function(){docOpen(url)};})(d.url);
       var sb=document.createElement('button');sb.className='btn tl sm';sb.style.cssText='margin:0;flex:1';sb.textContent='✍️ Sign Now';
       (function(id,name,url){sb.onclick=function(){openSign(id,name,url);closeTB()};})(d.id,d.name,d.url);
       row.appendChild(rb);row.appendChild(sb);div.appendChild(row);tbl.appendChild(div);
@@ -1978,7 +1980,7 @@ async function renderWeek(el2){
   if(!shifts||!shifts.length){el2.innerHTML='<div class="empty"><div class="empty-ico">📅</div>No shifts this week.</div>';return}
   const grouped={};(shifts||[]).forEach(sh=>{if(!grouped[sh.shift_date])grouped[sh.shift_date]=[];grouped[sh.shift_date].push(sh)});
   let phMap={};
-  try{const sIds=(shifts||[]).map(x=>x.id);const {data:ph}=await db.from('rpc_photos').select('*').in('shift_id',sIds);(ph||[]).forEach(p=>{if(!phMap[p.shift_id])phMap[p.shift_id]=[];phMap[p.shift_id].push(p)})}catch{}
+  try{const sIds=(shifts||[]).map(x=>x.id);const ph=await pgIn(function(p){return db.from('rpc_photos').select('*').in('shift_id',p).order('id')},sIds);(ph||[]).forEach(p=>{if(!phMap[p.shift_id])phMap[p.shift_id]=[];phMap[p.shift_id].push(p)})}catch{}
   Object.keys(grouped).sort().forEach(date=>{
     const lbl=new Date(date+'T00:00:00').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'short'});
     const dc=document.createElement('div');dc.className='rcard';
@@ -2066,7 +2068,7 @@ var allJobTypes=[],_jtLoaded=false,_jt={sh:[],es:[]},_jtEditId=0;
 var JT_STD_PPE="• Gloves, Mask\n• Hard hat / helmet\n• Safety boots\n• Goggles\n• Hi-vis (on builder\'s sites)";
 async function ensureJobTypes(force){
   if(_jtLoaded&&!force)return;
-  try{var r=await db.from('rpc_job_types').select('*').order('name');if(!r.error){allJobTypes=(r.data||[]).slice().sort(function(a,b){return a.name.localeCompare(b.name)});_jtLoaded=true}else{allJobTypes=[]}}catch(e){allJobTypes=[]}
+  try{var r=await db.from('rpc_job_types').select('*').order('name');if(!r.error){allJobTypes=(r.data||[]).slice().sort(function(a,b){return azN(a.name,b.name)});_jtLoaded=true}else{allJobTypes=[]}}catch(e){allJobTypes=[]}
 }
 function jtLines(t){return String(t||'').split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean)}
 function jtBlocks(t){return String(t||'').split(/\n\s*\n/).filter(function(b){return b.trim()})}
@@ -2649,7 +2651,7 @@ async function renderStaffDocs(el2){
             +'</div>';
           var acts=document.createElement('div');acts.style.cssText='display:flex;gap:6px;align-items:center;flex-shrink:0';
           var rb=document.createElement('button');rb.className='btn sc sm';rb.style.cssText='margin:0;padding:7px 12px';rb.textContent='📖 Read';
-          (function(url){rb.onclick=function(){window.open(url,'_blank')};})(d.url);
+          (function(url){rb.onclick=function(){docOpen(url)};})(d.url);
           acts.appendChild(rb);
           if(isSigned){
             var badge=document.createElement('span');badge.style.cssText='font-size:9px;font-weight:700;padding:3px 8px;border-radius:10px;background:var(--tll);color:var(--tl)';badge.textContent='✅ Signed';acts.appendChild(badge);
@@ -2721,7 +2723,7 @@ async function renderStaffDocs(el2){
         var openB=document.createElement('button');openB.className='btn sc sm';
         openB.style.cssText='margin:0;font-size:10px;padding:3px 8px;touch-action:manipulation';
         openB.textContent='Open Doc';
-        (function(du){openB.onclick=function(){window.open(du,'_blank');};})(d.url);
+        (function(du){openB.onclick=function(){docOpen(du);};})(d.url);
         rowActs.appendChild(openB);
       }
       row.appendChild(rowActs);
@@ -2867,7 +2869,7 @@ async function renderAdminDocs(el2){
         dbRow.appendChild(sdB);dbRow.appendChild(stB);dbRow.appendChild(upB);dbRow.appendChild(rnB);dinf.appendChild(dbRow);
         var dacts=document.createElement('div');dacts.style.cssText='display:flex;gap:4px;flex-shrink:0';
         var vb=document.createElement('button');vb.className='ebtn';vb.textContent='View';
-        (function(url){vb.onclick=function(){window.open(url,'_blank')};})(d.url);
+        (function(url){vb.onclick=function(){docOpen(url)};})(d.url);
         var db2=document.createElement('button');db2.className='dbtn';db2.textContent='Delete';
         (function(id,name,path){db2.onclick=function(){delDoc(id,name,path)};})(d.id,d.name,d.storage_path);
         dacts.appendChild(vb);
@@ -2946,7 +2948,7 @@ async function renderAdminDocs(el2){
         rowBtns.appendChild(dlPdfBtn);
         if(docUrls[s.doc_id]){
           var openDocBtn=document.createElement('button');openDocBtn.className='btn sc sm';openDocBtn.style.cssText='margin:0;font-size:11px;padding:4px 8px;touch-action:manipulation';openDocBtn.textContent='Open Doc';
-          (function(du){openDocBtn.onclick=function(){window.open(du,'_blank');};})(docUrls[s.doc_id]);
+          (function(du){openDocBtn.onclick=function(){docOpen(du);};})(docUrls[s.doc_id]);
           rowBtns.appendChild(openDocBtn);
         }
         row.appendChild(rowBtns);
@@ -3496,7 +3498,7 @@ async function phUpload(files,ctx,category,label){
   if(!files||!files.length)return 0;
   phHold=Date.now()+180000;
   toast('Uploading '+files.length+' photo'+(files.length>1?'s':'')+'…');
-  let cnt=0,fail=0,cancelled=false,wake=null;
+  let cnt=0,fail=0,cancelled=false,wake=null,lastErr='';
   // v58: Cancel bar while uploading — stops the rest, keeps photos already uploaded
   const bar=document.createElement('div');
   bar.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:400;background:#0c2a52;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);font-family:var(--fn)';
@@ -3516,14 +3518,14 @@ async function phUpload(files,ctx,category,label){
         if(cancelled)return 'x';
         const fn='shifts/'+(ctx.shiftId||'general')+'/'+label.toLowerCase()+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)+'.jpg';
         const {error:ue}=await db.storage.from('rpc-photos').upload(fn,comp,{contentType:'image/jpeg',cacheControl:'31536000'});
-        if(ue)return 'f';
+        if(ue){lastErr='Upload: '+(ue.message||ue);return 'f'}
         await upThumb(comp,fn);
         if(cancelled){try{await db.storage.from('rpc-photos').remove(withThumbs([fn]))}catch(e3){}return 'x'}
         const {data:ud}=db.storage.from('rpc-photos').getPublicUrl(fn);
         const {error:ie}=await db.from('rpc_photos').insert({shift_id:ctx.shiftId||null,staff_id:CU.id,staff_name:CU.name,label:label,category:category,url:ud.publicUrl,storage_path:fn,uploaded_by:'staff',site:ctx.site||'General'});
-        if(ie){try{await db.storage.from('rpc-photos').remove(withThumbs([fn]))}catch(e2){}return 'f'}
+        if(ie){lastErr='Saving: '+(ie.message||ie);try{await db.storage.from('rpc-photos').remove(withThumbs([fn]))}catch(e2){}return 'f'}
         return 'ok';
-      }catch(e){return 'f'}
+      }catch(e){lastErr=(e&&e.message)||String(e);return 'f'}
     })();
     const r=await Promise.race([work,stopP.then(function(){return 'x'})]);
     if(r==='ok')cnt++;else if(r==='f')fail++;
@@ -3532,8 +3534,8 @@ async function phUpload(files,ctx,category,label){
   phHold=Date.now()+3000;
   if(cancelled){toast('Upload cancelled'+(cnt?' — '+cnt+' photo'+(cnt>1?'s':'')+' already uploaded':''));return cnt}
   if(cnt&&!fail)toast(cnt+' photo'+(cnt>1?'s':'')+' uploaded ✅');
-  else if(cnt)toast(cnt+' uploaded, '+fail+' failed — please try the failed ones again');
-  else toast('Upload failed — check your connection and try again');
+  else if(cnt)toast(cnt+' uploaded, '+fail+' failed — please try the failed ones again'+(lastErr?' ('+lastErr+')':''));
+  else toast('Upload failed — check your connection and try again'+(lastErr?' ('+lastErr+')':''));
   return cnt;
 }
 
@@ -3899,19 +3901,21 @@ async function downloadJobPDF(site,dateKey,photos,opts){
 const phAdminOpen={};   // remembers which sites / jobs are expanded across refreshes: 'S|site' and 'J|site|date'
 let phAddJob=null;      // a job date chosen with "add photos to another date" that has no photos yet
 
+
+// v101: load every row (PostgREST returns max 1000 per request) and chunk long .in() lists
+async function pgAll(mk){var out=[],from=0;for(;;){var r=await mk().range(from,from+999);if(r.error)throw r.error;var d=r.data||[];out=out.concat(d);if(d.length<1000)break;from+=1000;if(from>200000)break}return out}
+async function pgIn(mk,ids,size){size=size||150;var out=[];for(var i=0;i<ids.length;i+=size){var part=ids.slice(i,i+size);out=out.concat(await pgAll(function(){return mk(part)}))}return out}
 async function renderPhotos(){
   const el2=q('PhotosC');if(!el2)return;
   if(!el2.children.length)el2.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
   try{
     if(!CU)return;
-    const {data:photos,error}=await db.from('rpc_photos').select('*').eq('uploaded_by','staff').order('created_at');
-    if(error)throw error;
-    const list=photos||[];
+    const list=await pgAll(function(){return db.from('rpc_photos').select('*').eq('uploaded_by','staff').order('created_at').order('id')});
     const sIds=[...new Set(list.map(function(p){return p.shift_id}).filter(Boolean))];
     const shiftMap={};
-    if(sIds.length){try{const {data:sh}=await db.from('rpc_shifts').select('id,shift_date,site,staff_id').in('id',sIds);(sh||[]).forEach(function(s){shiftMap[s.id]=s})}catch(e){}}
+    if(sIds.length){try{const sh=await pgIn(function(p){return db.from('rpc_shifts').select('id,shift_date,site,staff_id').in('id',p).order('id')},sIds);(sh||[]).forEach(function(s){shiftMap[s.id]=s})}catch(e){}}
 
-    let allCmts=[];try{if(sIds.length){const cr=await db.from('rpc_photo_comments').select('*').in('shift_id',sIds);if(!cr.error)allCmts=cr.data||[]}}catch(e){}
+    let allCmts=[];try{if(sIds.length){allCmts=await pgIn(function(p){return db.from('rpc_photo_comments').select('*').in('shift_id',p).order('id')},sIds)}}catch(e){}
     // site -> date -> job (photos from every staff member on the same site + date are combined into one job)
     const bySite={};
     list.forEach(function(p){
@@ -4320,7 +4324,7 @@ var AD_CFG={staff:{all:1,l:'StaffList',i:'stSq',h:'adH_staff',b:'adB_staff',n:'a
  site:{all:1,l:'SiteList',i:'siSq',h:'adH_site',b:'adB_site',n:'adN_site',t:'Job Sites',w:'sites',cnt:function(){return allSites.length}},
  skst:{all:1,l:'SkStList',i:'skSq',h:'adH_skst',b:'adB_skst',n:'adN_skst',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
  jt:{all:1,l:'JtList',i:'jtSq',h:'adH_jt',b:'adB_jt',n:'adN_jt',t:'Job Types',w:'job types',cnt:function(){return (typeof allJobTypes!=='undefined'?allJobTypes.length:0)}}};
-function adAZ(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())}
+function adAZ(a,b){return azN(a.name,b.name)}
 function adReset(){AD_OPEN={};Object.keys(AD_CFG).forEach(function(k){var e=q(AD_CFG[k].i);if(e)e.value=''});try{adTab('staff')}catch(e){}}
 function adT(k){AD_OPEN[k]=!AD_OPEN[k];adF(k)}
 function adF(k){
@@ -4899,7 +4903,7 @@ function bkDraw(){
   var staff=allStaff.filter(function(s){return !s.is_admin}).sort(adAZ);
   var rows=[];
   if(byS)rows=staff.map(function(s){return {key:s.id,name:s.name,s:s}});
-  else{var seen={};shifts.forEach(function(s){if(s.site)seen[s.site]=1});rows=Object.keys(seen).sort().map(function(n){return {key:n,name:n}})}
+  else{var seen={};shifts.forEach(function(s){if(s.site)seen[s.site]=1});rows=Object.keys(seen).sort(azN).map(function(n){return {key:n,name:n}})}
   var smap={};staff.forEach(function(s){smap[s.id]=s});
   var cell={},tot={};
   shifts.forEach(function(s){var k=byS?s.staff_id:s.site;var c=k+'|'+s.shift_date;(cell[c]=cell[c]||[]).push(s);tot[k]=(tot[k]||0)+bkHrs(s)});
@@ -4909,7 +4913,7 @@ function bkDraw(){
     return shifts.some(function(s){var k=byS?s.staff_id:s.site;return k===r.key&&(String(s.site||'').toLowerCase().indexOf(qv)>-1||(smap[s.staff_id]&&smap[s.staff_id].name.toLowerCase().indexOf(qv)>-1))});
   });
   var none=rows.filter(function(r){return !days.some(function(d){return cell[r.key+'|'+d]})});
-  if(!byS){var all={};(allSites||[]).forEach(function(s){all[s.name]=1});none=Object.keys(all).sort().filter(function(n){return !shifts.some(function(s){return s.site===n})}).map(function(n){return {name:n}})}
+  if(!byS){var all={};(allSites||[]).forEach(function(s){all[s.name]=1});none=Object.keys(all).sort(azN).filter(function(n){return !shifts.some(function(s){return s.site===n})}).map(function(n){return {name:n}})}
   var colW=BLK.mode==='day'?220:96;
   var h='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:var(--cd)"><table style="border-collapse:separate;border-spacing:0;font-size:11px;min-width:100%"><tr><th style="position:sticky;left:0;z-index:3;background:var(--cd);min-width:84px;max-width:84px;text-align:left;padding:8px 6px;border-bottom:2px solid var(--bd);border-right:1px solid var(--bd)">'+(byS?'Staff':'Site')+'</th>';
   days.forEach(function(d){var wk=jbDow(d)>=6,td=d===today;h+='<th style="min-width:'+colW+'px;padding:6px 4px;text-align:center;border-bottom:2px solid var(--bd);background:'+(td?'#0a2540':wk?'#f1f3f6':'var(--cd)')+';color:'+(td?'#fff':'var(--tx)')+'">'+SK_DAYS[jbDow(d)].slice(0,3)+'<div style="font-size:10px;font-weight:500">'+d.slice(8)+'/'+d.slice(5,7)+'</div></th>'});
@@ -5136,13 +5140,23 @@ function skUnRender(){
   if(n)h+='<div class="cs" style="margin-top:6px">'+n+' past date'+(n===1?'':'s')+' not shown.</div>';
   el.innerHTML=h;
 }
+// v101: "not available" across several days. Different dates and finish time earlier than start time = one continuous period
+function unCont(f,t,s,e){return !!(f&&t&&t>f&&s&&e&&e<=s)}
+function unExpand(f,t,s,e,extra){
+  extra=extra||{};function mk(a,b,c,d){var o={start_date:a,end_date:b,start_time:c||'',end_time:d||''};for(var k in extra)o[k]=extra[k];return o}
+  if(!unCont(f,t,s,e))return [mk(f,t,s,e)];
+  var out=[mk(f,f,s,'23:59')],nx=new Date(f+'T00:00:00Z');nx.setUTCDate(nx.getUTCDate()+1);var d1=nx.toISOString().slice(0,10);
+  var pv=new Date(t+'T00:00:00Z');pv.setUTCDate(pv.getUTCDate()-1);var d2=pv.toISOString().slice(0,10);
+  if(d1<=d2)out.push(mk(d1,d2,'',''));
+  out.push(mk(t,t,'00:00',e));return out;
+}
 function skUnAdd(){
   var f=q('skeUF').value,t=q('skeUT').value||f,s=q('skeUS').value,e=q('skeUE').value,nt=(q('skeUN').value||'').trim();
   if(!f){toast('Choose the date');return}
   if(t<f){toast('The last date must be after the first date');return}
   if((s&&!e)||(!s&&e)){toast('Enter both times, or leave both empty for the whole day');return}
-  if(s&&e&&e<=s){toast('The finish time must be after the start time');return}
-  SKE.un.push({start_date:f,end_date:t,start_time:s,end_time:e,note:nt});
+  if(s&&e&&e<=s&&!unCont(f,t,s,e)){toast('The finish time must be after the start time (or choose different first and last dates for a continuous period)');return}
+  unExpand(f,t,s,e,{note:nt}).forEach(function(x){SKE.un.push(x)});
   ['skeUF','skeUT','skeUS','skeUE','skeUN'].forEach(function(i){q(i).value=''});skUnRender();
 }
 function skUnDel(i){SKE.un.splice(i,1);skUnRender()}
@@ -5193,7 +5207,8 @@ function aqOpen(kind){
   q('aqT').textContent=kind==='change'?'Change my availability':'I am not available on…';
   q('aqChg').style.display=kind==='change'?'':'none';q('aqUn').style.display=kind==='change'?'none':'';
   ['aqF','aqE','aqUF','aqUT','aqUS','aqUE','aqNt'].forEach(function(i){q(i).value=''});
-  q('aqF').min=td;q('aqUF').min=td;
+  q('aqF').min=td;q('aqUF').min=td;q('aqF').value=td;q('aqUF').value=td;
+  try{q('AqM').querySelector('.msh').scrollTop=0}catch(e){}
   aqMode('term');openM('AqM');
 }
 function aqMode(m){
@@ -5214,11 +5229,12 @@ function aqRender(){
 function aqAdd(d){var a=AQ.av[AQ.mode][d],last=a[a.length-1];a.push(last?[last[1]<'20:00'?last[1]:'17:00','23:00']:['09:00','17:00']);aqRender()}
 function aqDel(d,i){AQ.av[AQ.mode][d].splice(i,1);aqRender()}
 function aqCopy(all){var av=AQ.av[AQ.mode],src=av[1];if(!src.length&&!confirm('Monday has no times, so this will clear the other days. Continue?'))return;for(var d=2;d<=(all?7:5);d++)av[d]=src.map(function(b){return [b[0],b[1]]});aqRender()}
+function aqWarn(id){var el=q(id);try{el.scrollIntoView({block:'center'});el.style.border='2px solid #c0392b';el.focus();setTimeout(function(){el.style.border=''},4000)}catch(e){}}
 async function aqSend(){
   var td=todayStr(),nt=(q('aqNt').value||'').trim(),row={staff_id:CU.id,kind:AQ.kind,note:nt||null,status:'pending'},desc='';
   if(AQ.kind==='change'){
     var f=q('aqF').value,t=q('aqE').value;
-    if(!f){toast('Choose the date the new availability starts');return}
+    if(!f){aqWarn('aqF');toast('Please choose the date your new availability starts (top of this page)');return}
     if(f<td){toast('The start date cannot be in the past');return}
     if(t&&t<f){toast('The end date must be after the start date');return}
     var bl={},any=false,bad='';
@@ -5228,12 +5244,12 @@ async function aqSend(){
     row.start_date=f;row.end_date=t||null;row.blocks=bl;desc='new availability from '+skDS(f);
   }else{
     var f2=q('aqUF').value,t2=q('aqUT').value||f2,s=q('aqUS').value,e=q('aqUE').value;
-    if(!f2){toast('Choose the date');return}
+    if(!f2){aqWarn('aqUF');toast('Please choose the date you are not available');return}
     if(f2<td){toast('The date cannot be in the past');return}
     if(t2<f2){toast('The last date must be after the first date');return}
     if((s&&!e)||(!s&&e)){toast('Enter both times, or leave both empty for the whole day');return}
-    if(s&&e&&e<=s){toast('The finish time must be after the start time');return}
-    row.start_date=f2;row.end_date=t2;row.start_time=s||null;row.end_time=e||null;desc='not available '+skRange(f2,t2);
+    if(s&&e&&e<=s&&!unCont(f2,t2,s,e)){toast('The finish time must be after the start time (or choose a different last date for a continuous period)');return}
+    row.start_date=f2;row.end_date=t2;row.start_time=s||null;row.end_time=e||null;desc='not available '+skRange(f2,t2)+(unCont(f2,t2,s,e)?' ('+skT(s)+' to '+skT(e)+' continuous)':'');
   }
   var btn=q('aqGo');btn.disabled=true;
   try{
@@ -5272,9 +5288,10 @@ function avrClash(r){
   var wd=function(ds){return SK_DAYS[jbDow(ds)].slice(0,3)+' '+skDS(ds)};
   var tm=function(x){return x.start_time?skT(String(x.start_time).slice(0,5))+(x.end_time?'–'+skT(String(x.end_time).slice(0,5)):''):'no time'};
   if(r.kind==='unavail'){
-    var a=jbM(r.start_time),b=jbM(r.end_time);
+    var a=jbM(r.start_time),b=jbM(r.end_time),cont=unCont(r.start_date,r.end_date,String(r.start_time||'').slice(0,5),String(r.end_time||'').slice(0,5));
     ms.forEach(function(x){if(x.shift_date<r.start_date||x.shift_date>(r.end_date||r.start_date))return;
-      if(a!==null&&b!==null){var s1=jbM(x.start_time),e1=jbM(x.end_time);if(s1!==null&&e1!==null&&(s1>=b||e1<=a))return}
+      if(cont){var s2=jbM(x.start_time),e2=jbM(x.end_time);if(x.shift_date===r.start_date&&e2!==null&&e2<=a)return;if(x.shift_date===r.end_date&&s2!==null&&s2>=b)return}
+      else if(a!==null&&b!==null){var s1=jbM(x.start_time),e1=jbM(x.end_time);if(s1!==null&&e1!==null&&(s1>=b||e1<=a))return}
       out.push(wd(x.shift_date)+' '+tm(x)+(x.site?' · '+x.site:'')+' ('+x.status+')')});
   }else{
     var lim=jbD(r.start_date)+120;
@@ -5335,7 +5352,7 @@ async function avrApprove(id){
       }
       if(ins.length){var ir=await db.from('rpc_availability').insert(ins);if(ir.error)throw ir.error}
     }else{
-      var ur=await db.from('rpc_unavail').insert({staff_id:r.staff_id,start_date:r.start_date,end_date:r.end_date||r.start_date,start_time:r.start_time||null,end_time:r.end_time||null,note:r.note||null,created_by:CU.name});if(ur.error)throw ur.error;
+      var rs=String(r.start_time||'').slice(0,5),re=String(r.end_time||'').slice(0,5);var parts=unExpand(r.start_date,r.end_date||r.start_date,rs,re).map(function(x){return {staff_id:r.staff_id,start_date:x.start_date,end_date:x.end_date,start_time:x.start_time||null,end_time:x.end_time||null,note:r.note||null,created_by:CU.name}});var ur=await db.from('rpc_unavail').insert(parts);if(ur.error)throw ur.error;
     }
   }catch(e){
     if(r){try{await db.from('rpc_avail_requests').update({status:'pending',decided_by:null,decided_at:null}).eq('id',id)}catch(e2){}}
@@ -5386,7 +5403,7 @@ function rlShowSec(){
   q('RlTitle').textContent=T[RL.sec];
 }
 function rlFill(){
-  var st=allStaff.filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return a.name.localeCompare(b.name)});
+  var st=allStaff.filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return azN(a.name,b.name)});
   var opts='<option value="">Choose staff…</option>'+st.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('');
   ['rlPS','rlAA','rlAB'].forEach(function(i){q(i).innerHTML=opts});
   q('rlSites').innerHTML=(allSites||[]).map(function(s){return '<option value="'+esc(s.name)+'">'}).join('');
@@ -5395,7 +5412,7 @@ function rlSiteName(v){var t=rlSN(v);if(!t)return null;var s=(allSites||[]).find
 function rlRender(){
   var R=RL.rules,h='';
   // preferences
-  var pr=R.filter(function(r){return r.kind==='never'||r.kind==='prefer'}).sort(function(a,b){return rlStaffName(a.staff_id).localeCompare(rlStaffName(b.staff_id))||a.site.localeCompare(b.site)});
+  var pr=R.filter(function(r){return r.kind==='never'||r.kind==='prefer'}).sort(function(a,b){return rlStaffName(a.staff_id).localeCompare(rlStaffName(b.staff_id))||azN(a.site,b.site)});
   q('rlPL').innerHTML=pr.length?pr.map(function(r){return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+(r.kind==='never'?'🚫 Never':'⭐ Prefer')+' · '+esc(rlStaffName(r.staff_id))+'</div><div class="cs">'+esc(r.site)+(r.note?' · '+esc(r.note):'')+'</div></div><button class="dbtn" onclick="rlDel('+r.id+')">Remove</button></div>'}).join(''):'<div class="cr"><div class="cs">Nothing set yet.</div></div>';
   q('rlPC').textContent='Preferences ('+pr.length+')';
   // pairs
@@ -5776,7 +5793,7 @@ async function tdLoad(){
       h+='<div style="padding:0 14px 10px;border-top:1px solid var(--bd)">';
       if(!rows.length&&!gaps.length)h+='<div class="cs" style="padding:10px 0">No shifts today.</div>';
       var bySite={};rows.forEach(function(x){(bySite[x.site]=bySite[x.site]||[]).push(x)});
-      Object.keys(bySite).sort().forEach(function(site){
+      Object.keys(bySite).sort(azN).forEach(function(site){
         h+='<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div style="font-size:12px;font-weight:800;color:var(--nv)">📍 '+esc(site)+'</div>'+bySite[site].map(function(x){return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0"><div style="color:var(--tx)"><b>'+esc(x.nm)+'</b> <span style="color:var(--t3)">'+esc(x.t)+'</span></div><div style="color:'+x.col+';font-weight:600;text-align:right">'+esc(x.status)+'</div></div>'}).join('')+'</div>'});
       gaps.forEach(function(g){h+='<div style="font-size:13px;color:var(--rd);padding:6px 0">⛔ <b>'+esc(g.job.name||g.job.site)+'</b>: '+g.have+' of '+g.tgt+' filled (short '+g.need+')</div>'});
       if(onLv.length)h+='<div style="font-size:13px;padding:6px 0;color:var(--tx)">🌴 <b>On leave:</b> '+esc(onLv.join(', '))+'</div>';
@@ -6179,7 +6196,7 @@ function tkDraw(){
   var el=q('TkC');if(!el)return;
   var h='<div class="cs" style="margin-bottom:8px;line-height:1.7"><span style="color:#1e7a34;font-weight:800">✓ OK</span> · <span style="color:#7a5a00;font-weight:800">! expiring soon</span> · <span style="color:#a3221a;font-weight:800">✕ expired</span> · <span style="color:#a85d00;font-weight:800">? add expiry</span> · <span style="color:#7b8794;font-weight:800">· not recorded</span> · <span style="color:#2d5f99;font-weight:800">c to confirm</span> · – not needed. Tap any box to edit.</div>';
   if(CP.err){el.innerHTML=h+'<div class="cs">📄 Staff documents tracking is waiting for the v93 SQL.</div>';return}
-  var td=todayStr(),staff=cpStaffList().slice().sort(function(a,b){return String(a.name||'').toLowerCase()<String(b.name||'').toLowerCase()?-1:1});
+  var td=todayStr(),staff=cpStaffList().slice().sort(function(a,b){return azN(a.name,b.name)});
   var tot={exp:0,soon:0,missing:0,ok:0};
   var info=staff.map(function(s){
     var cs=CP_ITEMS.map(function(it,i){var c=cpCalc(s.id,i,td);
@@ -6361,7 +6378,7 @@ async function tkPdfMake(title,sub,heads,rows,first,o){
 var TKP={ok:[[217,242,224],[30,122,52]],done:[[217,242,224],[30,122,52]],soon:[[255,229,138],[122,90,0]],exp:[[247,184,180],[163,34,26]],addexp:[[255,233,194],[168,93,0]],missing:[[230,233,237],[123,135,148]],confirm:[[207,225,245],[45,95,153]],na:[[255,255,255],[176,183,191]]};
 function tkNow(){return new Date().toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}
 // ---- documents
-function tkDocData(){var td=todayStr();return cpStaffList().slice().sort(function(a,b){return String(a.name||'').toLowerCase()<String(b.name||'').toLowerCase()?-1:1}).map(function(s){return {s:s,cs:CP_ITEMS.map(function(it,i){return cpCalc(s.id,i,td)})}})}
+function tkDocData(){var td=todayStr();return cpStaffList().slice().sort(function(a,b){return azN(a.name,b.name)}).map(function(s){return {s:s,cs:CP_ITEMS.map(function(it,i){return cpCalc(s.id,i,td)})}})}
 async function tkDocPdf(){
   if(CP.err){toast('Run the v93 SQL first');return}
   var W={exp:'EXPIRED',soon:'EXPIRING',ok:'OK',done:'Done',addexp:'Add expiry',missing:'Not recorded',confirm:'To confirm',na:'Not needed'};
@@ -7295,7 +7312,7 @@ async function rxPdfAdmin(rows,from,to,drafts){
   });
   // site details
   var sites={};rows.forEach(function(s){sites[s.site]=s});
-  var names=Object.keys(sites).sort();
+  var names=Object.keys(sites).sort(azN);
   K.newPage();K.head('SITE DETAILS');
   names.forEach(function(nm){
     var sr=(allSites||[]).find(function(x){return x.name===nm})||{},sh=sites[nm];
@@ -7386,7 +7403,7 @@ function rxXlsx(rows,from,to){
   var byStaff=[H(cols)];sorted.forEach(function(s){byStaff.push(line(s))});
   var sites={};rows.forEach(function(s){sites[s.site]=s});
   var sd=[H(['Site','Address','Contact','Phone','Access / lockbox','Parking','Alarm','Watch out for'])];
-  Object.keys(sites).sort().forEach(function(n){var sr=siteOf(n),sh=sites[n];var f=function(k){return sr[k]||sh[k]||''};
+  Object.keys(sites).sort(azN).forEach(function(n){var sr=siteOf(n),sh=sites[n];var f=function(k){return sr[k]||sh[k]||''};
     sd.push([{t:n,s:5},{t:sr.address||'',s:2},{t:f('site_contact_name'),s:2},{t:f('site_contact_phone'),s:2},{t:f('lockbox'),s:2},{t:f('parking'),s:2},{t:f('alarm_info'),s:2},{t:f('watch_out'),s:2}])});
   return rxBook([{name:'By day',rows:byDay,w:w},{name:'By staff',rows:byStaff,w:w},{name:'Site details',rows:sd,w:[26,34,20,16,26,22,18,26]}]);
 }
@@ -7533,7 +7550,7 @@ function rqShow(items){
       var d=r.d,div=document.createElement('div');div.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:11px 12px;margin-bottom:9px;background:var(--cd)';
       div.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--nv)">'+(r.t==='training'?'📚 ':'📋 ')+esc(d.name)+((d.version||1)>1?' (v'+d.version+')':'')+'</div><div style="font-size:11px;color:#9c1c1c;font-weight:700;margin-top:2px">'+(r.c.base==='resign'?'Updated — please '+(r.needsSign?'sign':'read')+' again':(r.needsSign?'Read and sign':'Read'))+'</div>';
       var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:9px';
-      var rb=document.createElement('button');rb.className='btn sc sm';rb.style.cssText='margin:0;flex:1';rb.textContent='📖 Read';rb.onclick=function(){if(d.url)window.open(d.url,'_blank')};
+      var rb=document.createElement('button');rb.className='btn sc sm';rb.style.cssText='margin:0;flex:1';rb.textContent='📖 Read';rb.onclick=function(){if(d.url)docOpen(d.url)};
       var ab=document.createElement('button');ab.className='btn tl sm';ab.style.cssText='margin:0;flex:1';
       if(r.needsSign){ab.textContent='✍️ Sign now';ab.onclick=function(){o.remove();openSign(d.id,d.name,d.url)}}
       else{ab.textContent='✔ I have read this';ab.onclick=async function(){ab.disabled=true;var ok=await plMarkRead(d.id);if(!ok){ab.disabled=false;return}items=items.filter(function(x){return x.d.id!==d.id});if(!items.length){o.remove();toast('Thank you ✅ Now tap Sign In again');return}draw()}}
@@ -8508,6 +8525,8 @@ async function sdStop(){
     closeM('SendM');toast('Stopped');renderDocs();
   }catch(e){toast(sdDbMsg(e))}
 }
+// v101: Word/Excel/PowerPoint files cannot show in a phone's in-app browser (blank page) - open them in Microsoft's online viewer. PDFs/images open directly.
+function docOpen(u){if(!u)return;var big=/\.(docx?|xlsx?|pptx?)(\?.*)?$/i.test(String(u));window.open(big?'https://view.officeapps.live.com/op/view.aspx?src='+encodeURIComponent(u):u,'_blank')}
 async function openDocStatus(did){
   var d=(_docsCache||[]).find(function(x){return x.id===did});if(!d)return;
   var f=(_foldersCache||[]).find(function(x){return x.id===d.folder_id});
@@ -8675,7 +8694,7 @@ function plShow(){
     div.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--nv)">📋 '+((d.version||1)>1?'Updated version of: ':'')+esc(d.name)+((d.version||1)>1?' (v'+d.version+')':'')+'</div>'+((d.version||1)>1&&d.version_note?'<div style="font-size:12px;color:var(--tx);margin-top:4px">📝 What changed: '+esc(d.version_note)+'</div>':'');
     var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
     var rb=document.createElement('button');rb.className='btn sc sm';rb.style.cssText='margin:0;flex:1';rb.textContent='📖 Read';
-    (function(url){rb.onclick=function(){window.open(url,'_blank')}})(d.url);
+    (function(url){rb.onclick=function(){docOpen(url)}})(d.url);
     var db3=document.createElement('button');db3.className='btn tl sm';db3.style.cssText='margin:0;flex:1';db3.textContent='✔ I have read this';
     (function(id,btn){btn.onclick=function(){plDone(id,btn)}})(d.id,db3);
     row.appendChild(rb);row.appendChild(db3);div.appendChild(row);l.appendChild(div);
@@ -8975,7 +8994,7 @@ function ckOpen(id){
   var r=_ck.rows.find(function(x){return x.d.id===id});if(!r)return;
   var d=r.d;
   if(r.needsSign&&r.c.st!=='signed'){openSign(d.id,d.name,d.url);return}
-  if(d.url)window.open(d.url,'_blank');
+  if(d.url)docOpen(d.url);
   if(!r.needsSign&&r.c.st!=='read'&&r.c.st!=='signed'){_stTab='policy';if(_ck.el)stTabApply(_ck.el);toast('After reading, tap ✔ I have read this')}
 }
 
@@ -9037,7 +9056,7 @@ function plAdminBuild(el2,A){
     var br=document.createElement('div');br.style.cssText='display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap';
     if(p.unread.length){var rb=document.createElement('button');rb.className='btn tl sm';rb.style.cssText='margin:0;flex:1';rb.textContent='⏰ Remind '+p.unread.length+' not read';(function(id){rb.onclick=function(e){e.stopPropagation();plAdminRemind(id)}})(p.d.id);br.appendChild(rb)}
     var ri=document.createElement('button');ri.className='btn sc sm';ri.style.cssText='margin:0;flex:1';ri.textContent='🔄 Re-issue';(function(id){ri.onclick=function(e){e.stopPropagation();plAdminReissue(id)}})(p.d.id);br.appendChild(ri);
-    var vw=document.createElement('button');vw.className='ebtn';vw.textContent='View';(function(u){vw.onclick=function(e){e.stopPropagation();window.open(u,'_blank')}})(p.d.url);br.appendChild(vw);
+    var vw=document.createElement('button');vw.className='ebtn';vw.textContent='View';(function(u){vw.onclick=function(e){e.stopPropagation();docOpen(u)}})(p.d.url);br.appendChild(vw);
     body.appendChild(br);
     hdr.onclick=function(){body.classList.toggle('on');arr.textContent=body.classList.contains('on')?'▲':'▼'};
     df.appendChild(hdr);df.appendChild(body);el2.appendChild(df);
@@ -9072,7 +9091,7 @@ async function plAdminReissue(docId){
 // v51: a signature only counts if it was made on or after the document's issued_at date
 function sigValid(signedAt,issuedAt){return !issuedAt||(!!signedAt&&new Date(signedAt)>=new Date(issuedAt))}
 function sigTickCh(){var ok=q('sigC1').checked&&q('sigC2').checked;var b=q('sigSubmit');if(b){b.disabled=!ok;b.style.opacity=ok?'1':'.5'}}
-function sigOpenDocument(){if(_signDocUrl)window.open(_signDocUrl,'_blank')}
+function sigOpenDocument(){if(_signDocUrl)docOpen(_signDocUrl)}
 
 // ═══════════════════════════════
 // EDIT SHIFT
