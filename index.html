@@ -269,7 +269,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 </div>
 <!-- PAGES -->
 <div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
-<div class="pg" id="p-me"><div id="SkMine"></div><div id="AvMine"></div></div>
+<div class="pg" id="p-me"><div id="PfTop"></div><div id="SkMine"></div><div id="AvMine"></div><div id="PfDocs"></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
   <button class="btn tl" id="RxBtn" style="margin:0 0 10px" onclick="openRosterExport()">&#11015;&#65039; Export roster</button>
@@ -1252,10 +1252,10 @@ async function loadSites(){try{
 function buildNav(){
   const n=q('MNav');
   const ic={me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6 19a7 7 0 0112 0"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>',roster:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',leave:'<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>',docs:'<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',photos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',payroll:'<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>',incidents:'<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'};
-  const pages=CU.is_admin?[['home','Home'],['roster','Roster'],['leave','Leave'],['docs','OHS'],['photos','Photos'],['payroll','Payroll'],['admin','Admin']]:[['home','Home'],['roster','Roster'],['me','Profile'],['leave','Leave'],['docs','OHS']];
+  const pages=CU.is_admin?[['home','Home'],['roster','Roster'],['leave','Leave'],['docs','OHS'],['photos','Photos'],['payroll','Payroll'],['admin','Admin']]:[['home','Home'],['roster','Roster'],['leave','Leave'],['docs','OHS'],['me','My Profile']];
   n.innerHTML=pages.map(([p,l])=>'<button class="ni" id="n-'+p+'" onclick="goPage(\''+p+'\')">'+ic[p]+l+'</button>').join('');
 }
-function goPage(p){try{if(p==='me'){skMine();avMine()}}catch(e){}
+function goPage(p){try{if(p==='me'){pfRender();skMine();avMine()}}catch(e){}
 try{sgBarOff();dcBarOff()}catch(e){}
   document.querySelectorAll('.pg').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.ni').forEach(x=>x.classList.remove('on'));
@@ -6458,6 +6458,45 @@ function tkAvXls(){
   try{rxSaveBlob(rxBook(sheets),'RapidProClean_Availability_Tracker_'+todayStr()+'.xlsx');toast('Excel downloaded')}catch(e){toast('Excel error: '+e.message)}
 }
 
+// ═══ v107: MY PROFILE (staff) — header, hours, next shifts, photo ═══
+function pfInitials(n){var p=String(n||'?').trim().split(/\s+/);return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase()}
+function pfPhotoUrl(id){try{return db.storage.from('rpc-photos').getPublicUrl('avatars/'+id+'.jpg').data.publicUrl}catch(e){return ''}}
+var PF={ver:0};
+function pfAvatar(sz){
+  var ini=pfInitials(CU.name),u=pfPhotoUrl(CU.id);
+  var base='width:'+sz+'px;height:'+sz+'px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--nv);color:#fff;font-weight:800;font-size:'+Math.round(sz/3)+'px';
+  if(!u)return '<div style="'+base+'">'+esc(ini)+'</div>';
+  return '<div style="'+base+'"><img src="'+u+'?v='+(PF.ver||'0')+'" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.textContent=\''+ini.replace(/'/g,'')+'\'"></div>';
+}
+async function pfRender(){
+  var el=q('PfTop');if(!el||!CU||CU.is_admin)return;
+  var me=allStaff.find(function(s){return s.id===CU.id})||CU;
+  var td=todayStr(),to=new Date(td+'T00:00:00Z');to.setUTCDate(to.getUTCDate()+13);var end=to.toISOString().slice(0,10);
+  var sh=[];try{var r=await db.from('rpc_shifts').select('shift_date,site,start_time,end_time').eq('staff_id',CU.id).eq('status','published').gte('shift_date',td).order('shift_date').order('start_time').limit(200);sh=(r.data||[]).slice().sort(function(a,b){return String(a.shift_date+(a.start_time||'')).localeCompare(String(b.shift_date+(b.start_time||'')))})}catch(e){}
+  var hrs=0;sh.forEach(function(x){if(x.shift_date>end)return;var a=jbM(x.start_time),b=jbM(x.end_time);if(a!==null&&b!==null&&b>a)hrs+=(b-a)/60});
+  hrs=Math.round(hrs*10)/10;
+  var lim=null;try{if(!SK.loaded)await skLoad();var m=skAvAt(CU.id,td).mode;lim=m==='holiday'?me.holiday_hours_fortnight:me.max_hours_fortnight}catch(e){}
+  var h='<div class="card" style="padding:18px 16px;display:flex;align-items:center;gap:14px">'+pfAvatar(72)+'<div style="min-width:0;flex:1"><div style="font-size:18px;font-weight:800;color:var(--tx)">'+esc(CU.name)+'</div><div style="font-size:13px;color:var(--t2);margin-top:2px">'+esc(me.role||'Team member')+'</div><div style="margin-top:6px"><span style="display:inline-block;background:#E3F6EC;color:#0a7a45;font-size:11px;font-weight:800;border-radius:10px;padding:3px 9px">● Active</span></div></div></div>'
+   +'<div style="margin:-4px 0 12px"><button class="ebtn" onclick="q(\'pfFile\').click()">📷 Change photo</button><input type="file" id="pfFile" accept="image/*" style="display:none" onchange="pfPhoto(this)"></div>';
+  h+='<div class="sl">Hours</div><div class="card" style="padding:12px 14px"><div style="font-size:14px;color:var(--tx)">Rostered next 14 days: <b>'+hrs+' h</b>'+(lim?' of <b>'+lim+' h</b>':'')+'</div>'+(lim?'<div style="height:8px;border-radius:4px;background:#e6edf5;margin-top:8px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,Math.round(hrs/lim*100))+'%;background:'+(hrs>lim?'#c0392b':'var(--tl)')+'"></div></div>':'')+'</div>';
+  var nx=sh.slice(0,3);
+  h+='<div class="sl">Next shifts</div><div class="card" style="padding:4px 14px">'+(nx.length?nx.map(function(x){return '<div style="padding:9px 0;border-top:1px solid var(--bd);font-size:13px"><div style="font-weight:700;color:var(--tx)">'+esc(x.site||'')+'</div><div style="color:var(--t2)">'+fmtDate(x.shift_date)+(x.start_time?' · '+fmt12(String(x.start_time).slice(0,5))+(x.end_time?' – '+fmt12(String(x.end_time).slice(0,5)):''):'')+'</div></div>'}).join('').replace('border-top:1px solid var(--bd);',''):'<div style="padding:12px 0;font-size:13px;color:var(--t3)">No upcoming shifts rostered yet</div>')+'</div>';
+  el.innerHTML=h;
+  var dl=q('PfDocs');
+  if(dl){try{await cpLoad(false);if(CP.err){dl.innerHTML=''}else{var n=cpAlerts([CU.id]).length;dl.innerHTML='<div class="card" onclick="goPage(\'docs\')" style="padding:12px 14px;margin-top:12px;cursor:pointer;font-size:13px;font-weight:700;color:'+(n?'#b34700':'#0a7a45')+'">'+(n?'⚠️ Documents: '+n+' need'+(n===1?'s':'')+' attention ›':'✅ Documents: all up to date ›')+'</div>'}}catch(e){dl.innerHTML=''}}
+}
+async function pfPhoto(inp){
+  var f=inp&&inp.files&&inp.files[0];if(!f)return;
+  try{
+    toast('Uploading photo…');
+    var comp=await compressImg(f,600,0.8),path='avatars/'+CU.id+'.jpg';
+    var r=await db.storage.from('rpc-photos').upload(path,comp,{contentType:'image/jpeg',upsert:true});
+    if(r.error){try{await db.storage.from('rpc-photos').remove([path])}catch(e){}r=await db.storage.from('rpc-photos').upload(path,comp,{contentType:'image/jpeg',upsert:true})}
+    if(r.error)throw r.error;
+    PF.ver=Date.now();toast('Photo updated ✅');pfRender()
+  }catch(e){toast('Could not save photo: '+((e&&e.message)||'try again'))}
+  try{inp.value=''}catch(e){}
+}
 function filterRows(listId,inputId){var t=(q(inputId).value||'').trim().toLowerCase();Array.prototype.forEach.call(q(listId).children,function(r){r.style.display=(!t||r.textContent.toLowerCase().indexOf(t)!==-1)?'':'none'})}
 function filterHomeStaff(){var t=_homeQ.trim().toLowerCase();document.querySelectorAll('#StaffGrid .scard').forEach(function(c){c.style.display=(!t||(c.getAttribute('data-n')||'').indexOf(t)!==-1)?'':'none'})}
 function homeSearch(v){_homeQ=v;phHold=Date.now()+60000;filterHomeStaff()}   // pauses the 30s Home refresh while you are searching
