@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v124.0 — v123 + "Skill this training gives" (pick or create) on the Upload Document and Send screens; links the skill to the documents so signing ticks it (no SQL; uses v122 column/rule) -->
 <!-- v123.0 — v122 + Holiday periods button removed from Staff Hub (now only in Admin → Roster → Holidays), Staff Hub heading "Skills & holidays" renamed "Skills", Back button returns to the Roster tab from Holiday periods (no SQL) -->
 <!-- v122.0 — v121 + a document can give a skill: 🧰 Skill button on each OHS document, "Gives" tag, past signers can be ticked, new signatures tick the skill automatically (database rule; needs SQL: rpc_documents.skill_id + trigger) -->
 <!-- v121.0 — v120 + Public holidays moved to its own screen (Admin → Roster → Holidays, with School holiday periods), Quick add sites removed, "(draft)" dropped from the Jobs button (no SQL) -->
@@ -1065,6 +1066,12 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn sc sm" id="udRqN" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ud',null)">Same as folder</button><button class="btn sc sm" id="udRqM" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ud',true)">🔒 Must finish before shift</button><button class="btn sc sm" id="udRqF" style="margin:0;flex:1;font-size:12px" onclick="rqPSet('ud',false)">🕒 Flexible</button></div>
   <div id="udRqT" style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:8px"></div>
   <div id="udDueBox" style="display:none;margin-bottom:10px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Due date (optional)</div><input class="mi" id="udDue" type="date" style="margin:0"></div>
+  <div id="udSkBox" style="margin-bottom:12px">
+  <div class="mlbl">Skill this training gives (optional)</div>
+  <select class="msel" id="udSk" onchange="skPickCh('ud')" style="margin-bottom:6px"></select>
+  <input class="mi" id="udSkNew" type="text" placeholder="New skill name" style="display:none;font-size:16px;margin-bottom:6px">
+  <div style="font-size:11px;color:var(--t3);line-height:1.4">Staff who sign it get this skill ticked automatically (Admin and their Profile). You can still tick or untick skills by hand.</div>
+  </div>
   <div class="mlbl">Require signature before sign in?</div>
   <select class="msel" id="udSg"><option value="no">No</option><option value="yes">Yes — must sign before sign in</option></select>
   <label style="display:flex;align-items:center;gap:10px;padding:2px 2px 12px;font-size:13px;cursor:pointer"><input type="checkbox" id="udNt" checked style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">Notify the staff who can see this folder</label>
@@ -3279,6 +3286,7 @@ async function openUploadDoc(fid){
     if(!folders||!folders.length){toast('Create a folder first, or use Send Doc to send without a folder');return}
     _udFolders=folders;q('udFq').value='';udFill(fid);
     q('udNm').value='';q('udFile').value='';q('udSg').value='no';q('udNt').checked=true;rqPInit('ud',null,'');openM('UDM');
+    q('udFd').onchange=skPickUdVis;await skPickInit('ud',null);skPickUdVis();
   }catch(e){toast('Error loading folders: '+(e.message||'Check database setup'))}
 }
 
@@ -3287,6 +3295,7 @@ async function saveDocUpload(){
   if(fidRaw===''||isNaN(fid)){toast('Select a folder first');return}
   const nm=q('udNm').value.trim(),files=q('udFile').files,sg=q('udSg').value;const rqu=rqPGet('ud');
   if(!files||!files.length){toast('Select at least one file');return}
+  const ukSid=q('udSkBox').style.display==='none'?null:await skPickResolve('ud');if(ukSid===false)return;
   toast('Uploading '+files.length+' file'+(files.length>1?'s':'')+'...');
   let cnt=0;const staff=allStaff.filter(s=>!s.is_admin);const upNames=[];const newIds=[];
   for(const file of files){
@@ -3298,7 +3307,7 @@ async function saveDocUpload(){
       const {error:ue}=await db.storage.from('rpc-photos').upload(fn,file,{contentType:file.type,upsert:true});
       if(ue){toast('Upload failed: '+ue.message);continue}
       const {data:ud}=db.storage.from('rpc-photos').getPublicUrl(fn);
-      const {data:insD,error:ie}=await db.from('rpc_documents').insert(Object.assign({folder_id:fid||null,name,url:ud.publicUrl,storage_path:fn},rqu.m!==null?{must_before_shift:rqu.m,due_date:rqu.due}:{})).select('id');
+      const {data:insD,error:ie}=await db.from('rpc_documents').insert(Object.assign({folder_id:fid||null,name,url:ud.publicUrl,storage_path:fn},rqu.m!==null?{must_before_shift:rqu.m,due_date:rqu.due}:{},ukSid?{skill_id:ukSid}:{})).select('id');
       if(ie){toast('Save failed: '+ie.message);continue}
       if(sg==='yes'&&fid)await db.from('rpc_doc_folders').update({requires_signature:'yes'}).eq('id',fid);
       if(!fid&&insD&&insD[0])newIds.push(insD[0].id);
@@ -5209,6 +5218,38 @@ async function dkSet(sid){
     }
   }catch(e){}
   toast('Linked ✅ Staff who sign it from now on get "'+dkSkillName(sid)+'"');try{renderDocs()}catch(e){}
+}
+// ═══ v124: SKILL PICKER ON UPLOAD / SEND ═══
+async function skPickInit(pre,sel){
+  try{if(!SK.loaded)await skLoad()}catch(e){}
+  var el=q(pre+'Sk');if(!el)return;
+  el.innerHTML='<option value="">None</option>'+(SK.skills||[]).slice().sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(x){return '<option value="'+x.id+'"'+(sel===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'<option value="new">➕ Create new skill…</option>';
+  q(pre+'SkNew').value='';q(pre+'SkNew').style.display='none';
+}
+function skPickCh(pre){var nw=q(pre+'Sk').value==='new';q(pre+'SkNew').style.display=nw?'':'none';if(nw)q(pre+'SkNew').focus()}
+function skPickUdVis(){var f=(_udFolders||[]).find(function(x){return String(x.id)===q('udFd').value});q('udSkBox').style.display=f&&f.folder_type==='policy'?'none':''}
+// returns skill id, null (none) or false (stop)
+async function skPickResolve(pre){
+  var v=q(pre+'Sk').value;if(!v)return null;
+  if(v!=='new')return +v;
+  var nm=q(pre+'SkNew').value.trim();if(!nm){toast('Type the new skill name, or choose None');return false}
+  var ex=(SK.skills||[]).find(function(x){return x.name.trim().toLowerCase()===nm.toLowerCase()});if(ex)return ex.id;
+  var r=await db.from('rpc_skills').insert({name:nm}).select('id');
+  if(r.error||!r.data||!r.data[0]){toast('Could not add the skill: '+((r.error&&r.error.message)||'try again'));return false}
+  try{await skLoad()}catch(e){}toast('Skill "'+nm+'" added to your Skills list ✅');return r.data[0].id;
+}
+// staff who already signed these documents: offer to tick the skill
+async function dkBackfill(docIds,sid){
+  var sr=await db.from('rpc_signed_docs').select('staff_id').in('doc_id',docIds);
+  try{await skLoad()}catch(e){}
+  var have={};(SK.links||[]).forEach(function(l){if(l.skill_id===sid)have[l.staff_id]=1});
+  var ids=[];((sr&&sr.data)||[]).forEach(function(x){if(x.staff_id&&!have[x.staff_id]&&ids.indexOf(x.staff_id)<0&&(allStaff||[]).some(function(s){return s.id===x.staff_id}))ids.push(x.staff_id)});
+  if(!ids.length)return 0;
+  var names=ids.map(function(i){return (allStaff.find(function(s){return s.id===i})||{}).name}).filter(Boolean);
+  if(!confirm(names.join(', ')+' already signed this.\n\nTick "'+dkSkillName(sid)+'" for '+(ids.length===1?'them':'all '+ids.length)+' now?'))return 0;
+  var ins=await db.from('rpc_staff_skills').insert(ids.map(function(i){return {staff_id:i,skill_id:sid}}));
+  if(ins.error){toast('Past signers were not ticked: '+ins.error.message);return 0}
+  await skLoad();toast('"'+dkSkillName(sid)+'" ticked for '+ids.length+' staff ✅');return ids.length;
 }
 // ═══ v110: MAKE ROOM — suggest moving a flexible shift (within its own window) so a fixed job can be filled ═══
 function jbFlexOf(jobId){var j=jobId&&JB.jobs&&JB.jobs.find(function(x){return x.id===jobId});if(!j||j.time_mode!=='hours')return null;var a=jbM(j.win_start),b=jbM(j.win_end);return (a!==null&&b!==null&&b>a)?{ws:a,we:b}:null}
@@ -9089,7 +9130,7 @@ var _sdDocs=[],_sdType=null,_dsRemind={ids:[],name:''};
 function docEffType(d,folder){if(d&&(d.doc_type==='training'||d.doc_type==='policy'))return d.doc_type;return folder&&fType(folder)==='training'?'training':'policy'}
 var _sdMode='docs',_sdSrc='up',_sdBusy=false;
 function sdSrc(s){_sdSrc=s;q('sdUpBox').style.display=s==='up'?'':'none';q('sdExBox').style.display=s==='ex'?'':'none';typeBtnPaint('sdSrU','sdSrE',s==='up'?'training':'policy')}
-function sdSetType(t){_sdType=t;typeBtnPaint('sdTyT','sdTyP',t);var tt=q('sdReT');if(tt)tt.textContent=t==='policy'?'Staff must read it again. Earlier reads are cleared. Untick if you are only adding more staff.':'Staff must sign again. Earlier signatures become Outdated. Untick if you are only adding more staff.'}
+function sdSetType(t){_sdType=t;try{q('sdSkBox').style.display=t==='training'?'':'none'}catch(e){}typeBtnPaint('sdTyT','sdTyP',t);var tt=q('sdReT');if(tt)tt.textContent=t==='policy'?'Staff must read it again. Earlier reads are cleared. Untick if you are only adding more staff.':'Staff must sign again. Earlier signatures become Outdated. Untick if you are only adding more staff.'}
 function sdToggleAll(){q('sdPickBox').style.display=q('sdAll').checked?'none':'block'}
 function sdDbMsg(e){var m=(e&&e.message)||'';return /audience|doc_type|rpc_doc_assign|schema cache|relation|column/i.test(m)?'One-time database step needed: run the latest SQL (v48 to v52) in Supabase, then try again.':'Error: '+(m||'try again')}
 async function openSend(ids){
@@ -9108,6 +9149,7 @@ async function openSend(ids){
   q('sdStop').style.display=(_sdDocs.length===1&&d0.audience)?'':'none';
   pkInit('sdList',staffPickItems(),pre);pkRender('sdList','sdSq');
   rqInitSend(d0,all);
+  await skPickInit('sd',_sdDocs.length===1?(d0.skill_id||null):null);q('sdSkBox').style.display=_sdType==='training'?'':'none';
   openM('SendM');
 }
 async function openSendNew(){
@@ -9120,6 +9162,7 @@ async function openSendNew(){
   q('sdAll').checked=true;sdToggleAll();q('sdSq').value='';q('sdMsg').value='';q('sdNt').checked=true;q('sdRe').checked=true;q('sdStop').style.display='none';
   pkInit('sdList',staffPickItems(),[]);pkRender('sdList','sdSq');
   rqInitSend(null,true);
+  await skPickInit('sd',null);q('sdSkBox').style.display='none';
   openM('SendM');
 }
 async function saveSend(){
@@ -9134,6 +9177,7 @@ async function saveSend(){
     if(_sdSrc==='up'){if(!(q('sdFile').files&&q('sdFile').files.length)){toast('Choose a file to upload, or tap Pick existing');return}}
     else if(!pkGet('sdDocList').length){toast('Tick at least one document');return}
   }
+  var sdSid=null;if(type==='training'){sdSid=await skPickResolve('sd');if(sdSid===false)return}
   if(_sdBusy)return;_sdBusy=true;
   try{
     if(_sdMode==='new'){
@@ -9162,6 +9206,7 @@ async function saveSend(){
       var upv={doc_type:type,audience:all?'all':'selected'};
       if(all){upv.must_before_shift=_rqSd.must;upv.due_date=rqDue}   // 'selected': each person's own setting is stored on their assignment
       if(q('sdRe').checked)upv.issued_at=new Date().toISOString();
+      if(sdSid)upv.skill_id=sdSid;
       var up=await db.from('rpc_documents').update(upv).eq('id',d.id);
       if(up.error)throw up.error;
       if(upv.issued_at&&type==='policy'){try{await db.from('rpc_policy_reads').delete().eq('doc_id',d.id)}catch(e){}}
@@ -9186,7 +9231,9 @@ async function saveSend(){
         }
       }
     }
-    closeM('SendM');toast('Sent ✅');renderDocs();loadNotifs();
+    closeM('SendM');toast('Sent ✅');
+    if(sdSid){try{await dkBackfill(_sdDocs.map(function(x){return x.id}),sdSid)}catch(e){}}
+    renderDocs();loadNotifs();
   }catch(e){toast(sdDbMsg(e))}
   finally{_sdBusy=false}
 }
@@ -10172,6 +10219,12 @@ async function publishShift(id){
   <div style="display:flex;gap:8px;margin-bottom:12px">
     <button class="btn sc" id="sdTyT" style="margin:0;flex:1" onclick="sdSetType('training')">📚 Training<br><span style="font-size:10px;font-weight:500">read and sign</span></button>
     <button class="btn sc" id="sdTyP" style="margin:0;flex:1" onclick="sdSetType('policy')">📋 Policy<br><span style="font-size:10px;font-weight:500">read only</span></button>
+  </div>
+  <div id="sdSkBox" style="margin-bottom:12px">
+  <div class="mlbl">Skill this training gives (optional)</div>
+  <select class="msel" id="sdSk" onchange="skPickCh('sd')" style="margin-bottom:6px"></select>
+  <input class="mi" id="sdSkNew" type="text" placeholder="New skill name" style="display:none;font-size:16px;margin-bottom:6px">
+  <div style="font-size:11px;color:var(--t3);line-height:1.4">Staff who sign it get this skill ticked automatically (Admin and their Profile). You can still tick or untick skills by hand.</div>
   </div>
   <div class="mlbl">When must they finish it?</div>
   <div style="display:flex;gap:8px;margin-bottom:6px">
