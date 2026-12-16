@@ -6,6 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v113.0 — v112 + instruction photos and PDFs on Jobs (saved once on the job, copied to the shifts each Auto-Roster run creates; table rpc_job_files, needs SQL) -->
+<!-- v112.0 — v111 + Jobs carry all Assign Shift details (type of work, machines, chemicals, PPE, site details, other notes, travel pay) onto Auto-Roster shifts; job types can need skills; red "Must fill" flag for sites missing contact name, phone or alarm (needs SQL) -->
 <!-- v83.0 — v82 + Staff list: skills and availability line under each person (search finds skills); Edit Staff: read-only skills/availability summary with Edit button -->
 <!-- v82.0 — v81 + shared "last backup" and "last roster download" (all admins/phones, shows who and when), amber after 5 days, red after 7 days, red dot on the Roster/Tools tab -->
 <!-- v81.0 — v80 + Blocks: separate Limit column after the hours (term / holiday / hard limit) -->
@@ -504,6 +506,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <input class="mi" id="siSq" type="text" placeholder="🔍 Search sites…" oninput="adF('site')" style="margin-bottom:8px;font-size:16px">
     <button class="btn nv" style="margin:0 0 8px" onclick="openAddSite()">+ Add Job Site</button>
     <div class="cs" id="adN_site" style="margin-bottom:8px"></div>
+    <div id="siMiss"></div>
     <div class="card" id="SiteList"></div>
   </div>
   <div id="adP_jt" style="display:none">
@@ -703,7 +706,8 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 </div></div>
 <div class="mov" id="JbM"><div class="msh"><div class="mh"></div><div class="mt" id="jbT">New job</div>
   <div class="mlbl">Job name (optional)</div><input class="mi" id="jbNm" type="text" maxlength="80" placeholder="e.g. Christmas deep clean">
-  <div class="mlbl">Job site</div><input class="mi" id="jbSiQ" type="text" placeholder="🔍 Search site…" oninput="fillSiteSel('jbSi','jbSiQ')" style="margin-bottom:6px;font-size:16px"><select class="msel" id="jbSi"></select>
+  <div class="mlbl">Job site</div><input class="mi" id="jbSiQ" type="text" placeholder="🔍 Search site…" oninput="fillSiteSel('jbSi','jbSiQ');jxSite()" style="margin-bottom:6px;font-size:16px"><select class="msel" id="jbSi" onchange="jxSite()"></select>
+  <div id="jxFlag1"></div>
   <div class="mlbl">When</div>
   <select class="msel" id="jbKind" onchange="jbMode()"><option value="recurring">Repeating (pick days)</option><option value="once">One date only</option></select>
   <div id="jbOnce" style="display:none"><div class="mlbl">Date</div><input class="mi" id="jbDt" type="date"></div>
@@ -727,6 +731,13 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="display:flex;gap:4px;margin-bottom:10px"><div style="flex:1;text-align:center"><div class="cs">Mon</div><input id="jbSD1" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Tue</div><input id="jbSD2" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Wed</div><input id="jbSD3" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Thu</div><input id="jbSD4" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Fri</div><input id="jbSD5" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sat</div><input id="jbSD6" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sun</div><input id="jbSD7" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div></div>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="jbLd" style="width:18px;height:18px;accent-color:var(--nv2)">Needs a team leader</label>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:12px"><input type="checkbox" id="jbSolo" style="width:18px;height:18px;accent-color:var(--nv2)">One-person site (only staff who can work alone)</label>
+  <div class="mlbl">Type of work (optional) <span id="jxJtN" style="font-weight:400;color:var(--t3)"></span></div>
+  <input class="mi" id="jxJtQ" type="text" placeholder="🔍 Search type of work…" oninput="jtRender('jx')" style="margin-bottom:6px;font-size:16px">
+  <div class="msel" id="jxJt" style="height:150px;overflow-y:auto;padding:4px"></div>
+  <div style="font-size:11px;color:var(--t3);margin:-2px 0 10px">Ticking adds that job's machines, chemicals and PPE below, and ticks its skills. You can still type, change or delete anything.</div>
+  <div class="mlbl">Machines / Equipment</div><textarea class="mta" id="jxMc" placeholder="e.g. Rotary floor machine, carpet extractor..." style="min-height:55px"></textarea>
+  <div class="mlbl">Chemicals</div><textarea class="mta" id="jxCh" placeholder="e.g. Neutral floor cleaner (1:20)..." style="min-height:55px"></textarea>
+  <div class="mlbl">PPE</div><textarea class="mta" id="jxPp" placeholder="Protective equipment for this job..." style="min-height:55px"></textarea>
   <div class="mlbl">Skills needed</div>
   <div id="jbSk" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px;max-height:200px;overflow-y:auto"></div>
   <div class="mlbl">Choose specific staff (optional)</div>
@@ -735,6 +746,28 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ebtn" onclick="pkClear('jbPk','jbPkQ')">Clear</button><span id="jbPkN" style="font-size:11px;color:var(--t3);margin-left:auto">0 selected</span></div>
   <div id="jbPk" style="max-height:170px;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 8px;margin-bottom:12px"></div>
   <div class="mlbl">Job details / duties (optional)</div><textarea class="mi" id="jbDs" rows="3" placeholder="Shown on each shift" style="font-family:var(--fn)"></textarea>
+  <div class="mlbl" style="margin-top:6px">Site details (copied to every shift)</div>
+  <div class="cs" style="margin:-2px 0 8px">Filled from the site. Change them here for this job only, or tick the box below to save them to the site.</div>
+  <div id="jxFlag2"></div>
+  <div class="mlbl">Site Contact Person <span style="color:var(--rd)">*</span></div>
+  <input class="mi" id="jxCn" type="text" placeholder="Name, e.g. Sarah (Centre Manager)" oninput="jxFlag()" style="margin-bottom:6px;font-size:16px">
+  <input class="mi" id="jxCp" type="tel" placeholder="Phone, e.g. 0412 345 678 *" oninput="jxFlag()" style="font-size:16px">
+  <div class="mlbl">Access / Lockbox</div><textarea class="mta" id="jxLb" placeholder="Key / lockbox code, gate, who lets you in..." style="min-height:55px"></textarea>
+  <div class="mlbl">Parking</div><textarea class="mta" id="jxPk" placeholder="Where to park, visitor bays, permits..." style="min-height:55px"></textarea>
+  <div class="mlbl">Alarm <span style="color:var(--rd)">*</span></div><textarea class="mta" id="jxAl" placeholder="Alarm code or instructions. Type None if there is no alarm." oninput="jxFlag()" style="min-height:55px"></textarea>
+  <div class="mlbl">Watch out for</div><textarea class="mta" id="jxWo" placeholder="Pets, stairs, hazards, things not to touch..." style="min-height:55px"></textarea>
+  <label style="display:flex;align-items:center;gap:10px;padding:2px 2px 10px;font-size:13px;cursor:pointer"><input type="checkbox" id="jxSv" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">Save these site details (contact, access, parking, alarm, watch out) to the site as the default</label>
+  <div class="mlbl">Other Notes</div><textarea class="mta" id="jxAc" placeholder="Anything else for these shifts..." style="min-height:55px"></textarea>
+  <div class="mlbl">Pay Travel: Home to Site?</div>
+  <select class="msel" id="jxHT"><option value="no">No — no home travel pay</option><option value="yes">Yes — pay travel from home to site</option></select>
+  <div class="mlbl">Pay Travel: Site to Home (after work)?</div>
+  <select class="msel" id="jxHR"><option value="no">No — no return travel pay</option><option value="yes">Yes — pay travel from site to home after work</option></select>
+  <div class="mlbl">Attach Instruction Photos (optional)</div><input type="file" id="jxPh" accept="image/*" multiple onchange="jxPhAdd()" style="margin-bottom:8px;font-size:13px">
+  <div id="jxPhList" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+  <div class="mlbl">Attach PDFs (floor plans, site maps — up to 5, 10 MB each)</div>
+  <input type="file" id="jxPdfIn" accept="application/pdf,.pdf" multiple onchange="jxPdfAdd()" style="margin-bottom:8px;font-size:13px">
+  <div id="jxPdfList" style="margin-bottom:6px"></div>
+  <div class="cs" style="margin-bottom:12px">Photos and PDFs are added to every shift this job creates from now on. Shifts already created keep what they have.</div>
   <button class="btn tl" onclick="jbSave()">Save job</button><button class="btn sc" onclick="closeM('JbM')">Cancel</button>
 </div></div>
 <div class="mov" id="RPM"><div class="msh"><div class="mh"></div><div class="mt">Reset PIN</div>
@@ -752,6 +785,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="mlbl">Machines / Equipment (one item per line)</div><textarea class="mta" id="jtMc" style="min-height:130px" placeholder="• Item one&#10;• Item two"></textarea>
   <div class="mlbl">Chemicals (one item per line)</div><textarea class="mta" id="jtCh" style="min-height:90px" placeholder="• Item one&#10;• Item two"></textarea>
   <div class="mlbl">PPE (one item per line)</div><textarea class="mta" id="jtPp" style="min-height:110px"></textarea>
+  <div class="mlbl">Skills needed (optional)</div>
+  <div class="cs" style="margin:-2px 0 6px">When this type of work is picked in a job, these skills are ticked there too.</div>
+  <div id="jtSk" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px;max-height:200px;overflow-y:auto"></div>
   <div style="font-size:11px;color:var(--t3);margin-bottom:8px">Changes apply to shifts assigned from now on. Shifts already assigned keep their own text.</div>
   <button class="btn tl" onclick="saveJt()">Save</button>
   <button class="btn sc" onclick="closeM('JtM')">Cancel</button>
@@ -759,14 +795,14 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 <div class="mov" id="SiteM"><div class="msh"><div class="mh"></div><div class="mt" id="SiteMt">Add Job Site</div>
   <div class="mlbl">Site Name</div><input class="mi" id="sNm" placeholder="e.g. CBD Office Block" type="text">
   <div class="mlbl">Full Street Address (for GPS check)</div><input class="mi" id="sAd" placeholder="e.g. 123 St Georges Tce, Perth WA 6000" type="text">
-  <div class="mlbl">Site Contact Person (optional)</div>
+  <div class="mlbl">Site Contact Person <span style="color:var(--rd)">*</span> <span style="font-weight:400;color:var(--t3)">(name and phone)</span></div>
   <input class="mi" id="sCn" type="text" placeholder="Name, e.g. Sarah (Centre Manager)" style="margin-bottom:6px;font-size:16px">
   <input class="mi" id="sCp" type="tel" placeholder="Phone, e.g. 0412 345 678" style="font-size:16px">
   <div class="mlbl">Maps pin link (optional)</div>
   <input class="mi" id="sMp" type="url" placeholder="Paste a shared Google Maps pin link (only if the address is not accurate)" style="font-size:16px">
   <div class="mlbl">Access / Lockbox (optional)</div><textarea class="mta" id="sLb" placeholder="Key / lockbox code, gate, who lets you in..." style="min-height:55px"></textarea>
   <div class="mlbl">Parking (optional)</div><textarea class="mta" id="sPk" placeholder="Where to park, visitor bays, permits..." style="min-height:55px"></textarea>
-  <div class="mlbl">Alarm (optional)</div><textarea class="mta" id="sAl" placeholder="Alarm code or instructions..." style="min-height:55px"></textarea>
+  <div class="mlbl">Alarm <span style="color:var(--rd)">*</span></div><textarea class="mta" id="sAl" placeholder="Alarm code or instructions. Type None if there is no alarm." style="min-height:55px"></textarea>
   <div class="mlbl">Watch out for (optional)</div><textarea class="mta" id="sWo" placeholder="Pets, stairs, hazards, things not to touch..." style="min-height:55px"></textarea>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0 12px"><input type="checkbox" id="sVan" style="width:18px;height:18px;accent-color:var(--nv2)">This site needs a car/van (Auto-Roster tries to include a driver)</label>
   <button class="btn tl" id="SiteSaveBtn" onclick="saveSite()">Add Site</button>
@@ -2069,7 +2105,7 @@ async function loadRange(){
 }
 
 // SHIFT MANAGEMENT
-var allJobTypes=[],_jtLoaded=false,_jt={sh:[],es:[]},_jtEditId=0;
+var allJobTypes=[],_jtLoaded=false,_jt={sh:[],es:[],jx:[]},_jtEditId=0;
 var JT_STD_PPE="• Gloves, Mask\n• Hard hat / helmet\n• Safety boots\n• Goggles\n• Hi-vis (on builder\'s sites)";
 async function ensureJobTypes(force){
   if(_jtLoaded&&!force)return;
@@ -2129,6 +2165,7 @@ function jtToggle(pre,name,on){
     pp.value=jtLines(pp.value).filter(function(l){return keep[l]||mine.indexOf(l)===-1}).join('\n');
   }
   jtCount(pre);
+  if(pre==='jx'){try{jxSkillSync(j,on)}catch(e){}}
 }
 function listHTML(t){return esc(t).split('\n').map(function(l){return /^[^•\s].*:$/.test(l.trim())?'<b>'+l+'</b>':l}).join('\n')}
 function renderJtList(){
@@ -2141,15 +2178,17 @@ function openJt(id){
   var j=id?allJobTypes.find(function(x){return x.id===id}):null;_jtEditId=id||0;
   q('JtMt').textContent=j?'Edit Job Type':'Add Job Type';
   q('jtNm').value=j?j.name:'';q('jtMc').value=j?(j.machines||''):'';q('jtCh').value=j?(j.chemicals||''):'';q('jtPp').value=j?(j.ppe||''):JT_STD_PPE;
-  openM('JtM');
+  jtSkDraw(j);openM('JtM');
 }
 async function saveJt(){
   var nm=q('jtNm').value.trim();if(!nm){toast('Type a name for the job type');return}
   if(allJobTypes.some(function(x){return x.name.toLowerCase()===nm.toLowerCase()&&x.id!==_jtEditId})){toast('That job type already exists');return}
   var row={name:nm,machines:q('jtMc').value.trim()||null,chemicals:q('jtCh').value.trim()||null,ppe:q('jtPp').value.trim()||null};
+  var jtSel=Array.prototype.map.call(document.querySelectorAll('.jtSkC:checked'),function(c){return +c.value}),jtOld=_jtEditId?allJobTypes.find(function(x){return x.id===_jtEditId}):null;
+  if(jtSel.length||(jtOld&&('skill_ids' in jtOld)))row.skill_ids=jtSel;
   try{
     var r=_jtEditId?await db.from('rpc_job_types').update(row).eq('id',_jtEditId):await db.from('rpc_job_types').insert(row);
-    if(r.error){toast(/rpc_job_types|relation|does not exist/i.test(r.error.message||'')?'Job types need the one-time database step (SQL) first':'Error: '+r.error.message);return}
+    if(r.error){toast(/skill_ids/i.test(r.error.message||'')?'Run the v112 SQL in Supabase first (job type skills need a new column).':/rpc_job_types|relation|does not exist/i.test(r.error.message||'')?'Job types need the one-time database step (SQL) first':'Error: '+r.error.message);return}
     await ensureJobTypes(true);renderJtList();closeM('JtM');toast('Job type saved ✅');
   }catch(e){toast('Error: '+e.message)}
 }
@@ -4145,8 +4184,8 @@ async function renderAdmin(){
   return '<div class="cr stRow" id="stR_'+s.id+'"><div onclick="stTog('+s.id+')" style="display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer">'+pic+'<div style="flex:1;min-width:0"><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+'</div></div><div class="stArr" style="font-size:16px;color:var(--t2);transition:transform .15s">▸</div></div>'
   +'<div class="sdet" style="display:none;padding:0 14px 12px 56px"><div class="cs">PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div><div class="skl cs" style="margin-top:2px;color:var(--t2)"></div><div class="cpS" id="cpS_'+s.id+'"></div>'
   +'<div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;margin-left:-8px">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
-  q('SiteList').innerHTML=allSites.slice().sort(adAZ).map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
-  adF('staff');adF('site');
+  q('SiteList').innerHTML=allSites.slice().sort(adAZ).map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+jxSiteRowFlag(s)+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
+  adF('staff');adF('site');try{jxSiteBanner()}catch(e){}
   try{skAdminLoad()}catch(e){}
   try{avrCount()}catch(e){}
   // Bottom spacer
@@ -4273,7 +4312,7 @@ async function saveSiteDefaults(site,pre){
   await loadSites();return true;
 }
 function fillSiteContact(pre,force){
-  var sel=q(pre==='sh'?'shSi':'esS');if(!sel)return;
+  var sel=q(pre==='sh'?'shSi':(pre==='jx'?'jbSi':'esS'));if(!sel)return;
   if(!force&&_cs[pre]===sel.value)return;
   _cs[pre]=sel.value;
   var s=(allSites||[]).find(function(x){return x.name===sel.value});
@@ -4591,6 +4630,7 @@ async function jbLoad(){
     JB.err=r.some(function(x){return x.error});
     if(JB.err){JB.jobs=[];JB.ph=[];JB.shifts=[];return}
     JB.jobs=r[0].data||[];JB.ph=r[1].data||[];JB.shifts=r[2].data||[];
+    try{var rf=await db.from('rpc_job_files').select('job_id,kind');JB.files=rf.error?[]:(rf.data||[])}catch(e2){JB.files=[]}
   }catch(e){JB.err=true}
 }
 async function openJobs(){
@@ -4610,7 +4650,7 @@ function jbRender(){
   var el=q('JbList');
   el.innerHTML=JB.jobs.map(function(j){
     var sh=JB.shifts.filter(function(s){return s.job_id===j.id}),dr=sh.filter(function(s){return s.status==='draft'}).length,pu=sh.length-dr;
-    return '<div class="cr" style="flex-direction:column;align-items:stretch;gap:8px"><div><div class="cl">'+esc(j.name||j.site)+(j.name?' <span style="font-weight:500;color:var(--t3)">· '+esc(j.site)+'</span>':'')+'</div><div class="cs">'+esc(jbSumm(j))+'</div><div class="cs">'+(sh.length?('Roster: '+dr+' draft · '+pu+' published'):'No shifts created yet')+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn tl" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbGen('+j.id+')">⚡ Generate draft</button>'+(dr?'<button class="btn nv" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbPublish('+j.id+')">Publish '+dr+' draft'+(dr>1?'s':'')+'</button>':'')+'<button class="btn sc" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbOpen('+j.id+')">Edit</button><button class="dbtn" onclick="jbDel('+j.id+')">Delete</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No jobs yet. Tap + New job to type one in.</div></div>';
+    return '<div class="cr" style="flex-direction:column;align-items:stretch;gap:8px"><div><div class="cl">'+esc(j.name||j.site)+(j.name?' <span style="font-weight:500;color:var(--t3)">· '+esc(j.site)+'</span>':'')+'</div><div class="cs">'+esc(jbSumm(j))+'</div>'+jxJobFlagLine(j)+jxFileLine(j)+'<div class="cs">'+(sh.length?('Roster: '+dr+' draft · '+pu+' published'):'No shifts created yet')+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn tl" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbGen('+j.id+')">⚡ Generate draft</button>'+(dr?'<button class="btn nv" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbPublish('+j.id+')">Publish '+dr+' draft'+(dr>1?'s':'')+'</button>':'')+'<button class="btn sc" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbOpen('+j.id+')">Edit</button><button class="dbtn" onclick="jbDel('+j.id+')">Delete</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No jobs yet. Tap + New job to type one in.</div></div>';
   var t=todayStr();
   q('JbPh').innerHTML=JB.ph.filter(function(p){return p.hol_date>=t}).map(function(p){return '<div class="cr"><div><div class="cl">'+esc(p.name||'Public holiday')+'</div><div class="cs">'+esc(jbDayName(p.hol_date))+'</div></div><button class="dbtn" onclick="jbDelPh('+p.id+')">Remove</button></div>'}).join('')||'<div class="cr"><div class="cs">No upcoming public holidays saved. Tap "Add WA list" and check the dates.</div></div>';
 }
@@ -4659,6 +4699,7 @@ function jbOpen(id){
   var sel=(j&&j.skill_ids)||[];
   q('jbSk').innerHTML=SK.skills.map(function(s){return '<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 2px;border-bottom:1px solid var(--bd)"><input type="checkbox" class="jbSkC" value="'+s.id+'" '+(sel.indexOf(s.id)>-1?'checked ':'')+'style="width:18px;height:18px;accent-color:var(--nv2)">'+esc(s.name)+'</label>'}).join('')||'<div class="cs" style="padding:8px 2px">No skills yet. Add them on the Skills page.</div>';
   pkInit('jbPk',staffPickItems(),(j&&j.staff_ids)||[]);q('jbPkQ').value='';pkRender('jbPk','jbPkQ');
+  jxOpen(j);jxFilesOpen(j);
   jbMode();openM('JbM');
 }
 async function jbSave(){
@@ -4667,6 +4708,7 @@ async function jbSave(){
   var row={name:q('jbNm').value.trim()||null,site:site,kind:once?'once':'recurring',time_mode:q('jbTm').value,staff_needed:parseInt(q('jbN').value)||0,need_leader:q('jbLd').checked,solo:q('jbSolo').checked,description:q('jbDs').value.trim()||null,
     skill_ids:Array.prototype.map.call(document.querySelectorAll('.jbSkC:checked'),function(c){return +c.value}),staff_ids:pkGet('jbPk')};
   if(row.staff_needed<1){toast('Number of staff must be at least 1');return}
+  if(!(await jxAddToRow(row,site)))return;
   var fx=parseInt(q('jbFlex').value)||0;
   if(!once&&fx>0)row.flex_visits=fx;else if(JB.edit){var jjf=JB.jobs.find(function(x){return x.id===JB.edit});if(jjf&&('flex_visits' in jjf))row.flex_visits=null}
   var sbd=[];for(var sd=1;sd<=7;sd++){var sv=parseInt(q('jbSD'+sd).value);if(sv>0)sbd.push(sd+'='+sv)}
@@ -4682,9 +4724,11 @@ async function jbSave(){
   if(row.time_mode==='fixed'){row.start_time=q('jbS').value;row.end_time=q('jbE').value;if(!row.start_time||!row.end_time||row.end_time<=row.start_time){toast('The finish time must be after the start time');return}row.hours=null;row.win_start=row.win_end=null}
   else{row.hours=parseFloat(q('jbH').value);row.win_start=q('jbWS').value;row.win_end=q('jbWE').value;
     if(!(row.hours>0)||!row.win_start||!row.win_end||jbM(row.win_end)-jbM(row.win_start)<row.hours*60){toast('Check the hours and the earliest / latest times');return}row.start_time=row.end_time=null}
-  var r=JB.edit?await db.from('rpc_jobs').update(row).eq('id',JB.edit):await db.from('rpc_jobs').insert(row);
-  if(r.error){toast(/flex_visits/.test(r.error.message||'')?'Run the flexible-days SQL in Supabase first (it adds one column).':/staff_by_day/.test(r.error.message||'')?'Run the v89 SQL in Supabase first (staff by day needs a new column).':'Error: '+r.error.message);return}
-  closeM('JbM');await jbLoad();jbRender();toast('Job saved ✅ — tap Generate draft');
+  if(jxFilesPending()&&!(await jxFilesReady())){toast('Run the v113 SQL in Supabase first (job photos and PDFs need a new table).');return}
+  var r=JB.edit?await db.from('rpc_jobs').update(row).eq('id',JB.edit):await db.from('rpc_jobs').insert(row).select('id');
+  if(r.error){toast(/job_types|machines|chemicals|ppe|lockbox|parking|alarm_info|watch_out|access_notes|site_contact|home_travel_pay|home_return_travel_pay/.test(r.error.message||'')?'Run the v112 SQL in Supabase first (job details need new columns).':/flex_visits/.test(r.error.message||'')?'Run the flexible-days SQL in Supabase first (it adds one column).':/staff_by_day/.test(r.error.message||'')?'Run the v89 SQL in Supabase first (staff by day needs a new column).':'Error: '+r.error.message);return}
+  var jxId=JB.edit||(r.data&&r.data[0]&&r.data[0].id);if(jxId&&jxFilesPending()){toast('Saving photos and PDFs…');await jxFilesSave(jxId)}
+  closeM('JbM');await jbLoad();jbRender();var jxM=siteMissList(jxEff(Object.assign({},row)));toast(jxM.length?'Job saved ✅ — but the site still needs: '+jxM.join(', '):'Job saved ✅ — tap Generate draft');
 }
 async function jbDel(id){
   var j=JB.jobs.find(function(x){return x.id===id});if(!j)return;
@@ -4692,6 +4736,7 @@ async function jbDel(id){
   var dr=JB.shifts.filter(function(s){return s.job_id===id&&s.status==='draft'});
   try{
     if(dr.length&&confirm('Also remove its '+dr.length+' DRAFT shift'+(dr.length>1?'s':'')+' from the roster?\n\nOK = remove the drafts too\nCancel = keep them on the roster')){await db.from('rpc_shifts').delete().eq('job_id',id).eq('status','draft')}
+    try{var jf=await db.from('rpc_job_files').select('storage_path').eq('job_id',id);var jp=((jf&&jf.data)||[]).map(function(x){return x.storage_path}).filter(Boolean);if(jp.length)await db.storage.from('rpc-photos').remove(jp)}catch(e2){}
     await db.from('rpc_jobs').delete().eq('id',id);
   }catch(e){toast('Error: '+e.message);return}
   await jbLoad();jbRender();toast('Job deleted');
@@ -4701,6 +4746,133 @@ function jbWinHours(map,date,addH){
   var d=jbD(date),best=0;
   for(var st=d-13;st<=d;st++){var sum=addH;for(var k=st;k<st+14;k++)sum+=(map[jbS(k)]||0);if(sum>best)best=sum}
   return best;
+}
+// ═══ v112: JOB DETAILS (same as Assign Shift) + MUST-FILL SITE FLAG ═══
+var JX_SITE_KEYS=['site_contact_name','site_contact_phone','lockbox','parking','alarm_info','watch_out'];
+var JX_BOX={site_contact_name:'jxCn',site_contact_phone:'jxCp',lockbox:'jxLb',parking:'jxPk',alarm_info:'jxAl',watch_out:'jxWo'};
+function jxSiteOf(name){return (allSites||[]).find(function(x){return x.name===name})||{}}
+// job's own value wins; empty = use the site's current details
+function jxEff(job){var s=jxSiteOf(job&&job.site),o={};JX_SITE_KEYS.forEach(function(k){o[k]=(job&&job[k])||s[k]||null});return o}
+function siteMissList(o){var m=[];if(!String(o.site_contact_name||'').trim())m.push('contact name');if(!String(o.site_contact_phone||'').trim())m.push('contact phone');if(!String(o.alarm_info||'').trim())m.push('alarm (or type None)');return m}
+function jxMissBox(m){return m.length?'<div style="background:#FDE8E8;border:1px solid #f2b8b5;color:#b3261e;border-radius:var(--rs);padding:8px 10px;font-size:12px;font-weight:700;margin:0 0 10px">⚠ * Must fill: '+esc(m.join(', '))+'</div>':''}
+function jxJobFlagLine(j){var m=siteMissList(jxEff(j));return m.length?'<div class="cs" style="color:#b3261e;font-weight:700">⚠ Must fill: '+esc(m.join(', '))+'</div>':''}
+function jxSiteRowFlag(s){var m=siteMissList(s||{});return m.length?'<div class="cs" style="color:#b3261e;font-weight:700">⚠ Must fill: '+esc(m.join(', '))+'</div>':''}
+function jxSiteBanner(){
+  var el=q('siMiss');if(!el)return;
+  var n=(allSites||[]).filter(function(s){return siteMissList(s).length}).length;
+  el.innerHTML=n?'<div style="background:#FDE8E8;border:1px solid #f2b8b5;color:#b3261e;border-radius:var(--rs);padding:9px 12px;margin:0 0 8px;font-size:13px;font-weight:700">⚠ '+n+' site'+(n===1?'':'s')+' missing details (contact name, phone or alarm). Tap Edit on a site marked ⚠ to fill them.</div>':'';
+}
+function jxFlag(){var o={site_contact_name:q('jxCn').value,site_contact_phone:q('jxCp').value,alarm_info:q('jxAl').value},h=jxMissBox(siteMissList(o));q('jxFlag1').innerHTML=h;q('jxFlag2').innerHTML=h}
+// site chosen or changed in the job form: refill the site details (only when the site really changed)
+function jxSite(){fillSiteContact('jx');jxFlag()}
+function jxOpen(j){
+  _cs.jx=null;fillSiteContact('jx',true);
+  if(j)JX_SITE_KEYS.forEach(function(k){if(j[k])q(JX_BOX[k]).value=j[k]});
+  q('jxSv').checked=false;
+  q('jxMc').value=(j&&j.machines)||'';q('jxCh').value=(j&&j.chemicals)||'';q('jxPp').value=(j&&j.ppe)||'';q('jxAc').value=(j&&j.access_notes)||'';
+  q('jxHT').value=j&&j.home_travel_pay?'yes':'no';q('jxHR').value=j&&j.home_return_travel_pay?'yes':'no';
+  _jt.jx=String((j&&j.job_types)||'').split(' | ').map(function(x){return x.trim()}).filter(Boolean);
+  q('jxJtQ').value='';q('jxJt').innerHTML='<div style="padding:10px;font-size:12px;color:var(--t3)">Loading…</div>';jtCount('jx');
+  ensureJobTypes().then(function(){jtRender('jx')});
+  jxFlag();
+}
+// ticking a type of work ticks its skills; unticking removes them unless another ticked type still needs them
+function jxSkillSync(jt,on){
+  var ids=(jt&&jt.skill_ids)||[];if(!ids.length)return;
+  var keep={};if(!on)_jt.jx.forEach(function(n){var o=allJobTypes.find(function(x){return x.name===n});((o&&o.skill_ids)||[]).forEach(function(k){keep[k]=1})});
+  Array.prototype.forEach.call(document.querySelectorAll('.jbSkC'),function(c){var id=+c.value;if(ids.indexOf(id)<0)return;if(on)c.checked=true;else if(!keep[id])c.checked=false});
+}
+function jtSkDraw(j){
+  var box=q('jtSk');if(!box)return;
+  var draw=function(){var sel=(j&&j.skill_ids)||[];box.innerHTML=(SK.skills||[]).map(function(s){return '<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 2px;border-bottom:1px solid var(--bd)"><input type="checkbox" class="jtSkC" value="'+s.id+'" '+(sel.indexOf(s.id)>-1?'checked ':'')+'style="width:18px;height:18px;accent-color:var(--nv2)">'+esc(s.name)+'</label>'}).join('')||'<div class="cs" style="padding:8px 2px">No skills yet. Add them in Admin → Roster → Skills list.</div>'};
+  if(SK.loaded)draw();else{box.innerHTML='<div class="cs" style="padding:8px 2px">Loading…</div>';skLoad().then(draw)}
+}
+// put the job form's details onto the job row (site details only when different from the site)
+async function jxAddToRow(row,site){
+  var old=JB.edit?JB.jobs.find(function(x){return x.id===JB.edit}):null;
+  if(q('jxSv').checked){if(!(await saveSiteDefaults(site,'jx')))return false}
+  var s=jxSiteOf(site),put=function(k,v){if(v||(old&&(k in old)))row[k]=v||null};
+  JX_SITE_KEYS.forEach(function(k){var v=q(JX_BOX[k]).value.trim();put(k,v&&v!==String(s[k]||'').trim()?v:null)});
+  put('job_types',_jt.jx.join(' | '));put('machines',q('jxMc').value.trim());put('chemicals',q('jxCh').value.trim());put('ppe',q('jxPp').value.trim());put('access_notes',q('jxAc').value.trim());
+  var ht=q('jxHT').value==='yes',hr=q('jxHR').value==='yes';
+  if(ht||(old&&('home_travel_pay' in old)))row.home_travel_pay=ht;
+  if(hr||(old&&('home_return_travel_pay' in old)))row.home_return_travel_pay=hr;
+  return true;
+}
+// what every shift created from this job gets (same fields as Assign Shift)
+function jxShiftFields(job){
+  var r={},e=jxEff(job);
+  JX_SITE_KEYS.forEach(function(k){if(e[k])r[k]=e[k]});
+  ['description','job_types','machines','chemicals','ppe','access_notes'].forEach(function(k){if(job[k])r[k]=job[k]});
+  if(job.home_travel_pay)r.home_travel_pay=true;
+  if(job.home_return_travel_pay)r.home_return_travel_pay=true;
+  return r;
+}
+// ═══ v113: INSTRUCTION PHOTOS AND PDFs ON JOBS (table rpc_job_files) ═══
+// The job keeps its own copy under jobfiles/<job id>/. Each Auto-Roster run copies the files once and
+// shares that copy across the shifts it creates (same as Assign Shift), so deleting a shift photo never breaks the job.
+var JXF={existing:[],addPh:[],addPdf:[],urls:[]};
+function jxFilesPending(){return JXF.addPh.length||JXF.addPdf.length||JXF.existing.some(function(x){return x.del})}
+async function jxFilesReady(){try{var r=await db.from('rpc_job_files').select('id').limit(1);return !r.error}catch(e){return false}}
+function jxFileLine(j){var f=(JB.files||[]).filter(function(x){return x.job_id===j.id});if(!f.length)return '';var p=f.filter(function(x){return x.kind==='photo'}).length,d=f.length-p;return '<div class="cs">📎 '+[p?p+' photo'+(p===1?'':'s'):'',d?d+' PDF'+(d===1?'':'s'):''].filter(Boolean).join(' · ')+'</div>'}
+async function jxFilesOpen(j){
+  JXF.existing=[];JXF.addPh=[];JXF.addPdf=[];q('jxPh').value='';q('jxPdfIn').value='';jxFilesRender();
+  if(!j)return;
+  try{var r=await db.from('rpc_job_files').select('*').eq('job_id',j.id).order('created_at');if(r.error||JB.edit!==j.id)return;JXF.existing=(r.data||[]).map(function(x){return Object.assign({},x,{del:false})});jxFilesRender()}catch(e){}
+}
+function jxPhAdd(){var f=q('jxPh').files;for(var i=0;i<f.length;i++)JXF.addPh.push(f[i]);q('jxPh').value='';jxFilesRender()}
+function jxPdfAdd(){var ex=JXF.existing.filter(function(x){return x.kind==='pdf'&&!x.del}).length;sfAccept(JXF.addPdf,q('jxPdfIn').files,ex);q('jxPdfIn').value='';jxFilesRender()}
+function jxFilesRender(){
+  var pb=q('jxPhList'),db2=q('jxPdfList');if(!pb||!db2)return;
+  pb.innerHTML='';db2.innerHTML='';JXF.urls.forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});JXF.urls=[];
+  JXF.existing.forEach(function(x){
+    if(x.kind==='photo')pb.appendChild(phThumb(x.url,x.del,function(){x.del=!x.del;jxFilesRender()},true));
+    else db2.appendChild(sfRow(x.name,x.size_bytes,x.del,function(){x.del=!x.del;jxFilesRender()}));
+  });
+  JXF.addPh.forEach(function(f,i){var u=URL.createObjectURL(f);JXF.urls.push(u);pb.appendChild(phThumb(u,false,function(){JXF.addPh.splice(i,1);jxFilesRender()},false))});
+  JXF.addPdf.forEach(function(f,i){db2.appendChild(sfRow(f.name,f.size,false,function(){JXF.addPdf.splice(i,1);jxFilesRender()}))});
+}
+async function jxFilesSave(jobId){
+  var bad=0;
+  var del=JXF.existing.filter(function(x){return x.del});
+  if(del.length){try{var dp=del.map(function(x){return x.storage_path}).filter(Boolean);if(dp.length)await db.storage.from('rpc-photos').remove(dp);await db.from('rpc_job_files').delete().in('id',del.map(function(x){return x.id}))}catch(e){bad++}}
+  for(var i=0;i<JXF.addPh.length;i++){   // same size as Assign Shift instruction photos
+    try{var comp=await compressImg(JXF.addPh[i],1000,0.8),fn='jobfiles/'+jobId+'/photo_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)+'.jpg';
+      var up=await db.storage.from('rpc-photos').upload(fn,comp,{contentType:'image/jpeg'});if(up.error){bad++;continue}
+      var ir=await db.from('rpc_job_files').insert({job_id:jobId,kind:'photo',name:JXF.addPh[i].name||'photo.jpg',url:db.storage.from('rpc-photos').getPublicUrl(fn).data.publicUrl,storage_path:fn,size_bytes:comp.size});if(ir.error)bad++;
+    }catch(e){bad++}
+  }
+  for(var k=0;k<JXF.addPdf.length;k++){
+    try{var f=JXF.addPdf[k],fp='jobfiles/'+jobId+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,6)+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+      var u2=await db.storage.from('rpc-photos').upload(fp,f,{contentType:'application/pdf'});if(u2.error){bad++;continue}
+      var i2=await db.from('rpc_job_files').insert({job_id:jobId,kind:'pdf',name:f.name,url:db.storage.from('rpc-photos').getPublicUrl(fp).data.publicUrl,storage_path:fp,size_bytes:f.size});if(i2.error)bad++;
+    }catch(e){bad++}
+  }
+  JXF.addPh=[];JXF.addPdf=[];
+  if(bad)toast('⚠️ '+bad+' photo/PDF change'+(bad===1?'':'s')+' did not save. Open the job and try again.');
+}
+// new shifts from Auto-Roster: give each job's shifts its photos and PDFs
+async function jxAttachFiles(made){
+  if(!made||!made.length)return;
+  var ids=[];made.forEach(function(m){if(m.job_id&&ids.indexOf(m.job_id)<0)ids.push(m.job_id)});if(!ids.length)return;
+  var r=await db.from('rpc_job_files').select('*').in('job_id',ids).order('created_at');if(r.error||!(r.data||[]).length)return;
+  var bad=0;
+  for(var a=0;a<ids.length;a++){
+    var jid=ids[a],sh=made.filter(function(m){return m.job_id===jid}),files=r.data.filter(function(x){return x.job_id===jid});
+    if(!sh.length||!files.length)continue;
+    for(var b=0;b<files.length;b++){
+      var x=files[b],tag=Date.now()+'_'+Math.random().toString(36).slice(2,6);
+      var to=x.kind==='photo'?'shifts/'+sh[0].id+'/admin_job_'+tag+'.jpg':'shiftfiles/'+sh[0].id+'/'+tag+'_'+String(x.name||'file.pdf').replace(/[^a-zA-Z0-9._-]/g,'_');
+      try{
+        var cp=await db.storage.from('rpc-photos').copy(x.storage_path,to);if(cp.error){bad++;continue}
+        var url=db.storage.from('rpc-photos').getPublicUrl(to).data.publicUrl,ins;
+        if(x.kind==='photo')ins=await db.from('rpc_photos').insert(sh.map(function(s){return {shift_id:s.id,staff_id:0,staff_name:'Admin',label:'Instruction',url:url,storage_path:to,uploaded_by:'admin',site:s.site,category:'Admin Instructions'}}));
+        else ins=await db.from('rpc_shift_files').insert(sh.map(function(s){return {shift_id:s.id,name:x.name,url:url,storage_path:to,size_bytes:x.size_bytes}}));
+        if(ins.error)bad++;
+      }catch(e){bad++}
+    }
+  }
+  if(bad)toast('⚠️ Shifts saved, but '+bad+' photo/PDF could not be added. Add it with Edit Shift.');
 }
 // ═══ v110: MAKE ROOM — suggest moving a flexible shift (within its own window) so a fixed job can be filled ═══
 function jbFlexOf(jobId){var j=jobId&&JB.jobs&&JB.jobs.find(function(x){return x.id===jobId});if(!j||j.time_mode!=='hours')return null;var a=jbM(j.win_start),b=jbM(j.win_end);return (a!==null&&b!==null&&b>a)?{ws:a,we:b}:null}
@@ -4919,11 +5091,11 @@ async function jbCreate(){
   if(!items.length){toast('Nothing ticked');return}
   var site=(allSites||[]).find(function(x){return x.name===job.site})||{};
   var rows=items.map(function(it){var r={staff_id:it.staff_id,site:job.site,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),status:'draft',job_id:job.id};
-    if(job.description)r.description=job.description;
-    ['site_contact_name','site_contact_phone','parking','alarm_info','watch_out','lockbox'].forEach(function(k){if(site[k])r[k]=site[k]});return r});
+    return Object.assign(r,jxShiftFields(job))});
   var go=q('jbPGo');go.disabled=true;
   try{
-    for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50));if(r.error)throw r.error}
+    var made=[];for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50)).select('id,job_id,site');if(r.error)throw r.error;made=made.concat(r.data||[])}
+    try{await jxAttachFiles(made)}catch(e4){}
   }catch(e){go.disabled=false;toast(/job_id/i.test(e.message||'')?'Run the Jobs SQL first':'Error: '+e.message);return}
   var mvN=0;try{mvN=await jbSaveMoves(items,false)}catch(e){}
   go.disabled=false;closeM('JbPM');JB.plan=null;await jbLoad();jbRender();toast(rows.length+' draft shift'+(rows.length>1?'s':'')+' created ✅'+(mvN?' · '+mvN+' moved shift'+(mvN>1?'s':'')+' set back to draft':'')+' — check them on the Roster, then publish');
@@ -5718,10 +5890,11 @@ function rvDraw(){
   R.jobs.forEach(function(J,ji){
     var on=J.items.filter(function(x){return x.on}),w=on.filter(function(x){return x.warns.length}).length,g=jbRevGaps(J);
     tot+=on.length;wn+=w;gp+=g;
+    var jxMm=siteMissList(jxEff(J.job));if(jxMm.length)att.push('<div style="font-size:12px;color:var(--rd);margin-top:3px">⚠ <b>'+esc(J.job.site)+'</b>: must fill '+esc(jxMm.join(', '))+'</div>');
     if(g>0)att.push('<div style="font-size:12px;color:var(--rd);margin-top:3px">⛔ <b>'+esc(J.job.name||J.job.site)+'</b>: '+J.gaps.filter(function(x){return x.missing>0}).map(function(x){return esc(jbDayName(x.date))+' (short '+x.missing+')'}).join(', ')+'</div>');
     var by={};J.items.forEach(function(it,i){it._i=i;(by[it.date]=by[it.date]||{items:[],gaps:[]}).items.push(it)});J.gaps.forEach(function(x,gi){x._i=gi;(by[x.date]=by[x.date]||{items:[],gaps:[]}).gaps.push(x)});
     var open=R.open[ji];
-    h+='<div class="card" style="padding:0;margin-bottom:10px;overflow:hidden"><div onclick="rvTog('+ji+')" style="display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:var(--tx)">'+esc(J.job.name||J.job.site)+(J.job.name?' <span style="font-weight:500;color:var(--t3)">· '+esc(J.job.site)+'</span>':'')+'</div><div class="cs">'+on.length+' shift'+(on.length===1?'':'s')+(w?' · <span style="color:#b34700">'+w+' warning'+(w===1?'':'s')+'</span>':'')+(g?' · <span style="color:var(--rd)">'+g+' empty</span>':'')+(J.dates===0?' · no dates in this range':'')+'</div></div><div style="font-size:16px;color:var(--t2)">'+(open?'▾':'▸')+'</div></div>';
+    h+='<div class="card" style="padding:0;margin-bottom:10px;overflow:hidden"><div onclick="rvTog('+ji+')" style="display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:var(--tx)">'+esc(J.job.name||J.job.site)+(J.job.name?' <span style="font-weight:500;color:var(--t3)">· '+esc(J.job.site)+'</span>':'')+'</div><div class="cs">'+on.length+' shift'+(on.length===1?'':'s')+(w?' · <span style="color:#b34700">'+w+' warning'+(w===1?'':'s')+'</span>':'')+(g?' · <span style="color:var(--rd)">'+g+' empty</span>':'')+(J.dates===0?' · no dates in this range':'')+'</div>'+jxJobFlagLine(J.job)+'</div><div style="font-size:16px;color:var(--t2)">'+(open?'▾':'▸')+'</div></div>';
     if(open){
       h+='<div style="padding:0 14px 8px">';
       var dates=Object.keys(by).sort();
@@ -5791,8 +5964,7 @@ async function rvSave(publish){
     var site=(allSites||[]).find(function(x){return x.name===J.job.site})||{};
     J.items.filter(function(i){return i.on}).forEach(function(it){
       var r={staff_id:it.staff_id,site:J.job.site,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),status:publish?'published':'draft',job_id:J.job.id};
-      if(J.job.description)r.description=J.job.description;
-      ['site_contact_name','site_contact_phone','parking','alarm_info','watch_out','lockbox'].forEach(function(k){if(site[k])r[k]=site[k]});
+      Object.assign(r,jxShiftFields(J.job));
       rows.push(r);staffSet[it.staff_id]=1});
   });
   if(!rows.length){toast('Nothing ticked');return}
@@ -5802,7 +5974,8 @@ async function rvSave(publish){
   if(publish&&!confirm('Publish '+rows.length+' shift'+(rows.length===1?'':'s')+' now?\n\n'+ns+' staff member'+(ns===1?'':'s')+' will be notified straight away.'))return;
   var b1=q('rvB1'),b2=q('rvB2');b1.disabled=b2.disabled=true;
   try{
-    for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50));if(r.error)throw r.error}
+    var made=[];for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50)).select('id,job_id,site');if(r.error)throw r.error;made=made.concat(r.data||[])}
+    try{await jxAttachFiles(made)}catch(e4){}
     var mvAll=[];R.jobs.forEach(function(J){J.items.forEach(function(it){if(it.move)mvAll.push(it)})});
     if(mvAll.length){try{await jbSaveMoves(mvAll,publish)}catch(e3){}}
     if(publish){
@@ -8164,7 +8337,7 @@ async function doBackup(from,to,plabel){
       ['status','rpc_status',null,null],['leave','rpc_leave','id',null],['breaks','rpc_breaks','id','created_at'],['travel','rpc_travel','id','created_at'],
       ['photos','rpc_photos','id','created_at'],['doc_folders','rpc_doc_folders','id',null],['documents','rpc_documents','id',null],['signed_docs','rpc_signed_docs','id',null],
       ['notifications','rpc_notifications','id','created_at'],['incidents','rpc_incidents','id',null],['photo_comments','rpc_photo_comments','id',null],
-      ['folder_access','rpc_folder_access','id',null],['shift_files','rpc_shift_files','id',null],['job_types','rpc_job_types','id',null],
+      ['folder_access','rpc_folder_access','id',null],['shift_files','rpc_shift_files','id',null],['job_types','rpc_job_types','id',null],['job_files','rpc_job_files','id',null],
       ['doc_assign','rpc_doc_assign','id',null],['hazards','rpc_hazards','id',null],['report_comments','rpc_report_comments','id',null],['skills','rpc_skills','id',null],['unavail','rpc_unavail','id',null],['avail_requests','rpc_avail_requests','id',null],['rules','rpc_rules','id',null],['jobs','rpc_jobs','id',null],['public_holidays','rpc_public_holidays','id',null],['staff_skills','rpc_staff_skills','id',null],['availability','rpc_availability','id',null],['holiday_periods','rpc_holiday_periods','id',null],['held_hours','rpc_held_hours','id',null],['signed_history','rpc_signed_history','id',null],
       ['policy_reads','rpc_policy_reads','id',null],['doc_versions','rpc_doc_versions','id',null]
     ];
