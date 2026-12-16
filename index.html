@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v123.0 — v122 + Holiday periods button removed from Staff Hub (now only in Admin → Roster → Holidays), Staff Hub heading "Skills & holidays" renamed "Skills", Back button returns to the Roster tab from Holiday periods (no SQL) -->
 <!-- v122.0 — v121 + a document can give a skill: 🧰 Skill button on each OHS document, "Gives" tag, past signers can be ticked, new signatures tick the skill automatically (database rule; needs SQL: rpc_documents.skill_id + trigger) -->
 <!-- v121.0 — v120 + Public holidays moved to its own screen (Admin → Roster → Holidays, with School holiday periods), Quick add sites removed, "(draft)" dropped from the Jobs button (no SQL) -->
 <!-- v120.0 — v119 + red "No skills linked" bar always shows ("No skill needed" removed); a NEW skill made from + Add skill can be given to the staff chosen on that job (no SQL) -->
@@ -332,7 +333,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="PayC"></div>
 </div>
 <div class="pg" id="p-skills">
-  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('trk')}catch(e){}},80)">← Back to Staff Hub</button>
+  <button class="btn sc" id="skBack" style="margin:0 0 12px" onclick="goPage('admin');var t=this.dataset.tab||'trk';setTimeout(function(){try{adTab(t)}catch(e){}},80)">← Back to Staff Hub</button>
   <div class="sl" id="SkTitle" style="font-size:13px;letter-spacing:.5px">Staff Skills &amp; Availability</div>
   <div class="card" id="SkErr" style="display:none;padding:14px;font-size:13px;line-height:1.5"></div>
   <div id="SkC" style="display:none"></div>
@@ -555,9 +556,8 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div id="TkMenu">
       <div class="sl">Requests</div>
       <button class="btn nv" id="avrBtn" onclick="openAvr()">📩 Availability requests</button>
-      <div class="sl" style="margin-top:18px">Skills &amp; holidays</div>
+      <div class="sl" style="margin-top:18px">Skills</div>
       <button class="btn nv" onclick="openSkills('skills')">🧰 Skills list</button>
-      <button class="btn nv" onclick="openSkills('hol')">📅 Holiday periods</button>
       <div class="sl" style="margin-top:18px">Trackers (tap a box to edit)</div>
       <button class="btn tl" onclick="tkOpenSec('doc')">&#128196; Documents tracker</button>
       <button class="btn tl" onclick="tkOpenSec('skl')">&#129520; Skills tracker</button>
@@ -4481,6 +4481,7 @@ function skShowSec(sec){
 }
 async function openSkills(sec){
   goPage('skills');try{adReset()}catch(e){}
+  try{var bk=q('skBack');bk.dataset.tab=sec==='hol'?'rost':'trk';bk.textContent=sec==='hol'?'← Back to Admin':'← Back to Staff Hub'}catch(e){}
   skShowSec(sec);
   q('SkC').innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
   await skLoad();skRenderAll();
