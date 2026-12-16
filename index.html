@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v126.0 — v125 + deleting a skill also unlinks it from documents, job types and jobs (with a message), so signing and Auto-Roster keep working (no SQL in the app; safer database rule given separately) -->
 <!-- v125.0 — v124 + skill picker on Create Document Folder (Training only), Upload Document shows it only for Training folders, copies of documents keep their skill link (no SQL) -->
 <!-- v124.0 — v123 + "Skill this training gives" (pick or create) on the Upload Document and Send screens; links the skill to the documents so signing ticks it (no SQL; uses v122 column/rule) -->
 <!-- v123.0 — v122 + Holiday periods button removed from Staff Hub (now only in Admin → Roster → Holidays), Staff Hub heading "Skills & holidays" renamed "Skills", Back button returns to the Roster tab from Holiday periods (no SQL) -->
@@ -4535,8 +4536,20 @@ async function skRename(id){
 }
 async function skDel(id){
   var s=SK.skills.find(function(x){return x.id===id});if(!s)return;var n=skCount(id);
-  if(!confirm('Remove the skill "'+s.name+'"?'+(n?'\nIt will be taken off '+n+' staff.':'')))return;
+  // v126: find where the skill is still linked
+  var lkD=[],lkT=[],lkJ=[];
+  try{var dr=await db.from('rpc_documents').select('id').eq('skill_id',id);if(!dr.error)lkD=dr.data||[]}catch(e){}
+  try{var tr=await db.from('rpc_job_types').select('id,skill_ids');if(!tr.error)lkT=(tr.data||[]).filter(function(t){return (t.skill_ids||[]).map(Number).indexOf(id)>-1})}catch(e){}
+  try{var jr=await db.from('rpc_jobs').select('id,skill_ids');if(!jr.error)lkJ=(jr.data||[]).filter(function(j){return (j.skill_ids||[]).map(Number).indexOf(id)>-1})}catch(e){}
+  var lk=[];if(lkD.length)lk.push(lkD.length+' document'+(lkD.length===1?'':'s'));if(lkT.length)lk.push(lkT.length+' job type'+(lkT.length===1?'':'s'));if(lkJ.length)lk.push(lkJ.length+' job'+(lkJ.length===1?'':'s'));
+  if(!confirm('Remove the skill "'+s.name+'"?'+(n?'\nIt will be taken off '+n+' staff.':'')+(lk.length?'\nIt is linked to '+lk.join(', ')+'. They will be unlinked.':'')))return;
+  try{
+    if(lkD.length){var u1=await db.from('rpc_documents').update({skill_id:null}).eq('skill_id',id);if(u1.error)throw u1.error}
+    for(var a=0;a<lkT.length;a++){var u2=await db.from('rpc_job_types').update({skill_ids:(lkT[a].skill_ids||[]).map(Number).filter(function(k){return k!==id})}).eq('id',lkT[a].id);if(u2.error)throw u2.error}
+    for(var b=0;b<lkJ.length;b++){var u3=await db.from('rpc_jobs').update({skill_ids:(lkJ[b].skill_ids||[]).map(Number).filter(function(k){return k!==id})}).eq('id',lkJ[b].id);if(u3.error)throw u3.error}
+  }catch(e){toast('Not removed. Could not unlink it first: '+e.message);return}
   try{await db.from('rpc_staff_skills').delete().eq('skill_id',id);var r=await db.from('rpc_skills').delete().eq('id',id);if(r.error)throw r.error}catch(e){toast('Error: '+e.message);return}
+  try{if(lkT.length)await ensureJobTypes(true)}catch(e){}
   await skLoad();skRenderAll();toast('Removed');
 }
 // ---- assign staff to one skill ----
