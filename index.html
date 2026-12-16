@@ -6,6 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v128.0 — v127 + staff see their team's photos (colleagues on the same site, date and overlapping times) view-only in the Before & After Photos sheet (needs SQL: function rpc_team_photos) -->
+<!-- v127.0 — v126 + Photos: each job date lists its Visits (same site, same date, overlapping shift times) with its own PDF report and delete (no SQL) -->
 <!-- v126.0 — v125 + deleting a skill also unlinks it from documents, job types and jobs (with a message), so signing and Auto-Roster keep working (no SQL in the app; safer database rule given separately) -->
 <!-- v125.0 — v124 + skill picker on Create Document Folder (Training only), Upload Document shows it only for Training folders, copies of documents keep their skill link (no SQL) -->
 <!-- v124.0 — v123 + "Skill this training gives" (pick or create) on the Upload Document and Send screens; links the skill to the documents so signing ticks it (no SQL; uses v122 column/rule) -->
@@ -998,6 +1000,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="position:sticky;top:-26px;z-index:5;background:var(--cd);margin:-6px -22px 8px;padding:6px 22px 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--bd)"><div class="mt" style="margin:0">Before &amp; After Photos</div><button onclick="phCatDone()" style="flex-shrink:0;padding:9px 16px;border-radius:var(--rs);background:var(--nv);color:#fff;border:none;font-family:var(--fn);font-size:13px;font-weight:800;cursor:pointer">&#10005; Close</button></div>
   <div class="ms" id="PhCatS"></div>
   <div id="PhCatBody"></div>
+  <div id="PhTeam"></div>
   <button class="btn tl" onclick="phCatDone()">Done</button>
 </div></div>
 
@@ -3849,7 +3852,7 @@ async function downloadJobPDF(site,dateKey,photos,opts){
     const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
     const PW=210,PH=297,MG=15,CW=180,MAXH=opts.two?92:150;
     const hasDate=dateKey&&dateKey!=='none';
-    const dateLong=hasDate?phLong(dateKey):'Date not recorded';
+    const dateLong=(hasDate?phLong(dateKey):'Date not recorded')+(opts.visit?' · '+opts.visit:'');
     const dateShort=hasDate?phShort(dateKey):'No date';
     const siteTxt=phT(site);
     const siteShort=siteTxt.length>46?siteTxt.slice(0,45)+'...':siteTxt;
@@ -4023,7 +4026,7 @@ async function downloadJobPDF(site,dateKey,photos,opts){
       doc.text('Page '+i+' of '+np,PW-MG,PH-7,{align:'right'});
     }
 
-    const fname=(opts.plain?'JobReport_':'RapidProClean_')+siteTxt.replace(/[^a-z0-9]+/gi,'_')+'_'+(hasDate?dateKey:'photos')+'.pdf';
+    const fname=(opts.plain?'JobReport_':'RapidProClean_')+siteTxt.replace(/[^a-z0-9]+/gi,'_')+'_'+(hasDate?dateKey:'photos')+(opts.visit?'_'+String(opts.visit).replace(/[^0-9apm]+/gi,''):'')+'.pdf';
     doc.save(fname);toast('PDF downloaded ✅');
   }catch(e){toast('Could not build PDF: '+(e&&e.message?e.message:'unknown error'))}
 }
@@ -4044,7 +4047,7 @@ async function renderPhotos(){
     const list=await pgAll(function(){return db.from('rpc_photos').select('*').eq('uploaded_by','staff').order('created_at').order('id')});
     const sIds=[...new Set(list.map(function(p){return p.shift_id}).filter(Boolean))];
     const shiftMap={};
-    if(sIds.length){try{const sh=await pgIn(function(p){return db.from('rpc_shifts').select('id,shift_date,site,staff_id').in('id',p).order('id')},sIds);(sh||[]).forEach(function(s){shiftMap[s.id]=s})}catch(e){}}
+    if(sIds.length){try{const sh=await pgIn(function(p){return db.from('rpc_shifts').select('id,shift_date,site,staff_id,start_time,end_time').in('id',p).order('id')},sIds);(sh||[]).forEach(function(s){shiftMap[s.id]=s})}catch(e){}}
 
     let allCmts=[];try{if(sIds.length){allCmts=await pgIn(function(p){return db.from('rpc_photo_comments').select('*').in('shift_id',p).order('id')},sIds)}}catch(e){}
     // site -> date -> job (photos from every staff member on the same site + date are combined into one job)
@@ -4119,6 +4122,7 @@ async function renderPhotos(){
           if(await phRemove(j.photos)){try{if((j.shiftIds||[]).length)await db.from('rpc_photo_comments').delete().in('shift_id',j.shiftIds)}catch(e){}delete phAdminOpen[jKey];toast('Photos deleted ✅');renderPhotos()}
         };
         act.appendChild(pdfB);act.appendChild(delB);jb.appendChild(act);
+        try{const vb=vsBox(site,dk,j,shiftMap,jKey);if(vb)jb.appendChild(vb)}catch(e){}
 
         const box=document.createElement('div');jb.appendChild(box);
         phDrawJob(box,{shiftId:j.attachId,site:site,canEdit:true,reload:renderPhotos,cmts:j.comments,shiftIds:j.shiftIds},j.photos);
@@ -4173,6 +4177,7 @@ function openPhotoUpload(shiftId,site,dateStr){
   q('PhCatBody').innerHTML='';
   openM('PhCatM');
   phRenderJob(q('PhCatBody'),{shiftId:shiftId,site:site,canEdit:true});
+  q('PhTeam').innerHTML='';if(CU&&!CU.is_admin)tmLoad(shiftId);
 }
 function phCatDone(){closeM('PhCatM');if(q('p-roster')&&q('p-roster').classList.contains('on'))renderRoster()}
 function phCatCh(){const v=q('phCat').value;q('phCatNew').style.display=v==='__new__'?'block':'none';if(v==='__new__')q('phCatNew').focus()}
@@ -5272,6 +5277,73 @@ async function dkBackfill(docIds,sid){
   var ins=await db.from('rpc_staff_skills').insert(ids.map(function(i){return {staff_id:i,skill_id:sid}}));
   if(ins.error){toast('Past signers were not ticked: '+ins.error.message);return 0}
   await skLoad();toast('"'+dkSkillName(sid)+'" ticked for '+ids.length+' staff ✅');return ids.length;
+}
+// ═══ v127: VISITS (same site, same date, overlapping shift times) ═══
+function vsMin(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?(+m[1])*60+(+m[2]):null}
+function vsT(m){var h=Math.floor(m/60),mi=m%60,ap=h>=12?'pm':'am',h12=h%12||12;return h12+(mi?':'+String(mi).padStart(2,'0'):'')+ap}
+// group a date's photos into visits; returns [{shiftIds,photos,S,E,names}] plus an "other" group for photos without a usable shift
+function vsGroups(j,shiftMap){
+  var sh=(j.shiftIds||[]).map(function(id){return shiftMap[id]}).filter(function(x){return x&&vsMin(x.start_time)!==null&&vsMin(x.end_time)!==null});
+  sh.sort(function(a,b){return vsMin(a.start_time)-vsMin(b.start_time)});
+  var groups=[];
+  sh.forEach(function(x){var S=vsMin(x.start_time),E=vsMin(x.end_time);if(E<=S)E=S+1;
+    var g=groups.length?groups[groups.length-1]:null;
+    if(g&&S<g.E){g.ids.push(x.id);g.E=Math.max(g.E,E);g.staff.push(x.staff_id)}else groups.push({ids:[x.id],S:S,E:E,staff:[x.staff_id]})});
+  var out=groups.map(function(g){return {shiftIds:g.ids,S:g.S,E:g.E,photos:j.photos.filter(function(p){return g.ids.indexOf(p.shift_id)>-1}),names:Array.from(new Set(g.staff)).map(function(id){var s=(allStaff||[]).find(function(z){return z.id===id});return s?s.name.split(' ')[0]:'?'})}});
+  var used={};out.forEach(function(g){g.shiftIds.forEach(function(i){used[i]=1})});
+  var other=j.photos.filter(function(p){return !p.shift_id||!used[p.shift_id]});
+  return {visits:out.filter(function(g){return g.photos.length}),other:other};
+}
+function vsBox(site,dk,j,shiftMap,jKey){
+  if(!j.photos||!j.photos.length||dk==='none')return null;
+  var G=vsGroups(j,shiftMap);if(!G.visits.length&&!G.other.length)return null;
+  var box=document.createElement('div');box.style.cssText='background:var(--cd);border:1px solid var(--bd);border-radius:var(--rs);padding:8px 10px;margin-bottom:12px';
+  var hd=document.createElement('div');hd.style.cssText='font-size:11px;font-weight:800;color:var(--nv);letter-spacing:.4px;margin-bottom:4px';
+  hd.textContent='VISITS ('+(G.visits.length+(G.other.length?1:0))+') · report or delete one visit only';box.appendChild(hd);
+  var row=function(title,sub,photos,lbl,shiftIds){
+    var r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--bd)';
+    var t=document.createElement('div');t.style.cssText='flex:1;min-width:0';t.innerHTML='<div style="font-size:12px;font-weight:700;color:var(--tx)">'+esc(title)+'</div><div style="font-size:11px;color:var(--t3)">'+esc(sub)+'</div>';
+    var rb=document.createElement('button');rb.className='ebtn';rb.style.cssText='padding:4px 10px;font-size:12px';rb.textContent='📄 Report';
+    rb.onclick=function(){openReportOpts(site,dk,photos,(j.comments||[]).filter(function(c){return shiftIds.indexOf(c.shift_id)>-1}),{visit:lbl,only:shiftIds})};
+    var db3=document.createElement('button');db3.className='dbtn';db3.style.cssText='padding:4px 10px;font-size:12px';db3.textContent='🗑';
+    db3.onclick=async function(){
+      if(!confirm('Delete the '+photos.length+' photo'+(photos.length===1?'':'s')+' from this visit only?\n\n'+site+' · '+phShort(dk)+' · '+title+'\n\nOther visits on this date are not touched. This cannot be undone.'))return;
+      if(await phRemove(photos)){try{if(shiftIds.length)await db.from('rpc_photo_comments').delete().in('shift_id',shiftIds)}catch(e){}toast('Visit photos deleted ✅');renderPhotos()}
+    };
+    r.appendChild(t);r.appendChild(rb);r.appendChild(db3);box.appendChild(r);
+  };
+  G.visits.forEach(function(g){var lbl=vsT(g.S)+'–'+vsT(g.E);row(lbl,g.names.join(', ')+' · '+g.photos.length+' photo'+(g.photos.length===1?'':'s'),g.photos,lbl,g.shiftIds)});
+  if(G.other.length)row('Other photos',G.other.length+' photo'+(G.other.length===1?'':'s')+' not linked to a shift time',G.other,'',[]);
+  return box;
+}
+// ═══ v128: TEAM PHOTOS (view only) ═══
+// Photos from colleagues whose shift is at the same site, same date and overlaps this shift. Read through a database function
+// that only returns photos for visits the signed-in staff member is on.
+async function tmLoad(shiftId){
+  var box=q('PhTeam');if(!box)return;
+  try{
+    var r=await db.rpc('rpc_team_photos',{p_shift:shiftId});
+    if(r.error||!(r.data||[]).length){box.innerHTML='';return}
+    var list=r.data,byCat={};
+    list.forEach(function(p){var c=p.category||'General';(byCat[c]=byCat[c]||[]).push(p)});
+    var h='<div style="border-top:2px solid var(--bd);margin:14px 0 6px;padding-top:10px"><div style="font-size:13px;font-weight:800;color:var(--nv)">👥 Team photos ('+list.length+')</div><div class="cs" style="margin-bottom:8px">From colleagues on this job. View only: you can\'t change or delete these.</div></div>';
+    box.innerHTML=h;
+    Object.keys(byCat).sort().forEach(function(c){
+      var sec=document.createElement('div');sec.style.cssText='margin-bottom:10px';
+      sec.innerHTML='<div style="font-size:12px;font-weight:700;color:var(--tx);margin-bottom:5px">'+esc(c)+'</div>';
+      var grid=document.createElement('div');grid.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+      byCat[c].forEach(function(p){
+        var w=document.createElement('div');w.style.cssText='width:84px';
+        var im=document.createElement('img');im.style.cssText='width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);cursor:pointer;display:block';
+        thumbImg(im,p.url);im.onclick=function(){try{window.open(p.url,'_blank')}catch(e){}};
+        var s=(allStaff||[]).find(function(z){return z.id===p.staff_id});
+        var cap=document.createElement('div');cap.style.cssText='font-size:10px;color:var(--t3);margin-top:2px;line-height:1.2';
+        cap.textContent=(p.label?p.label+' · ':'')+'by '+(s?s.name.split(' ')[0]:(p.staff_name||'staff'));
+        w.appendChild(im);w.appendChild(cap);grid.appendChild(w);
+      });
+      sec.appendChild(grid);box.appendChild(sec);
+    });
+  }catch(e){box.innerHTML=''}
 }
 // ═══ v110: MAKE ROOM — suggest moving a flexible shift (within its own window) so a fixed job can be filled ═══
 function jbFlexOf(jobId){var j=jobId&&JB.jobs&&JB.jobs.find(function(x){return x.id===jobId});if(!j||j.time_mode!=='hours')return null;var a=jbM(j.win_start),b=jbM(j.win_end);return (a!==null&&b!==null&&b>a)?{ws:a,we:b}:null}
@@ -7201,10 +7273,10 @@ async function phSaveComment(ctx,cat,text){
     return true;
   }catch(e){toast('Could not save comment: '+(e.message||e));return false}
 }
-function openReportOpts(site,dk,photos,cmts){
+function openReportOpts(site,dk,photos,cmts,extra){
   if(!photos||!photos.length){toast('No photos to include');return}
-  _rpt={site:site,dk:dk,photos:photos,cmts:cmts||[]};
-  q('RptS').textContent=site+(dk&&dk!=='none'?' · '+phShort(dk):'');
+  _rpt={site:site,dk:dk,photos:photos,cmts:cmts||[]};if(extra)Object.assign(_rpt,extra);
+  q('RptS').textContent=site+(dk&&dk!=='none'?' · '+phShort(dk):'')+(_rpt.visit?' · '+_rpt.visit:'');
   q('rpLh').value='with';q('rpNm').checked=false;q('rpOv').value='';q('rpPp').value='1';q('rpJd').checked=false;q('rpMc').checked=false;q('rpCh').checked=false;q('rpJdT').value='';q('rpJdT').style.display='none';['rpJdN','rpMcN','rpChN'].forEach(function(i){q(i).textContent='(loading…)'});q('rpCo').value='';try{q('rpCo').value=localStorage.getItem('rpc_rpt_co')||''}catch(e){}rpLhChg();
   const n=_rpt.cmts.filter(function(c){return c.comment}).length;
   q('rpCm').checked=n>0;q('rpCmN').textContent=n?'('+n+' written by staff)':'(none written yet)';
@@ -7216,7 +7288,7 @@ async function rpLoadJob(r){
   try{
     var run=async function(c){
       var out=[];
-      if(r.dk&&r.dk!=='none'){var qa=db.from('rpc_shifts').select(c).eq('site',r.site).eq('shift_date',r.dk);if(!CU.is_admin)qa=qa.eq('staff_id',CU.id);var a=await qa;if(a.error)throw a.error;out=out.concat(a.data||[])}
+      if(r.dk&&r.dk!=='none'&&!r.only){var qa=db.from('rpc_shifts').select(c).eq('site',r.site).eq('shift_date',r.dk);if(!CU.is_admin)qa=qa.eq('staff_id',CU.id);var a=await qa;if(a.error)throw a.error;out=out.concat(a.data||[])}
       var ids=Array.from(new Set((r.photos||[]).map(function(p){return p.shift_id}).filter(Boolean)));
       if(ids.length){var b=await db.from('rpc_shifts').select(c).in('id',ids);if(b.error)throw b.error;out=out.concat(b.data||[])}
       return out;
@@ -7237,6 +7309,7 @@ function runReport(){
   try{if(co)localStorage.setItem('rpc_rpt_co',co)}catch(e){}
   const o={plain:q('rpLh').value!=='with',company:co,two:q('rpPp').value==='2',four:q('rpPp').value==='4',jd:q('rpJd').checked?q('rpJdT').value.trim():'',mc:q('rpMc').checked?(_rpt.mc||''):'',ch:q('rpCh').checked?(_rpt.ch||''):'',names:q('rpNm').checked,comments:q('rpCm').checked?_rpt.cmts:[],overall:q('rpOv').value.trim()};
   closeM('RptM');
+  if(_rpt.visit)o.visit=_rpt.visit;
   downloadJobPDF(_rpt.site,_rpt.dk,_rpt.photos,o);
 }
 
