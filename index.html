@@ -711,6 +711,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div class="mrow"><div style="flex:1"><div class="cs">From</div><input class="mi" id="jbFr" type="date"></div><div style="flex:1"><div class="cs">To</div><input class="mi" id="jbTo" type="date"></div></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px"><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD1" style="width:17px;height:17px;accent-color:var(--nv2)">Mon</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD2" style="width:17px;height:17px;accent-color:var(--nv2)">Tue</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD3" style="width:17px;height:17px;accent-color:var(--nv2)">Wed</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD4" style="width:17px;height:17px;accent-color:var(--nv2)">Thu</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD5" style="width:17px;height:17px;accent-color:var(--nv2)">Fri</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD6" style="width:17px;height:17px;accent-color:var(--nv2)">Sat</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD7" style="width:17px;height:17px;accent-color:var(--nv2)">Sun</label></div>
     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px"><button class="ebtn" onclick="jbPreset('wk')">Weekdays</button><button class="ebtn" onclick="jbPreset('sat')">Saturday</button><button class="ebtn" onclick="jbPreset('sun')">Sunday</button><button class="ebtn" onclick="jbPreset('all')">Every day</button><button class="ebtn" onclick="jbPreset('ph')">Public holidays only</button></div>
+    <div class="cs" style="margin-top:6px">Flexible days (optional)</div>
+    <input class="mi" id="jbFlex" type="number" min="1" placeholder="Visits needed in this date range, e.g. 2">
+    <div class="cs" style="margin:-4px 0 8px">Leave empty to roster every ticked day. With a number, Auto-Roster picks the best days between From and To, on the ticked weekdays.</div>
     <div class="cs">Public holidays</div>
     <select class="msel" id="jbPh"><option value="normal">Treat like a normal day (flag them)</option><option value="skip">Skip public holidays</option><option value="only">Public holidays only</option></select>
   </div>
@@ -4598,7 +4601,7 @@ async function openJobs(){
 }
 function jbDaysText(j){var d=String(j.days||'').split(',').filter(Boolean).map(Number);if(!d.length)return '';var s=d.join(',');if(s==='1,2,3,4,5')return 'Mon–Fri';if(s==='1,2,3,4,5,6,7')return 'Every day';if(s==='6')return 'Saturday';if(s==='7')return 'Sunday';if(s==='6,7')return 'Sat–Sun';return d.map(function(x){return SK_DAYS[x].slice(0,3)}).join(' ')}
 function jbSumm(j){
-  var when=j.kind==='once'?fmtDate(j.date_from):(jbDaysText(j)+(j.ph_mode==='only'?' (public holidays only)':'')+' · '+fmtDate(j.date_from)+' to '+fmtDate(j.date_to));
+  var when=j.kind==='once'?fmtDate(j.date_from):(j.flex_visits>0?'Flexible: '+j.flex_visits+' visit'+(j.flex_visits>1?'s':'')+' on '+jbDaysText(j)+(j.ph_mode==='only'?' (public holidays only)':'')+' · '+fmtDate(j.date_from)+' to '+fmtDate(j.date_to):jbDaysText(j)+(j.ph_mode==='only'?' (public holidays only)':'')+' · '+fmtDate(j.date_from)+' to '+fmtDate(j.date_to));
   var tm=j.time_mode==='hours'?(j.hours+'h between '+skT(j.win_start)+' and '+skT(j.win_end)):(skT(j.start_time)+' – '+skT(j.end_time));
   var sk=(j.skill_ids||[]).map(function(id){var s=SK.skills.find(function(x){return x.id===id});return s?s.name:''}).filter(Boolean);
   return when+' · '+tm+' · '+jbNeedTxt(j)+(j.need_leader?' · team leader':'')+(j.solo?' · works alone':'')+(sk.length?' · Skills: '+sk.join(', '):'')+((j.staff_ids||[]).length?' · '+j.staff_ids.length+' chosen by you':'');
@@ -4664,6 +4667,8 @@ async function jbSave(){
   var row={name:q('jbNm').value.trim()||null,site:site,kind:once?'once':'recurring',time_mode:q('jbTm').value,staff_needed:parseInt(q('jbN').value)||0,need_leader:q('jbLd').checked,solo:q('jbSolo').checked,description:q('jbDs').value.trim()||null,
     skill_ids:Array.prototype.map.call(document.querySelectorAll('.jbSkC:checked'),function(c){return +c.value}),staff_ids:pkGet('jbPk')};
   if(row.staff_needed<1){toast('Number of staff must be at least 1');return}
+  var fx=parseInt(q('jbFlex').value)||0;
+  if(!once&&fx>0)row.flex_visits=fx;else if(JB.edit){var jjf=JB.jobs.find(function(x){return x.id===JB.edit});if(jjf&&('flex_visits' in jjf))row.flex_visits=null}
   var sbd=[];for(var sd=1;sd<=7;sd++){var sv=parseInt(q('jbSD'+sd).value);if(sv>0)sbd.push(sd+'='+sv)}
   if(sbd.length)row.staff_by_day=sbd.join(',');else if(JB.edit){var jj0=JB.jobs.find(function(x){return x.id===JB.edit});if(jj0&&('staff_by_day' in jj0))row.staff_by_day=null}
   if(once){if(!q('jbDt').value){toast('Choose the date');return}row.date_from=row.date_to=q('jbDt').value;row.days=null;row.ph_mode='normal'}
@@ -4678,7 +4683,7 @@ async function jbSave(){
   else{row.hours=parseFloat(q('jbH').value);row.win_start=q('jbWS').value;row.win_end=q('jbWE').value;
     if(!(row.hours>0)||!row.win_start||!row.win_end||jbM(row.win_end)-jbM(row.win_start)<row.hours*60){toast('Check the hours and the earliest / latest times');return}row.start_time=row.end_time=null}
   var r=JB.edit?await db.from('rpc_jobs').update(row).eq('id',JB.edit):await db.from('rpc_jobs').insert(row);
-  if(r.error){toast(/staff_by_day/.test(r.error.message||'')?'Run the v89 SQL in Supabase first (staff by day needs a new column).':'Error: '+r.error.message);return}
+  if(r.error){toast(/flex_visits/.test(r.error.message||'')?'Run the flexible-days SQL in Supabase first (it adds one column).':/staff_by_day/.test(r.error.message||'')?'Run the v89 SQL in Supabase first (staff by day needs a new column).':'Error: '+r.error.message);return}
   closeM('JbM');await jbLoad();jbRender();toast('Job saved ✅ — tap Generate draft');
 }
 async function jbDel(id){
@@ -4697,7 +4702,65 @@ function jbWinHours(map,date,addH){
   for(var st=d-13;st<=d;st++){var sum=addH;for(var k=st;k<st+14;k++)sum+=(map[jbS(k)]||0);if(sum>best)best=sum}
   return best;
 }
+// ═══ v110: MAKE ROOM — suggest moving a flexible shift (within its own window) so a fixed job can be filled ═══
+function jbFlexOf(jobId){var j=jobId&&JB.jobs&&JB.jobs.find(function(x){return x.id===jobId});if(!j||j.time_mode!=='hours')return null;var a=jbM(j.win_start),b=jbM(j.win_end);return (a!==null&&b!==null&&b>a)?{ws:a,we:b}:null}
+function jbSugHtml(g,fn){
+  if(!g.sug||!g.sug.length||!(g.missing>0))return '';
+  return g.sug.map(function(sg,k){var m=sg.move;return '<div style="background:#FFF8E1;border:1px solid #f0d060;border-radius:8px;padding:8px 10px;margin:4px 0 6px;font-size:12px;color:var(--tx)">💡 <b>'+esc(sg.name)+'</b> can do '+jbT(sg.S)+'–'+jbT(sg.E)+' if their flexible shift at <b>'+esc(m.site||'another site')+'</b> ('+(m.status==='published'?'published':'draft')+') moves from '+jbT(m.from[0])+'–'+jbT(m.from[1])+' to <b>'+jbT(m.to[0])+'–'+jbT(m.to[1])+'</b>.'+(m.status==='published'?'<div style="color:#b34700;margin-top:2px">That shift goes back to draft until you publish it.</div>':'')+'<div style="margin-top:6px"><button class="ebtn" style="padding:4px 12px;font-size:12px" onclick="'+fn(k)+'">Use this</button></div></div>'}).join('');
+}
+function jbApplySug(gaps,items,g,k){
+  var sg=g.sug&&g.sug[k];if(!sg)return false;JB.moved=JB.moved||{};
+  if(JB.moved[sg.move.id]){toast('That shift is already being moved in this plan');return false}
+  JB.moved[sg.move.id]=1;
+  items.push({date:g.date,staff_id:sg.staff_id,name:sg.name,s:sg.S,e:sg.E,warns:sg.warns.concat(['Their shift at '+(sg.move.site||'another site')+' moves to '+jbT(sg.move.to[0])+'–'+jbT(sg.move.to[1])]),on:true,move:sg.move});
+  g.missing--;
+  gaps.slice().forEach(function(gp){gp.sug=(gp.sug||[]).filter(function(x){return x.move.id!==sg.move.id&&!(x.staff_id===sg.staff_id&&gp.date===g.date)})});
+  if(g.missing<=0){var ix=gaps.indexOf(g);if(ix>-1)gaps.splice(ix,1)}
+  return true;
+}
+function jbUse(gi,k){var P=JB.plan,g=P&&P.gaps[gi];if(!g)return;if(jbApplySug(P.gaps,P.items,g,k))jbShowPlan()}
+function rvUse(ji,gi,k){var J=JB.rev&&JB.rev.jobs[ji],g=J&&J.gaps[gi];if(!g)return;if(jbApplySug(J.gaps,J.items,g,k))rvDraw()}
+async function jbSaveMoves(items,publish){
+  var n=0;
+  for(var i=0;i<items.length;i++){var m=items[i].move;if(!m||!items[i].on)continue;
+    var u=await db.from('rpc_shifts').update({start_time:jbHM(m.to[0]),end_time:jbHM(m.to[1]),status:publish?'published':'draft'}).eq('id',m.id);
+    if(u.error){toast('Could not move a shift: '+u.error.message);continue}
+    n++;
+    if(publish&&m.staff_id){try{await db.from('rpc_notifications').insert({staff_id:m.staff_id,title:'Shift time changed',message:'Your shift at '+(m.site||'a site')+' on '+fmtDate(m.date)+' is now '+jbT(m.to[0])+' to '+jbT(m.to[1])+'.',icon:'🔁',is_read:false})}catch(e2){}}
+  }
+  return n;
+}
+function jbPlanFlex(job,D){
+  var phMap={};D.ph.forEach(function(p){phMap[p.hol_date]=1});
+  var days=String(job.days||'').split(',').filter(Boolean).map(Number),cand=[];
+  for(var n=jbD(job.date_from);n<=jbD(job.date_to);n++){var ds=jbS(n),dw=jbDow(ds),ph=phMap[ds];
+    if(job.ph_mode==='only'){if(ph)cand.push(ds)}else if(job.ph_mode==='skip'&&ph)continue;else if(days.indexOf(dw)>-1)cand.push(ds)}
+  var have={};D.shifts.forEach(function(x){if(x.job_id===job.id&&x.shift_date>=job.date_from&&x.shift_date<=job.date_to)have[x.shift_date]=1});
+  var done=Object.keys(have).length,todo=Math.max(0,job.flex_visits-done);
+  var items=[],gaps=[],cur=D.shifts.slice();
+  function one(d,keep){var jd=Object.assign({},job,{kind:'once',date_from:d,date_to:d,flex_visits:0,_flexDay:true});return jbPlan(jd,{shifts:cur,leave:D.leave,ph:D.ph})}
+  function addCur(p){p.items.forEach(function(it){cur.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:job.site,job_id:job.id,status:'draft'})})}
+  // visits that already exist: top up any missing places
+  Object.keys(have).sort().forEach(function(d){var p=one(d);items=items.concat(p.items);gaps=gaps.concat(p.gaps);addCur(p)});
+  cand=cand.filter(function(d){return !have[d]});
+  function cmp(a,b){for(var i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i]}return 0}
+  for(var v=0;v<todo;v++){
+    var best=null;
+    cand.forEach(function(d,ci){
+      var p=one(d),miss=0,wn=0;
+      p.gaps.forEach(function(g){miss+=g.missing>0?g.missing:1});
+      p.items.forEach(function(i){wn+=i.warns.length});
+      var load=cur.filter(function(x){return x.shift_date===d}).length,key=[miss,wn,load,ci];
+      if(!best||cmp(key,best.key)<0)best={d:d,p:p,key:key}
+    });
+    if(!best){gaps.push({date:job.date_from,text:'No allowed day left in this date range for visit '+(done+v+1)+' of '+job.flex_visits,missing:1});break}
+    items=items.concat(best.p.items);gaps=gaps.concat(best.p.gaps);addCur(best.p);
+    cand=cand.filter(function(d){return d!==best.d});
+  }
+  return {items:items,gaps:gaps,dates:done+todo};
+}
 function jbPlan(job,D){
+  if(job.flex_visits>0&&!job._flexDay&&!D.probe&&job.kind!=='once')return jbPlanFlex(job,D);
   var items=[],gaps=[],phMap={};D.ph.forEach(function(p){phMap[p.hol_date]=p.name||'Public holiday'});
   var days=String(job.days||'').split(',').filter(Boolean).map(Number),dates=[];
   if(job.kind==='once')dates=[job.date_from];
@@ -4706,7 +4769,7 @@ function jbPlan(job,D){
   // staff data
   var staff=allStaff.filter(function(s){return !s.is_admin});
   var byS={};staff.forEach(function(s){byS[s.id]={s:s,list:[],hrs:{},av:{term:{},holiday:{}}}});
-  D.shifts.forEach(function(x){var o=byS[x.staff_id];if(!o)return;var a=jbM(x.start_time),b=jbM(x.end_time);o.list.push({date:x.shift_date,a:a,b:b,site:x.site,job:x.job_id});if(a!==null&&b!==null&&b>a)o.hrs[x.shift_date]=(o.hrs[x.shift_date]||0)+(b-a)/60});
+  D.shifts.forEach(function(x){var o=byS[x.staff_id];if(!o)return;var a=jbM(x.start_time),b=jbM(x.end_time);o.list.push({date:x.shift_date,a:a,b:b,site:x.site,job:x.job_id,id:x.id,status:x.status});if(a!==null&&b!==null&&b>a)o.hrs[x.shift_date]=(o.hrs[x.shift_date]||0)+(b-a)/60});
   var hasSk=function(sid,k){return SK.links.some(function(l){return l.staff_id===sid&&l.skill_id===k})};
   var req=job.skill_ids||[],manual=(job.staff_ids||[]).filter(function(i){return byS[i]});
   var H=job.time_mode==='hours'?job.hours:0,FS=jbM(job.start_time),FE=jbM(job.end_time),WS=jbM(job.win_start),WE=jbM(job.win_end);
@@ -4789,6 +4852,38 @@ function jbPlan(job,D){
       while(remaining>0&&cands.length){var ix=cands.findIndex(function(c){return !rlApartWith(byS,c.o.s.id,date,job.site,c.r.S,c.r.E).length});if(ix<0)ix=0;var c2=cands.splice(ix,1)[0];var ap2=rlApartWith(byS,c2.o.s.id,date,job.site,c2.r.S,c2.r.E);if(ap2.length&&!c2.r.warns.some(function(w){return w.indexOf('Not to be rostered with')===0}))c2.r.warns.push('Not to be rostered with '+ap2.join(', '));take(c2.o,c2.r);remaining--}
     }
     var missing=Math.max(0,need-chosen.length);
+    function makeRoom(){
+      var out=[];if(date<todayStr())return out;
+      staff.forEach(function(s){
+        if(out.length>=3)return;
+        if(exIds[s.id]||chosen.some(function(c){return c.staff.id===s.id}))return;
+        var why=reasons[s.name]||'';if(!/^already booked|^not enough travel/.test(why))return;
+        var o=byS[s.id],mv=o.list.filter(function(x){return x.date===date&&x.id&&x.a!==null&&x.b!==null&&!(JB.moved&&JB.moved[x.id])&&jbFlexOf(x.job)});
+        for(var m=0;m<mv.length&&out.length<3;m++){
+          var x=mv[m],ix=o.list.indexOf(x),fl=jbFlexOf(x.job),d=x.b-x.a,hit=null,r=null;
+          o.list.splice(ix,1);
+          try{
+            r=ev(o,false);
+            if(r.ok&&r.S!==null&&r.E!==null){
+              var ba=skBlocksAt(s.id,date).blocks,wins=skUnavAt(s.id,date).filter(function(u){return !skUnWhole(u)}).map(function(u){return [jbM(u.start_time)||0,jbM(u.end_time)||1440]});
+              var pos=[];for(var t=fl.ws;t+d<=fl.we;t+=15)if(t!==x.a)pos.push(t);
+              pos.sort(function(p1,p2){return Math.abs(p1-x.a)-Math.abs(p2-x.a)});
+              var others=o.list.filter(function(y){return y.date===date&&y.a!==null&&y.b!==null}).concat([{a:r.S,b:r.E,site:job.site}]);
+              for(var pi=0;pi<pos.length&&!hit;pi++){
+                var t2=pos[pi],e2=t2+d;
+                if(!ba.some(function(b){return b[0]<=t2&&b[1]>=e2}))continue;
+                if(wins.some(function(w){return w[0]<e2&&w[1]>t2}))continue;
+                var okp=true;
+                for(var ci=0;ci<others.length&&okp;ci++){var y=others[ci],nd=rlSN(y.site)!==rlSN(x.site)?rlTravel(y.site,x.site):0;if(y.a<e2+nd&&y.b+nd>t2)okp=false}
+                if(okp)hit={S:r.S,E:r.E,to:[t2,e2]};
+              }
+            }
+          }finally{o.list.splice(ix,0,x)}
+          if(hit)out.push({staff_id:s.id,name:s.name,S:hit.S,E:hit.E,warns:r.warns.slice(),move:{id:x.id,staff_id:s.id,site:x.site,status:x.status||'draft',date:date,from:[x.a,x.b],to:hit.to}});
+        }
+      });
+      return out;
+    }
     chosen.forEach(function(c){
       var w=c.r.warns.slice();var wkN=byS[c.staff.id].list.filter(function(x){return x.date!==date&&(jbDow(x.date)>=6||!!phMap[x.date])}).length,wkT=wkN?' ('+wkN+' other weekend/holiday shift'+(wkN===1?'':'s')+' within 2 weeks)':'';if(dw>=6)w.push((dw===6?'Saturday':'Sunday')+wkT);if(phMap[date])w.push('Public holiday: '+phMap[date]+(dw>=6?'':wkT));
       items.push({date:date,staff_id:c.staff.id,name:c.staff.name,s:c.r.S,e:c.r.E,warns:w,on:true});
@@ -4796,6 +4891,7 @@ function jbPlan(job,D){
     if(missing>0){
       var names=Object.keys(reasons).slice(0,8).map(function(n){return n+' ('+reasons[n]+')'});
       gaps.push({date:date,text:'No staff available'+(chosen.length?' for '+missing+' more':'')+(phMap[date]?' — public holiday':'')+(names.length?': '+names.join('; '):''),missing:missing});
+      try{gaps[gaps.length-1].sug=makeRoom()}catch(e){}
     }
   });
   return {items:items,gaps:gaps,dates:dates.length};
@@ -4803,7 +4899,7 @@ function jbPlan(job,D){
 function jbShowPlan(){
   var P=JB.plan,job=P.job,el=q('JbPrev'),by={};
   P.items.forEach(function(it,i){it.i=i;(by[it.date]=by[it.date]||{items:[],gaps:[]}).items.push(it)});
-  P.gaps.forEach(function(g){(by[g.date]=by[g.date]||{items:[],gaps:[]}).gaps.push(g)});
+  P.gaps.forEach(function(g,gi){g._gi=gi;(by[g.date]=by[g.date]||{items:[],gaps:[]}).gaps.push(g)});
   var wn=0;P.items.forEach(function(i){if(i.warns.length)wn++});
   q('jbPT').textContent=(job.name||job.site);
   q('jbPS').innerHTML='<b>'+P.items.length+'</b> shift'+(P.items.length===1?'':'s')+' to create · <span style="color:#e65100"><b>'+wn+'</b> with warnings</span> · <span style="color:var(--rd)"><b>'+P.gaps.length+'</b> unfilled</span><div class="cs" style="margin-top:4px">They are created as DRAFT only. Staff cannot see them and are not told until you publish. Untick any you do not want.</div>';
@@ -4812,7 +4908,7 @@ function jbShowPlan(){
     h+='<div style="border-bottom:1px solid var(--bd);padding:9px 0"><div style="font-size:12px;font-weight:800;color:var(--nv)">'+esc(jbDayName(d))+'</div>';
     by[d].items.forEach(function(it){
       h+='<label style="display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="JB.plan.items['+it.i+'].on=this.checked"><div><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(w){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(w)+'</div>'}).join('')+'</div></label>'});
-    by[d].gaps.forEach(function(g){h+='<div style="font-size:12px;color:var(--rd);padding:4px 0">⛔ '+esc(g.text)+'</div>'});
+    by[d].gaps.forEach(function(g){h+='<div style="font-size:12px;color:var(--rd);padding:4px 0">⛔ '+esc(g.text)+'</div>'+jbSugHtml(g,function(k){return 'jbUse('+g._gi+','+k+')'})});
     h+='</div>'});
   el.innerHTML=h||'<div class="cs" style="padding:10px">Nothing to do: every date already has its staff, or the job has no dates.</div>';
   q('jbPGo').style.display=P.items.length?'':'none';
@@ -4829,7 +4925,8 @@ async function jbCreate(){
   try{
     for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50));if(r.error)throw r.error}
   }catch(e){go.disabled=false;toast(/job_id/i.test(e.message||'')?'Run the Jobs SQL first':'Error: '+e.message);return}
-  go.disabled=false;closeM('JbPM');JB.plan=null;await jbLoad();jbRender();toast(rows.length+' draft shift'+(rows.length>1?'s':'')+' created ✅ — check them on the Roster, then publish');
+  var mvN=0;try{mvN=await jbSaveMoves(items,false)}catch(e){}
+  go.disabled=false;closeM('JbPM');JB.plan=null;await jbLoad();jbRender();toast(rows.length+' draft shift'+(rows.length>1?'s':'')+' created ✅'+(mvN?' · '+mvN+' moved shift'+(mvN>1?'s':'')+' set back to draft':'')+' — check them on the Roster, then publish');
 }
 async function jbPublish(id){
   var job=JB.jobs.find(function(x){return x.id===id});if(!job)return;
@@ -5535,19 +5632,23 @@ var _jbOpenV89=jbOpen;
 jbOpen=function(id){
   _jbOpenV89.apply(this,arguments);
   var j=id?JB.jobs.find(function(x){return x.id===id}):null,m={};
+  try{q('jbFlex').value=j&&j.flex_visits?j.flex_visits:''}catch(e){}
   String((j&&j.staff_by_day)||'').split(',').filter(Boolean).forEach(function(x){var kv=x.split('=');m[+kv[0]]=kv[1]});
   for(var d=1;d<=7;d++){var e=q('jbSD'+d);if(e)e.value=m[d]||''}
 };
 // ---- shared calculation for one job or many ----
 async function jbCompute(rows,f,t){
-  var base=await bkFetchAll('rpc_shifts','id','shift_date',jbS(jbD(f)-14),jbS(jbD(t)+14));
-  var lr=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',t).gte('end_date',f);
+  JB.moved={};
+  var bf=f,bt=t;rows.forEach(function(r){var j0=JB.jobs.find(function(x){return x.id===r.id});if(j0&&j0.flex_visits>0){if(j0.date_from<bf)bf=j0.date_from;if(j0.date_to>bt)bt=j0.date_to}});
+  var base=await bkFetchAll('rpc_shifts','id','shift_date',jbS(jbD(bf)-14),jbS(jbD(bt)+14));
+  var lr=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',bt).gte('end_date',bf);
   await skLoad();if(!RL.loaded)await rlLoad();
   var leave=lr.data||[],virt=[],out=[];
   rows.forEach(function(r){
     var orig=JB.jobs.find(function(x){return x.id===r.id});if(!orig)return;
     var job=Object.assign({},orig);
     job.date_from=orig.date_from<f?f:orig.date_from;job.date_to=orig.date_to>t?t:orig.date_to;
+    if(orig.flex_visits>0){job.date_from=orig.date_from;job.date_to=orig.date_to}
     if(job.date_from>job.date_to){out.push({job:job,items:[],gaps:[],dates:0});return}
     if(r.n>0)job._n=r.n;
     var plan=jbPlan(job,{shifts:base.concat(virt),leave:leave,ph:JB.ph});
@@ -5629,7 +5730,7 @@ function rvDraw(){
         h+='<div style="border-top:1px solid var(--bd);padding:8px 0"><div style="font-size:12px;font-weight:800;color:var(--nv)">'+esc(jbDayName(d))+'</div>';
         by[d].items.forEach(function(it){
           h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="rvOn('+ji+','+it._i+',this.checked)"><div style="flex:1;min-width:0"><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x)+'</div>'}).join('')+'</div><button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvSwap('+ji+','+it._i+')">Swap</button></div>'});
-        by[d].gaps.forEach(function(x){h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><div style="flex:1;font-size:12px;color:var(--rd)">⛔ '+esc(x.text)+'</div>'+(x.missing>0?'<button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvFill('+ji+','+x._i+')">+ Fill</button>':'')+'</div>'});
+        by[d].gaps.forEach(function(x){h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><div style="flex:1;font-size:12px;color:var(--rd)">⛔ '+esc(x.text)+'</div>'+(x.missing>0?'<button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvFill('+ji+','+x._i+')">+ Fill</button>':'')+'</div>'+jbSugHtml(x,function(k){return 'rvUse('+ji+','+x._i+','+k+')'})});
         h+='</div>'});
       h+='</div>';
     }
@@ -5702,6 +5803,8 @@ async function rvSave(publish){
   var b1=q('rvB1'),b2=q('rvB2');b1.disabled=b2.disabled=true;
   try{
     for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50));if(r.error)throw r.error}
+    var mvAll=[];R.jobs.forEach(function(J){J.items.forEach(function(it){if(it.move)mvAll.push(it)})});
+    if(mvAll.length){try{await jbSaveMoves(mvAll,publish)}catch(e3){}}
     if(publish){
       var per={};rows.forEach(function(s){(per[s.staff_id]=per[s.staff_id]||[]).push(s)});
       for(var sid in per){var l=per[sid].sort(function(a,b){return a.shift_date<b.shift_date?-1:1});
