@@ -6,6 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v122.0 — v121 + a document can give a skill: 🧰 Skill button on each OHS document, "Gives" tag, past signers can be ticked, new signatures tick the skill automatically (database rule; needs SQL: rpc_documents.skill_id + trigger) -->
+<!-- v121.0 — v120 + Public holidays moved to its own screen (Admin → Roster → Holidays, with School holiday periods), Quick add sites removed, "(draft)" dropped from the Jobs button (no SQL) -->
 <!-- v120.0 — v119 + red "No skills linked" bar always shows ("No skill needed" removed); a NEW skill made from + Add skill can be given to the staff chosen on that job (no SQL) -->
 <!-- v119.0 — v118 + "+ Add skill" picks from existing skills first (no duplicates), "No skill needed" per job type (needs SQL: rpc_job_types.no_skill), same-name job types and skills link themselves -->
 <!-- v118.0 — v117 + review page shows up to 3 nearly-available people under each empty place, with the reason and a one-tap Use button (no SQL) -->
@@ -470,6 +472,14 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <button class="ebtn" style="margin-bottom:10px" onclick="qaAdd()">+ Add another site</button>
   <button class="btn tl" onclick="qaSave()">Create these jobs</button><button class="btn sc" onclick="closeM('QaM')">Cancel</button>
 </div></div>
+<div class="pg" id="p-phol">
+  <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('rost')}catch(e){}},80)">← Back to Admin</button>
+  <div class="sl" style="font-size:13px;letter-spacing:.5px">Public holidays</div>
+  <div class="cs" style="margin:-4px 0 8px">Used by Auto-Roster to flag (or skip) public holidays, and shown on the Roster. Upcoming dates are listed.</div>
+  <div class="card" id="JbPh"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn nv" style="margin:0" onclick="jbOpenPh()">+ Add date</button><button class="btn sc" style="margin:0" onclick="jbAddWa()">Add WA list</button></div>
+  <div style="height:150px"></div>
+</div>
 <div class="pg" id="p-gaps">
   <button class="btn sc" style="margin:0 0 12px" onclick="goPage('admin');setTimeout(function(){try{adTab('rost')}catch(e){}},80)">← Back to Admin</button>
   <div class="sl" style="font-size:13px;letter-spacing:.5px">Roster gaps</div>
@@ -483,13 +493,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="JbC" style="display:none">
     <div class="cs" style="margin:-4px 0 10px;line-height:1.5">Type a job in, tap Generate draft, and the app suggests staff by skills and availability. Drafts only: staff see nothing until you publish.</div>
     <button class="btn tl" onclick="jbOpen(0)">+ New job</button>
-    <div style="display:flex;gap:8px;margin:-2px 0 4px"><button class="btn nv" style="margin:0;font-size:13px;padding:11px 6px" onclick="jbPlanOpen()">🗓️ Plan several sites together</button><button class="btn sc" style="margin:0;font-size:13px;padding:11px 6px" onclick="qaOpen()">⚡ Quick add sites</button></div>
+    <button class="btn nv" style="margin:-2px 0 4px" onclick="jbPlanOpen()">🗓️ Plan several sites together</button>
     <div class="sl" style="margin-top:14px">Your jobs</div>
     <div class="card" id="JbList"></div>
-    <div class="sl" style="margin-top:18px">Public holidays</div>
-    <div class="cs" style="margin:-4px 0 8px">Used to flag (or skip) public holidays in a draft.</div>
-    <div class="card" id="JbPh"></div>
-    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn nv" style="margin:0" onclick="jbOpenPh()">+ Add date</button><button class="btn sc" style="margin:0" onclick="jbAddWa()">Add WA list</button></div>
     <div style="height:150px"></div>
   </div>
 </div>
@@ -527,9 +533,12 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div class="sl">Assign Shifts</div>
     <button class="btn nv" onclick="openAssign()">+ Assign Shift to Staff</button>
     <div class="sl" style="margin-top:18px">Jobs &amp; Auto-Roster</div>
-    <button class="btn nv" onclick="openJobs()">📋 Jobs &amp; Auto-Roster (draft)</button>
+    <button class="btn nv" onclick="openJobs()">📋 Jobs &amp; Auto-Roster</button>
     <div class="sl" style="margin-top:18px">Roster check</div>
     <button class="btn nv" onclick="openGaps()">🕳️ Roster gaps</button>
+    <div class="sl" style="margin-top:18px">Holidays</div>
+    <button class="btn nv" onclick="openPhol()">📅 Public holidays</button>
+    <button class="btn nv" onclick="openSkills('hol')">🏫 School holiday periods</button>
     <div class="sl" style="margin-top:18px">Auto-roster rules</div>
     <button class="btn nv" onclick="openRules('pref')">🚫 Staff &amp; site preferences</button>
     <button class="btn nv" onclick="openRules('apart')">👥 Not rostered together</button>
@@ -807,6 +816,13 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="font-size:11px;color:var(--t3);margin-bottom:8px">Changes apply to shifts assigned from now on. Shifts already assigned keep their own text.</div>
   <button class="btn tl" onclick="saveJt()">Save</button>
   <button class="btn sc" onclick="closeM('JtM')">Cancel</button>
+</div></div>
+<div class="mov" id="DkM"><div class="msh"><div class="mh"></div><div class="mt">Skill from this document</div>
+  <div class="cs" style="margin-bottom:8px"><b id="dkDoc"></b><br>When staff sign this document, the skill you pick is ticked for them automatically. Ticks are never removed by the app.</div>
+  <input class="mi" id="dkQ" type="text" placeholder="🔍 Search skills…" oninput="dkDraw()" style="margin-bottom:6px;font-size:16px">
+  <div id="dkL" style="max-height:45vh;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px"></div>
+  <button class="btn sc" onclick="dkSet(null)">No skill (remove the link)</button>
+  <button class="btn sc" onclick="closeM('DkM')">Cancel</button>
 </div></div>
 <div class="mov" id="JxSkM"><div class="msh"><div class="mh"></div><div class="mt">Link a skill</div>
   <div class="cs" style="margin-bottom:8px">Type of work: <b id="jxSkT"></b>. Pick one of your existing skills, or create a new one below. It is linked to this type of work and ticked on this job. Staff for existing skills are managed on the Skills page.</div>
@@ -2834,6 +2850,7 @@ async function renderStaffDocs(el2){
   if(Object.keys(_stTabs).length)stTabApply(el2);
 }
 async function renderAdminDocs(el2){
+  if(!SK.loaded){try{await skLoad()}catch(e){}}
   el2.innerHTML='<div class="sl">Training &amp; Policy Folders</div><div class="loader"><div class="spin"></div>Loading...</div>';
   var fR,dR,sR;
   try{
@@ -2948,7 +2965,8 @@ async function renderAdminDocs(el2){
         dcb.onchange=function(){if(dcb.checked)_dcSel[d.id]=true;else delete _dcSel[d.id];dcBarUpdate()};_dcRows[d.id]={cb:dcb,ic:dic};
         var dinf=document.createElement('div');dinf.style.flex='1';
         dinf.innerHTML='<div style="font-size:13px;font-weight:600;color:var(--tx)">'+esc(d.name)+((d.version||1)>1?' <span style="font-size:10px;font-weight:800;color:var(--tl)">v'+d.version+'</span>':'')+'</div>'
-          +(d.audience?'<div style="font-size:10px;font-weight:700;color:var(--nv2);margin-top:2px">📨 Sent: '+(d.audience==='all'?'All staff':((asgMap[d.id]||0)+' staff'))+' · '+(d.doc_type==='training'?'Training':'Policy')+'</div>':'');
+          +(d.audience?'<div style="font-size:10px;font-weight:700;color:var(--nv2);margin-top:2px">📨 Sent: '+(d.audience==='all'?'All staff':((asgMap[d.id]||0)+' staff'))+' · '+(d.doc_type==='training'?'Training':'Policy')+'</div>':'')
+          +(d.skill_id?'<div style="font-size:10px;font-weight:700;color:var(--tl);margin-top:2px">🧰 Gives: '+esc(dkSkillName(d.skill_id))+'</div>':'');
         var dbRow=document.createElement('div');dbRow.style.cssText='display:flex;gap:6px;margin-top:5px;flex-wrap:wrap';
         var sdB=document.createElement('button');sdB.className='ebtn';sdB.textContent='📨 Send';sdB.style.touchAction='manipulation';
         (function(id){sdB.onclick=function(e){e.stopPropagation();openSend([id])};})(d.id);
@@ -2958,7 +2976,9 @@ async function renderAdminDocs(el2){
         (function(id){upB.onclick=function(e){e.stopPropagation();openUpdate(id)};})(d.id);
         var rnB=document.createElement('button');rnB.className='ebtn';rnB.textContent='✏️ Rename';rnB.style.touchAction='manipulation';
         (function(id){rnB.onclick=function(e){e.stopPropagation();openRenameDoc(id)};})(d.id);
-        dbRow.appendChild(sdB);dbRow.appendChild(stB);dbRow.appendChild(upB);dbRow.appendChild(rnB);dinf.appendChild(dbRow);
+        var skB=document.createElement('button');skB.className='ebtn';skB.textContent='🧰 Skill';skB.style.touchAction='manipulation';
+        (function(id){skB.onclick=function(e){e.stopPropagation();openDocSkill(id)};})(d.id);
+        dbRow.appendChild(sdB);dbRow.appendChild(stB);dbRow.appendChild(upB);dbRow.appendChild(rnB);dbRow.appendChild(skB);dinf.appendChild(dbRow);
         var dacts=document.createElement('div');dacts.style.cssText='display:flex;gap:4px;flex-shrink:0';
         var vb=document.createElement('button');vb.className='ebtn';vb.textContent='View';
         (function(url){vb.onclick=function(){docOpen(url)};})(d.url);
@@ -5151,6 +5171,44 @@ function jxNearUse(ji,gi,sid){
   if(k<0||!(list[k].a.ok||list[k].m.ok)){toast('That person is no longer free. Tap + Fill to choose someone else.');rvDraw();return}
   R.sw={ji:ji,date:g.date,idx:-1,gi:gi,list:list};rvChoose(k);
 }
+// ═══ v122: DOCUMENT GIVES A SKILL ═══
+// The ticking on signing is done by a database rule (trigger on rpc_signed_docs); the app only sets the link and offers to tick past signers.
+var DK={id:null};
+function dkSkillName(id){var s=(SK.skills||[]).find(function(x){return x.id===id});return s?s.name:'a skill'}
+async function openDocSkill(id){
+  var d=(_docsCache||[]).find(function(x){return x.id===id});if(!d)return;
+  DK.id=id;q('dkDoc').textContent=d.name||'Document';q('dkQ').value='';q('dkL').innerHTML='<div class="cs" style="padding:8px 2px">Loading…</div>';openM('DkM');
+  try{await skLoad()}catch(e){}dkDraw();
+}
+function dkDraw(){
+  var d=(_docsCache||[]).find(function(x){return x.id===DK.id})||{},qq=(q('dkQ').value||'').trim().toLowerCase();
+  var list=(SK.skills||[]).filter(function(x){return !qq||x.name.toLowerCase().indexOf(qq)>-1});
+  q('dkL').innerHTML=list.map(function(x){var on=d.skill_id===x.id;return '<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--bd)"><div style="flex:1;font-size:13px;font-weight:'+(on?'800':'600')+';color:var(--tx)">'+(on?'✅ ':'')+esc(x.name)+'</div>'+(on?'<span class="cs">Linked</span>':'<button class="ebtn" style="padding:4px 12px;font-size:12px" onclick="dkSet('+x.id+')">Link</button>')+'</div>'}).join('')||'<div class="cs" style="padding:8px 2px">No skill matches. Add skills in Staff Hub → Skills list.</div>';
+}
+async function dkSet(sid){
+  var id=DK.id,d=(_docsCache||[]).find(function(x){return x.id===id});if(!d)return;
+  if(sid===null&&!d.skill_id){closeM('DkM');return}
+  var r=await db.from('rpc_documents').update({skill_id:sid}).eq('id',id);
+  if(r.error){toast(/skill_id/i.test(r.error.message||'')?'Run the v122 SQL in Supabase first (documents need a new column).':'Error: '+r.error.message);return}
+  d.skill_id=sid;closeM('DkM');
+  if(sid===null){toast('Skill link removed. Staff keep the skills they already have.');try{renderDocs()}catch(e){}return}
+  // past signers who do not have the skill yet
+  try{
+    var sr=await db.from('rpc_signed_docs').select('staff_id').eq('doc_id',id);
+    var have={};(SK.links||[]).forEach(function(l){if(l.skill_id===sid)have[l.staff_id]=1});
+    var ids=[];((sr&&sr.data)||[]).forEach(function(x){if(x.staff_id&&!have[x.staff_id]&&ids.indexOf(x.staff_id)<0)ids.push(x.staff_id)});
+    ids=ids.filter(function(i){return (allStaff||[]).some(function(s){return s.id===i})});
+    if(ids.length){
+      var names=ids.map(function(i){return (allStaff.find(function(s){return s.id===i})||{}).name}).filter(Boolean);
+      if(confirm(names.join(', ')+' already signed this document.\n\nTick "'+dkSkillName(sid)+'" for '+(ids.length===1?'them':'all '+ids.length)+' now?')){
+        var ins=await db.from('rpc_staff_skills').insert(ids.map(function(i){return {staff_id:i,skill_id:sid}}));
+        if(ins.error)toast('Linked, but the past signers were not ticked: '+ins.error.message);
+        else{await skLoad();toast('Linked ✅ "'+dkSkillName(sid)+'" ticked for '+ids.length+' staff');try{renderDocs()}catch(e){}return}
+      }
+    }
+  }catch(e){}
+  toast('Linked ✅ Staff who sign it from now on get "'+dkSkillName(sid)+'"');try{renderDocs()}catch(e){}
+}
 // ═══ v110: MAKE ROOM — suggest moving a flexible shift (within its own window) so a fixed job can be filled ═══
 function jbFlexOf(jobId){var j=jobId&&JB.jobs&&JB.jobs.find(function(x){return x.id===jobId});if(!j||j.time_mode!=='hours')return null;var a=jbM(j.win_start),b=jbM(j.win_end);return (a!==null&&b!==null&&b>a)?{ws:a,we:b}:null}
 function jbSugHtml(g,fn){
@@ -6383,6 +6441,7 @@ function gpRange(){
   if(!GP.from){var t=todayStr();GP.from=jbS(jbD(t)-(jbDow(t)-1))}
   GP.to=jbS(jbD(GP.from)+GP.span-1);
 }
+async function openPhol(){goPage('phol');q('JbPh').innerHTML='<div class="cr"><div class="cs">Loading…</div></div>';await jbLoad();try{jbRender()}catch(e){}}
 async function openGaps(){
   GP.span=7;GP.from='';gpRange();goPage('gaps');await gpLoad();
 }
