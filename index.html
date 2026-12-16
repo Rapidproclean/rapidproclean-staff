@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v129.0 — v128 + admin Photos: photos hidden under each date (Report, Delete and Visits list only), "Show photos" button to open the grid when something needs fixing (no SQL) -->
 <!-- v128.0 — v127 + staff see their team's photos (colleagues on the same site, date and overlapping times) view-only in the Before & After Photos sheet (needs SQL: function rpc_team_photos) -->
 <!-- v127.0 — v126 + Photos: each job date lists its Visits (same site, same date, overlapping shift times) with its own PDF report and delete (no SQL) -->
 <!-- v126.0 — v125 + deleting a skill also unlinks it from documents, job types and jobs (with a message), so signing and Auto-Roster keep working (no SQL in the app; safer database rule given separately) -->
@@ -4039,6 +4040,7 @@ let phAddJob=null;      // a job date chosen with "add photos to another date" t
 // v101: load every row (PostgREST returns max 1000 per request) and chunk long .in() lists
 async function pgAll(mk){var out=[],from=0;for(;;){var r=await mk().range(from,from+999);if(r.error)throw r.error;var d=r.data||[];out=out.concat(d);if(d.length<1000)break;from+=1000;if(from>200000)break}return out}
 async function pgIn(mk,ids,size){size=size||150;var out=[];for(var i=0;i<ids.length;i+=size){var part=ids.slice(i,i+size);out=out.concat(await pgAll(function(){return mk(part)}))}return out}
+var phShowPh={};
 async function renderPhotos(){
   const el2=q('PhotosC');if(!el2)return;
   if(!el2.children.length)el2.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
@@ -4079,7 +4081,7 @@ async function renderPhotos(){
 
     const wrap=document.createElement('div');
     const intro=document.createElement('div');intro.style.cssText='font-size:12px;color:var(--t3);margin:0 2px 12px;line-height:1.5';
-    intro.textContent='Open a site, then a job date. Each job has its own categories, photos and PDF report. Photos from all staff on the same site and date are combined.';
+    intro.textContent='Open a site, then a job date. Download a report for the whole date or for one visit. Photos are hidden — tap Show photos only if something needs fixing.';
     wrap.appendChild(intro);
     const sq=document.createElement('input');sq.type='text';sq.id='phSearchQ';sq.placeholder='🔍 Search site…';sq.value=phSearchQ;
     sq.style.cssText='width:100%;padding:10px 12px;border:1.5px solid var(--bd);border-radius:var(--rs);font-family:var(--fn);font-size:16px;color:var(--tx);background:var(--cd);outline:none;margin:0 0 12px;box-sizing:border-box';
@@ -4124,8 +4126,18 @@ async function renderPhotos(){
         act.appendChild(pdfB);act.appendChild(delB);jb.appendChild(act);
         try{const vb=vsBox(site,dk,j,shiftMap,jKey);if(vb)jb.appendChild(vb)}catch(e){}
 
-        const box=document.createElement('div');jb.appendChild(box);
-        phDrawJob(box,{shiftId:j.attachId,site:site,canEdit:true,reload:renderPhotos,cmts:j.comments,shiftIds:j.shiftIds},j.photos);
+        // v129: photos are hidden until "Show photos" is tapped (a new date with no photos opens straight away so photos can be added)
+        const box=document.createElement('div');
+        const pKey='P|'+jKey;let drawn=false;
+        const drawBox=function(){if(drawn)return;drawn=true;phDrawJob(box,{shiftId:j.attachId,site:site,canEdit:true,reload:renderPhotos,cmts:j.comments,shiftIds:j.shiftIds},j.photos)};
+        const autoOpen=j.isNew||!j.photos.length;
+        if(!autoOpen){
+          const tg=document.createElement('button');tg.className='btn sc sm';tg.style.cssText='margin:0 0 10px;width:100%';
+          const paint=function(){const on=!!phShowPh[pKey];tg.textContent=on?'🙈 Hide photos':'🖼 Show photos ('+j.photos.length+') — to delete, rename or add';box.style.display=on?'':'none'};
+          tg.onclick=function(){phShowPh[pKey]=!phShowPh[pKey];if(phShowPh[pKey])drawBox();paint()};
+          jb.appendChild(tg);if(phShowPh[pKey])drawBox();paint();
+        } else drawBox();
+        jb.appendChild(box);
         jr.appendChild(jh);jr.appendChild(jb);sfb.appendChild(jr);
       });
 
