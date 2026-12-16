@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v125.0 — v124 + skill picker on Create Document Folder (Training only), Upload Document shows it only for Training folders, copies of documents keep their skill link (no SQL) -->
 <!-- v124.0 — v123 + "Skill this training gives" (pick or create) on the Upload Document and Send screens; links the skill to the documents so signing ticks it (no SQL; uses v122 column/rule) -->
 <!-- v123.0 — v122 + Holiday periods button removed from Staff Hub (now only in Admin → Roster → Holidays), Staff Hub heading "Skills & holidays" renamed "Skills", Back button returns to the Roster tab from Holiday periods (no SQL) -->
 <!-- v122.0 — v121 + a document can give a skill: 🧰 Skill button on each OHS document, "Gives" tag, past signers can be ticked, new signatures tick the skill automatically (database rule; needs SQL: rpc_documents.skill_id + trigger) -->
@@ -1017,6 +1018,12 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ebtn" onclick="pkAll('dfList','dfSq')">Select all</button><button class="ebtn" onclick="pkClear('dfList','dfSq')">Clear</button><span id="dfListN" style="font-size:11px;color:var(--t3);margin-left:auto">0 selected</span></div>
     <div id="dfList" style="max-height:190px;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 8px;margin-bottom:12px"></div>
   </div>
+  <div id="dfSkBox" style="display:none;margin-bottom:12px">
+  <div class="mlbl">Skill this training gives (optional)</div>
+  <select class="msel" id="dfSk" onchange="skPickCh('df')" style="margin-bottom:6px"></select>
+  <input class="mi" id="dfSkNew" type="text" placeholder="New skill name" style="display:none;font-size:16px;margin-bottom:6px">
+  <div style="font-size:11px;color:var(--t3);line-height:1.4">Linked to the new files you attach below. Staff who sign them get this skill ticked automatically.</div>
+  </div>
   <div class="mlbl">Attach new files (optional — PDF, Word, Image, several OK)</div>
   <input type="file" id="dfFile" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" multiple style="margin-bottom:12px;font-size:13px">
   <div class="mlbl">Add existing documents (optional)</div>
@@ -1057,7 +1064,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 </div></div>
 
 <div class="mov" id="UDM"><div class="msh"><div class="mh"></div><div class="mt">Upload Document</div>
-  <div class="mlbl">Folder</div><input class="mi" id="udFq" type="text" placeholder="🔍 Search folders…" oninput="udFill()" style="margin-bottom:6px;font-size:16px"><select class="msel" id="udFd"></select>
+  <div class="mlbl">Folder</div><input class="mi" id="udFq" type="text" placeholder="🔍 Search folders…" oninput="udFill();try{skPickUdVis()}catch(e){}" style="margin-bottom:6px;font-size:16px"><select class="msel" id="udFd"></select>
   <div class="mlbl">Document Name</div><input class="mi" id="udNm" placeholder="e.g. Safety Guide" type="text">
   <div class="mlbl">Files (PDF, Word, Image — multiple OK)</div>
   <input type="file" id="udFile" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" multiple style="margin-bottom:6px;font-size:13px">
@@ -1067,7 +1074,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="udRqT" style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:8px"></div>
   <div id="udDueBox" style="display:none;margin-bottom:10px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Due date (optional)</div><input class="mi" id="udDue" type="date" style="margin:0"></div>
   <div id="udSkBox" style="margin-bottom:12px">
-  <div class="mlbl">Skill this training gives (optional)</div>
+  <div class="mlbl">Skill this training gives (optional) <span style="font-weight:400;color:var(--t3)">· Training folders only</span></div>
   <select class="msel" id="udSk" onchange="skPickCh('ud')" style="margin-bottom:6px"></select>
   <input class="mi" id="udSkNew" type="text" placeholder="New skill name" style="display:none;font-size:16px;margin-bottom:6px">
   <div style="font-size:11px;color:var(--t3);line-height:1.4">Staff who sign it get this skill ticked automatically (Admin and their Profile). You can still tick or untick skills by hand.</div>
@@ -2911,6 +2918,7 @@ async function renderAdminDocs(el2){
     pkInit('dfList',staffPickItems(),[]);pkRender('dfList','dfSq');
     var fnm={};folders.forEach(function(f){fnm[f.id]=f.name});
     pkInit('dfX',docs.map(function(d){return {id:d.id,label:d.name,sub:'in '+(fnm[d.folder_id]||'a folder')}}),[]);pkRender('dfX','dfXq');
+    q('dfSkBox').style.display='none';skPickInit('df',null);
     openM('DFM');
   };
   var ub=document.createElement('button');ub.className='btn nv sm';ub.style.cssText='margin:0;flex:1';ub.textContent='📎 Upload Doc';
@@ -3163,6 +3171,7 @@ async function saveDocFolder(){
   if(!all&&!ids.length){toast('Tick at least one staff member, or choose All Staff');return}
   var files=q('dfFile').files||[],xIds=pkGet('dfX'),notify=q('dfNt').checked;
   if(ids.length>1){var chk=await db.from('rpc_folder_access').select('id').limit(1);if(chk.error){toast('Choosing several staff needs the one-time database step (SQL) first');return}}
+  var dfSid=null;if(_dfType==='training'){dfSid=await skPickResolve('df');if(dfSid===false)return}
   toast('Creating folder...');
   try{
     var frow={name:nm,description:ds||null,requires_signature:sg,staff_folder_id:all?null:ids[0],folder_type:_dfType};
@@ -3175,7 +3184,7 @@ async function saveDocFolder(){
     var added=0;
     for(var xi=0;xi<xIds.length;xi++){
       var sd=(_docsCache||[]).find(function(d){return d.id===xIds[xi]});if(!sd)continue;
-      var r1=await db.from('rpc_documents').insert({folder_id:fid,name:sd.name,url:sd.url,storage_path:sd.storage_path});
+      var r1=await db.from('rpc_documents').insert(Object.assign({folder_id:fid,name:sd.name,url:sd.url,storage_path:sd.storage_path},sd.skill_id?{skill_id:sd.skill_id}:{}));
       if(!r1.error)added++;
     }
     for(var fi=0;fi<files.length;fi++){
@@ -3186,7 +3195,7 @@ async function saveDocFolder(){
         var up=await db.storage.from('rpc-photos').upload(fn,file,{contentType:file.type,upsert:true});
         if(up.error){toast('Upload failed: '+up.error.message);continue}
         var pu=db.storage.from('rpc-photos').getPublicUrl(fn);
-        var r2=await db.from('rpc_documents').insert({folder_id:fid,name:file.name,url:pu.data.publicUrl,storage_path:fn});
+        var r2=await db.from('rpc_documents').insert(Object.assign({folder_id:fid,name:file.name,url:pu.data.publicUrl,storage_path:fn},dfSid?{skill_id:dfSid}:{}));
         if(r2.error){toast('Save failed: '+r2.error.message);continue}
         added++;
       }catch(e){toast('Error: '+(e.message||'Upload failed'))}
@@ -5227,7 +5236,7 @@ async function skPickInit(pre,sel){
   q(pre+'SkNew').value='';q(pre+'SkNew').style.display='none';
 }
 function skPickCh(pre){var nw=q(pre+'Sk').value==='new';q(pre+'SkNew').style.display=nw?'':'none';if(nw)q(pre+'SkNew').focus()}
-function skPickUdVis(){var f=(_udFolders||[]).find(function(x){return String(x.id)===q('udFd').value});q('udSkBox').style.display=f&&f.folder_type==='policy'?'none':''}
+function skPickUdVis(){var f=(_udFolders||[]).find(function(x){return String(x.id)===q('udFd').value});q('udSkBox').style.display=f&&f.folder_type==='training'?'':'none'}
 // returns skill id, null (none) or false (stop)
 async function skPickResolve(pre){
   var v=q(pre+'Sk').value;if(!v)return null;
@@ -7763,7 +7772,7 @@ function typeBtnPaint(idT,idP,cur){
   [['T','training',idT],['P','policy',idP]].forEach(function(p){var b=q(p[2]);if(!b)return;var on=cur===p[1];b.style.background=on?'var(--nv)':'';b.style.color=on?'#fff':'';b.style.borderColor=on?'var(--nv)':''});
 }
 function dfPaintType(){typeBtnPaint('dfTyT','dfTyP',_dfType)}
-function dfSetType(t){_dfType=t;q('dfSg').value=t==='training'?'yes':'no';dfPaintType()}
+function dfSetType(t){_dfType=t;q('dfSg').value=t==='training'?'yes':'no';dfPaintType();try{q('dfSkBox').style.display=t==='training'?'':'none'}catch(e){}}
 function acPaint(){typeBtnPaint('acTyT','acTyP',_acType)}
 function acSetType(t){_acType=t;acPaint()}
 // admin folder list: filter + search
@@ -7832,7 +7841,7 @@ async function cpConfirm(){
   ids.forEach(function(id){
     var d=(_docsCache||[]).find(function(x){return x.id===id});if(!d)return;
     var dup=have.some(function(e){return e.name===d.name&&e.storage_path===d.storage_path})||rows.some(function(r){return r.name===d.name&&r.storage_path===d.storage_path});
-    if(dup)skipped++;else rows.push({folder_id:_cpTarget,name:d.name,url:d.url,storage_path:d.storage_path});
+    if(dup)skipped++;else rows.push(Object.assign({folder_id:_cpTarget,name:d.name,url:d.url,storage_path:d.storage_path},d.skill_id?{skill_id:d.skill_id}:{}));
   });
   if(!rows.length){toast('Those documents are already in that folder');return}
   try{
