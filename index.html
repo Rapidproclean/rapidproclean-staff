@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v119.0 — v118 + "+ Add skill" picks from existing skills first (no duplicates), "No skill needed" per job type (needs SQL: rpc_job_types.no_skill), same-name job types and skills link themselves -->
 <!-- v118.0 — v117 + review page shows up to 3 nearly-available people under each empty place, with the reason and a one-tap Use button (no SQL) -->
 <!-- v117.0 — v116 + Roster "Select drafts to publish": tick the draft shifts you want, Publish selected, one notification per staff member (no SQL) -->
 <!-- v116.0 — v115 + after editing a job that has future drafts: Update details only / Redo drafts (keeps the same staff where possible, warns if not) / Leave them (no SQL) -->
@@ -800,10 +801,20 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="mlbl">PPE (one item per line)</div><textarea class="mta" id="jtPp" style="min-height:110px"></textarea>
   <div class="mlbl">Skills needed (optional)</div>
   <div class="cs" style="margin:-2px 0 6px">When this type of work is picked in a job, these skills are ticked there too.</div>
-  <div id="jtSk" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px;max-height:200px;overflow-y:auto"></div>
+  <div id="jtSk" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:8px;max-height:200px;overflow-y:auto"></div>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:12px;cursor:pointer"><input type="checkbox" id="jtNoSk" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">No skill needed (any staff can do this work, no warning shown)</label>
   <div style="font-size:11px;color:var(--t3);margin-bottom:8px">Changes apply to shifts assigned from now on. Shifts already assigned keep their own text.</div>
   <button class="btn tl" onclick="saveJt()">Save</button>
   <button class="btn sc" onclick="closeM('JtM')">Cancel</button>
+</div></div>
+<div class="mov" id="JxSkM"><div class="msh"><div class="mh"></div><div class="mt">Link a skill</div>
+  <div class="cs" style="margin-bottom:8px">Type of work: <b id="jxSkT"></b>. Pick one of your existing skills. It is linked to this type of work and ticked on this job.</div>
+  <input class="mi" id="jxSkQ" type="text" placeholder="🔍 Search skills…" oninput="jxSkDraw()" style="margin-bottom:6px;font-size:16px">
+  <div id="jxSkL" style="max-height:40vh;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px"></div>
+  <div class="mlbl">Not in the list? Create a new skill</div>
+  <div style="display:flex;gap:6px;margin-bottom:12px"><input class="mi" id="jxSkNew" type="text" placeholder="New skill name" style="margin:0;flex:1;font-size:16px"><button class="ebtn" style="padding:0 12px" onclick="jxSkCreate()">Create</button></div>
+  <button class="btn sc" onclick="jxSkNone()">No skill needed for this type of work</button>
+  <button class="btn sc" onclick="closeM('JxSkM')">Cancel</button>
 </div></div>
 <div class="mov" id="PsM"><div class="msh"><div class="mh"></div><div class="mt">Publish draft shifts</div>
   <div class="mrow"><div style="flex:1"><div class="cs">From</div><input class="mi" id="psF" type="date" onchange="psLoad()"></div><div style="flex:1"><div class="cs">To</div><input class="mi" id="psT" type="date" onchange="psLoad()"></div></div>
@@ -2209,6 +2220,7 @@ function openJt(id){
   q('JtMt').textContent=j?'Edit Job Type':'Add Job Type';
   q('jtNm').value=j?j.name:'';q('jtMc').value=j?(j.machines||''):'';q('jtCh').value=j?(j.chemicals||''):'';q('jtPp').value=j?(j.ppe||''):JT_STD_PPE;
   q('jtUH').value=j&&j.usual_hours!=null?j.usual_hours:'';q('jtUS').value=j&&j.usual_staff!=null?j.usual_staff:'';
+  q('jtNoSk').checked=!!(j&&j.no_skill);
   jtSkDraw(j);openM('JtM');
 }
 async function saveJt(){
@@ -2220,10 +2232,13 @@ async function saveJt(){
   var jtH=parseFloat(q('jtUH').value),jtS=parseInt(q('jtUS').value);jtH=jtH>0?jtH:null;jtS=jtS>0?jtS:null;
   if(jtH!=null||(jtOld&&('usual_hours' in jtOld)))row.usual_hours=jtH;
   if(jtS!=null||(jtOld&&('usual_staff' in jtOld)))row.usual_staff=jtS;
+  var jtNo=q('jtNoSk').checked;if(jtNo||(jtOld&&('no_skill' in jtOld)))row.no_skill=jtNo;
+  // same name as a skill and nothing ticked: link it automatically
+  var jtAuto=null;if(!jtSel.length&&!jtNo&&!(jtOld&&(jtOld.skill_ids||[]).length)){jtAuto=(SK.skills||[]).find(function(x){return x.name.trim().toLowerCase()===nm.toLowerCase()});if(jtAuto)row.skill_ids=[jtAuto.id]}
   try{
     var r=_jtEditId?await db.from('rpc_job_types').update(row).eq('id',_jtEditId):await db.from('rpc_job_types').insert(row);
-    if(r.error){toast(/usual_hours|usual_staff/i.test(r.error.message||'')?'Run the v115 SQL in Supabase first (usual hours and staff need new columns).':/skill_ids/i.test(r.error.message||'')?'Run the v112 SQL in Supabase first (job type skills need a new column).':/rpc_job_types|relation|does not exist/i.test(r.error.message||'')?'Job types need the one-time database step (SQL) first':'Error: '+r.error.message);return}
-    await ensureJobTypes(true);renderJtList();closeM('JtM');toast('Job type saved ✅');
+    if(r.error){toast(/no_skill/i.test(r.error.message||'')?'Run the v119 SQL in Supabase first ("No skill needed" needs a new column).':/usual_hours|usual_staff/i.test(r.error.message||'')?'Run the v115 SQL in Supabase first (usual hours and staff need new columns).':/skill_ids/i.test(r.error.message||'')?'Run the v112 SQL in Supabase first (job type skills need a new column).':/rpc_job_types|relation|does not exist/i.test(r.error.message||'')?'Job types need the one-time database step (SQL) first':'Error: '+r.error.message);return}
+    await ensureJobTypes(true);renderJtList();closeM('JtM');toast(jtAuto?'Job type saved ✅ Linked to the skill "'+jtAuto.name+'" (same name)':'Job type saved ✅');
   }catch(e){toast('Error: '+e.message)}
 }
 async function delJt(id){
@@ -4468,8 +4483,10 @@ function skRenderSkills(){
 async function skAdd(){
   var nm=q('skNew').value.trim();if(!nm){toast('Type a skill name');return}
   if(SK.skills.some(function(s){return s.name.toLowerCase()===nm.toLowerCase()})){toast('That skill already exists');return}
-  var r=await db.from('rpc_skills').insert({name:nm});if(r.error){toast('Error: '+r.error.message);return}
-  q('skNew').value='';await skLoad();skRenderAll();toast('Skill added ✅');
+  var r=await db.from('rpc_skills').insert({name:nm}).select('id');if(r.error){toast('Error: '+r.error.message);return}
+  var nl=0;try{var nid=r.data&&r.data[0]&&r.data[0].id;if(nid){await ensureJobTypes();var same=(allJobTypes||[]).filter(function(j){return j.name.trim().toLowerCase()===nm.toLowerCase()&&!(j.skill_ids||[]).length&&!j.no_skill});
+    for(var i=0;i<same.length;i++){var u=await db.from('rpc_job_types').update({skill_ids:[nid]}).eq('id',same[i].id);if(!u.error)nl++}if(nl)await ensureJobTypes(true)}}catch(e){}
+  q('skNew').value='';await skLoad();skRenderAll();toast(nl?'Skill added ✅ and linked to the job type with the same name':'Skill added ✅');
 }
 async function skRename(id){
   var s=SK.skills.find(function(x){return x.id===id});if(!s)return;
@@ -4944,23 +4961,41 @@ async function jxQuickSave(site){
 // ticked types of work that have no skills linked
 function jxSkFlagDraw(){
   var box=q('jxSkFlag');if(!box)return;
-  var none=(_jt.jx||[]).filter(function(n){var o=(allJobTypes||[]).find(function(x){return x.name===n});return o&&!((o.skill_ids||[]).length)});
+  var none=(_jt.jx||[]).filter(function(n){var o=(allJobTypes||[]).find(function(x){return x.name===n});return o&&!o.no_skill&&!((o.skill_ids||[]).length)});
   box.innerHTML=none.map(function(n){return '<div style="display:flex;align-items:center;gap:8px;background:#FDE8E8;border:1px solid #f2b8b5;border-radius:var(--rs);padding:7px 10px;margin:0 0 8px"><div style="flex:1;font-size:12px;font-weight:700;color:#b3261e">⚠ No skills linked to '+esc(n)+'</div><button class="ebtn" style="padding:4px 10px;font-size:12px" data-n="'+esc(n)+'" onclick="jxAddSkill(this.dataset.n)">+ Add skill</button></div>'}).join('');
 }
 // new skill: goes into the main Skills list, is linked to the type of work, and is ticked on this job
-async function jxAddSkill(typeName){
-  var nm=prompt('Skill name for "'+typeName+'".\nIt is added to your Skills list and linked to this type of work. You can tick trained staff later in Staff skills.',typeName);
-  nm=String(nm||'').trim();if(!nm)return;
-  var sk=(SK.skills||[]).find(function(x){return x.name.toLowerCase()===nm.toLowerCase()}),sid;
-  if(sk)sid=sk.id;
-  else{var r=await db.from('rpc_skills').insert({name:nm}).select('id');if(r.error||!r.data||!r.data[0]){toast('Could not add the skill: '+((r.error&&r.error.message)||'try again'));return}sid=r.data[0].id}
+var JXS={type:''};
+function jxAddSkill(typeName){JXS.type=typeName;q('jxSkT').textContent=typeName;q('jxSkQ').value='';q('jxSkNew').value='';jxSkDraw();openM('JxSkM')}
+function jxSkDraw(){
+  var qq=(q('jxSkQ').value||'').trim().toLowerCase();
+  var list=(SK.skills||[]).filter(function(x){return !qq||x.name.toLowerCase().indexOf(qq)>-1}).slice().sort(function(a,b){return a.name.localeCompare(b.name)});
+  q('jxSkL').innerHTML=list.map(function(x){return '<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--bd)"><div style="flex:1;font-size:13px;font-weight:600;color:var(--tx)">'+esc(x.name)+'</div><button class="ebtn" style="padding:4px 12px;font-size:12px" onclick="jxSkPick('+x.id+')">Link</button></div>'}).join('')||'<div class="cs" style="padding:8px 2px">No skill matches. Create a new one below.</div>';
+}
+async function jxSkPick(sid){closeM('JxSkM');await jxLinkSkill(JXS.type,sid,false)}
+async function jxSkCreate(){
+  var nm=q('jxSkNew').value.trim();if(!nm){toast('Type the new skill name');return}
+  var ex=(SK.skills||[]).find(function(x){return x.name.trim().toLowerCase()===nm.toLowerCase()});
+  if(ex){if(!confirm('"'+ex.name+'" already exists. Link that one instead?'))return;closeM('JxSkM');await jxLinkSkill(JXS.type,ex.id,false);return}
+  var r=await db.from('rpc_skills').insert({name:nm}).select('id');if(r.error||!r.data||!r.data[0]){toast('Could not add the skill: '+((r.error&&r.error.message)||'try again'));return}
+  closeM('JxSkM');await jxLinkSkill(JXS.type,r.data[0].id,true);
+}
+async function jxSkNone(){
+  var jt=(allJobTypes||[]).find(function(x){return x.name===JXS.type});if(!jt){closeM('JxSkM');return}
+  var u=await db.from('rpc_job_types').update({no_skill:true}).eq('id',jt.id);
+  if(u.error){toast(/no_skill/i.test(u.error.message||'')?'Run the v119 SQL in Supabase first ("No skill needed" needs a new column).':'Error: '+u.error.message);return}
+  closeM('JxSkM');await ensureJobTypes(true);jxSkFlagDraw();toast('"'+JXS.type+'" set to No skill needed ✅');
+}
+// link a skill to a type of work and tick it on this job
+async function jxLinkSkill(typeName,sid,isNew){
   var jt=(allJobTypes||[]).find(function(x){return x.name===typeName}),linked=true;
   if(jt){var ids=(jt.skill_ids||[]).slice();if(ids.indexOf(sid)<0)ids.push(sid);
     var u=await db.from('rpc_job_types').update({skill_ids:ids}).eq('id',jt.id);
-    if(u.error){linked=false;toast(/skill_ids/i.test(u.error.message||'')?'Skill added, but linking it needs the v112 SQL in Supabase first.':'Skill added, but not linked: '+u.error.message)}}
+    if(u.error){linked=false;toast(/skill_ids/i.test(u.error.message||'')?'Skill ticked, but linking it needs the v112 SQL in Supabase first.':'Skill ticked, but not linked: '+u.error.message)}}
   var sel=Array.prototype.map.call(document.querySelectorAll('.jbSkC:checked'),function(c){return +c.value});if(sel.indexOf(sid)<0)sel.push(sid);
   await skLoad();await ensureJobTypes(true);jxSkRender(sel);jxSkFlagDraw();
-  if(linked)toast('Skill "'+nm+'" added and linked ✅ Tick trained staff later in Staff skills.');
+  var sk=(SK.skills||[]).find(function(x){return x.id===sid});
+  if(linked)toast((isNew?'New skill "':'Skill "')+(sk?sk.name:'')+'" linked to '+typeName+' ✅'+(isNew?' Tick trained staff later in Staff skills.':''));
 }
 // review page: edit one job, then plan only that job again (other jobs keep their swaps and fills)
 function rvEdit(ji){var J=JB.rev&&JB.rev.jobs[ji];if(!J)return;jbOpen(J.job.id);JB.fromRev=ji}
