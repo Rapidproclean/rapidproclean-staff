@@ -315,7 +315,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
 </div>
 <!-- PAGES -->
-<div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="VnHome"></div><div id="VcMine"></div><div id="AcBox"></div><div id="OfMine"></div><div id="TvMine"></div><div id="AvcMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
+<div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="VnHome"></div><div id="ScMine"></div><div id="VcMine"></div><div id="AcBox"></div><div id="OfMine"></div><div id="TvMine"></div><div id="AvcMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
 <div class="pg" id="p-me"><div id="PfTop"></div><div id="AvMine"></div><div id="PfRost"></div><div id="SkMine"></div><div id="PfDocs"></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
@@ -515,20 +515,46 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <button class="btn tl" id="sfGo" onclick="sfRun()">🔀 Shuffle now</button>
   <button class="btn sc" onclick="closeM('ShfM')">Cancel</button>
 </div></div>
-<div class="mov" id="VcM"><div class="msh"><div class="mh"></div><div class="mt">🚐 Van check</div>
+<div class="mov" id="ScM"><div class="msh"><div class="mh"></div><div class="mt">✅ Before you go</div>
+  <div id="scHome1"><div id="scQs">
+    <div class="cs" id="scHead" style="margin-bottom:8px"></div>
+    <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Any damage to the client's site or property?</div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn sc" id="scN_a" style="flex:1;margin:0" onclick="scSet('a',false)">No</button><button type="button" class="btn sc" id="scY_a" style="flex:1;margin:0" onclick="scSet('a',true)">Yes</button></div>
+    </div>
+    <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Any machine or equipment broken or needing repair?</div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn sc" id="scN_b" style="flex:1;margin:0" onclick="scSet('b',false)">No</button><button type="button" class="btn sc" id="scY_b" style="flex:1;margin:0" onclick="scSet('b',true)">Yes</button></div>
+    </div>
+    <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Anyone hurt, or a near miss?</div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn sc" id="scN_c" style="flex:1;margin:0" onclick="scSet('c',false)">No</button><button type="button" class="btn sc" id="scY_c" style="flex:1;margin:0" onclick="scSet('c',true)">Yes</button></div>
+    </div>
+    <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Any hazard noticed?</div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn sc" id="scN_d" style="flex:1;margin:0" onclick="scSet('d',false)">No</button><button type="button" class="btn sc" id="scY_d" style="flex:1;margin:0" onclick="scSet('d',true)">Yes</button></div>
+    </div>
+    <div class="cs" style="margin:-2px 0 8px">If you answer Yes, the right report opens next. Write what happened and add photos there.</div>
+  </div></div>
+  <div id="scErr" style="color:#b3261e;font-size:13px;font-weight:700;min-height:18px;margin-bottom:6px"></div>
+  <button class="btn nv" id="scGo" onclick="scSubmit()">Done</button>
+</div></div>
+<div class="mov" id="ScAM"><div class="msh"><div class="mh"></div><div class="mt">🏢 Site checks with issues</div>
+  <div id="scAL" style="max-height:64vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('ScAM')">Close</button>
+</div></div>
+<div class="mov" id="VcM"><div class="msh"><div class="mh"></div><div class="mt" id="vcTitle">🚐 Van check</div>
+  <div id="vcSite"></div><div class="sl" id="vcVanH" style="display:none;margin:4px 0 6px">🚐 Van check</div>
   <div class="cs" id="vcHead" style="margin-bottom:8px"></div>
-  <div class="mlbl">Tyres</div><select class="msel" id="vcTy"><option value="">Choose…</option><option value="ok">OK</option><option value="not_ok">Not OK</option></select>
-  <div class="mlbl">Lights</div><select class="msel" id="vcLi"><option value="">Choose…</option><option value="ok">OK</option><option value="not_ok">Not OK</option></select>
   <div class="mlbl">Fuel</div><select class="msel" id="vcFu"><option value="">Choose…</option><option>Full</option><option>3/4</option><option>1/2</option><option>1/4</option><option>Low</option></select>
   <div class="mlbl">Inside clean</div><select class="msel" id="vcCl"><option value="">Choose…</option><option value="ok">OK</option><option value="not_ok">Not OK</option></select>
-  <div class="mlbl">Any damage?</div><select class="msel" id="vcDm" onchange="vcDmUI()"><option value="">Choose…</option><option value="no">No</option><option value="yes">Yes</option></select>
+  <div class="mlbl">Any damage, accident or near miss with the van today?</div><select class="msel" id="vcDm" onchange="vcDmUI()"><option value="">Choose…</option><option value="no">No</option><option value="yes">Yes</option></select>
   <div id="vcDmBox" style="display:none">
-    <textarea class="mta" id="vcDmN" placeholder="What is damaged and where?" style="min-height:55px"></textarea>
-    <div class="cs">Photo of the damage (required)</div>
+    <textarea class="mta" id="vcDmN" placeholder="What happened? What is damaged and where?" style="min-height:55px"></textarea>
+    <div class="cs">Photo (required)</div>
     <input class="mi" id="vcPh" type="file" accept="image/*" multiple onchange="vcPhUI()">
     <div class="cs" id="vcPhN" style="margin:-4px 0 8px"></div>
   </div>
-  <div class="mlbl">Any accident, near miss or incident with the van today?</div><select class="msel" id="vcIn"><option value="">Choose…</option><option value="no">No</option><option value="yes">Yes</option></select>
   <div class="mlbl">Km on the odometer</div><input class="mi" id="vcKm" type="number" inputmode="numeric" placeholder="e.g. 123456">
   <div class="mlbl">Where is the van left?</div><select class="msel" id="vcLf" onchange="q('vcLfN').style.display=this.value==='other'?'':'none'"><option value="">Choose…</option><option value="office">Office</option><option value="home">Driver's home</option><option value="other">Other</option></select>
   <input class="mi" id="vcLfN" type="text" placeholder="Where? e.g. Westfield School car park" style="display:none;font-size:16px">
@@ -569,14 +595,15 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
 </div></div>
 <div class="mov" id="FqM"><div class="msh"><div class="mh"></div><div class="mt">📱 Feedback QR code</div>
   <div class="cs" style="margin-bottom:6px">A permanent QR code. It never changes, so you can send it, print it or stick it up at a site.</div>
-  <select id="fqSel" class="msel" onchange="fqShow()" style="width:100%;margin-bottom:10px"></select>
+  <select id="fqSel" class="msel" onchange="fqShow()" style="width:100%;margin-bottom:8px"></select>
+  <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="fqPl" onchange="fqShow()" style="width:20px;height:20px"> Plain – don't show Rapid Pro Clean <span class="cs">(for subcontract work)</span></label>
   <div id="fqBox" style="text-align:center;margin-bottom:10px"></div>
   <div id="fqBtns" style="display:none;gap:6px;margin-bottom:8px">
     <button class="btn sc" style="flex:1;margin:0" onclick="fqSave()">⬇ Save picture</button>
     <button class="btn sc" style="flex:1;margin:0" onclick="fqCopy()">🔗 Copy link</button>
     <button class="btn sc" style="flex:1;margin:0" onclick="fqShare()">📤 Share</button>
   </div>
-  <button class="btn sc" onclick="closeM('FqM')">Close</button>
+  <button class="btn sc" onclick="closeM('FqM');fbAdmin()">← Back to Client feedback</button>
 </div></div>
 <div class="mov" id="FbAM"><div class="msh"><div class="mh"></div><div class="mt">⭐ Client feedback</div>
   <button class="btn" style="margin:0 0 10px" onclick="fqOpen()">📱 Feedback QR code</button>
@@ -7316,6 +7343,242 @@ async function vnHome(){
   try{await vnLoad();if(VN.err){el.innerHTML='';return}el.innerHTML=vnBanHtml(vnAlerts(),true);vnNotify()}catch(e){el.innerHTML=''}
 }
 var _vnRH=renderHome;renderHome=function(){var r=_vnRH.apply(this,arguments);try{vnHome()}catch(e){}return r};
+// ═══ v163 + v164: SITE CHECK AT SIGN-OUT (table rpc_site_checks) ═══
+// Every staff member, at Sign out and at "Travel to next site": 4 Yes/No questions, saved every time (proof the site
+// was fine). v164: no description box or photo here — a Yes opens the right report, and staff write the details and
+// add photos in the report. If the person drives a van on that shift, the site questions sit at the top of the van
+// check window ("✅ Before you go"), so there is one window and one Save. Reports open one at a time.
+var SC={row:null,ans:{},files:{a:[],b:[],c:[],d:[]},wait:null,queue:[],mine:[],map:{},want:{},tmr:null,pumpOn:false,clear:0,pend:null,comb:null};
+var SCI={active:false,sent:false,kind:'',row:null,photos:[]};
+var SC_Q={a:'Damage to site / property',b:'Equipment needs repair',c:'Someone hurt / near miss',d:'Hazard'};
+function scSet(k,yes){
+  SC.ans[k]=yes;q('scY_'+k).style.cssText='flex:1;margin:0;'+(yes?'background:#b3261e;color:#fff;border-color:#b3261e':'');
+  q('scN_'+k).style.cssText='flex:1;margin:0;'+(yes?'':'background:#1e7a34;color:#fff;border-color:#1e7a34');
+  q('scErr').textContent='';if(q('vcErr'))q('vcErr').textContent='';
+}
+function scPhUI(k){}   // v164: photos are added in the report itself
+function scReset(sh){
+  SC.row=sh;SC.ans={};SC.files={a:[],b:[],c:[],d:[]};
+  q('scHead').innerHTML='<b>📍 '+esc(sh.site||'')+'</b> · '+esc(fmtDate(sh.shift_date||todayStr()))+'<br>Before you go, please answer these quick questions.';
+  ['a','b','c','d'].forEach(function(k){q('scY_'+k).style.cssText='flex:1;margin:0';q('scN_'+k).style.cssText='flex:1;margin:0'});
+  q('scErr').textContent='';
+}
+function scHomeBlock(){var b=q('scQs');if(b&&b.parentNode!==q('scHome1'))q('scHome1').appendChild(b);q('vcTitle').textContent='🚐 Van check';q('vcVanH').style.display='none';q('vcGo').textContent='Save van check';SC.comb=null}
+function scOpen(sh){scHomeBlock();scReset(sh);q('scGo').disabled=false;openM('ScM')}
+function scMissing(){return ['a','b','c','d'].some(function(k){return SC.ans[k]===undefined})}
+async function scAfterSignOut(shiftId,site,vanNext){
+  if(!CU||CU.is_admin)return;
+  try{
+    var sh=null;
+    if(shiftId){var r=await db.from('rpc_shifts').select('id,site,shift_date,start_time,van_id,is_driver').eq('id',shiftId).limit(1);sh=r.data&&r.data[0]}
+    else if(site){var r2=await db.from('rpc_shifts').select('id,site,shift_date,start_time').eq('staff_id',CU.id).eq('shift_date',todayStr()).eq('site',site);
+      var L=(r2.data||[]).slice().sort(function(a,b){return String(b.start_time||'').localeCompare(String(a.start_time||''))});sh=L[0]}
+    if(!sh||!sh.id)return;
+    var ex=await db.from('rpc_site_checks').select('id').eq('shift_id',sh.id).eq('staff_id',CU.id).limit(1);
+    if(ex.error)return;            // v163 SQL not run yet: sign-out works as before
+    if((ex.data||[]).length)return; // already answered for this shift
+    if(vanNext&&shiftId&&sh.van_id&&sh.is_driver){SC.pend=sh;return}   // the van check window opens next and will hold these questions
+    scOpen(sh);
+  }catch(e){}
+}
+// one window when driving: put the site questions at the top of the van check
+var _scVO=vcOpen;vcOpen=function(row){
+  var r=_scVO.apply(this,arguments);
+  try{
+    if(SC.pend&&row&&row.shift_id===SC.pend.id){
+      var sh=SC.pend;SC.pend=null;scReset(sh);SC.comb=sh;
+      q('vcSite').appendChild(q('scQs'));q('vcTitle').textContent='✅ Before you go';q('vcVanH').style.display='';q('vcGo').textContent='Save';
+      var m=q('VcM').querySelector('.msh');if(m)m.scrollTop=0;
+    }else scHomeBlock();
+  }catch(e){}
+  return r;
+};
+var _scVA=vcAfterSignOut;vcAfterSignOut=async function(){
+  try{return await _scVA.apply(this,arguments)}
+  finally{if(SC.pend){var sh=SC.pend;SC.pend=null;scOpen(sh)}}   // no van check after all → site questions on their own
+};
+var _scVS=vcSubmit;vcSubmit=async function(){
+  if(SC.comb&&scMissing()){q('vcErr').textContent='Please answer the questions about the site at the top.';var m=q('VcM').querySelector('.msh');if(m)m.scrollTop=0;return}
+  var sh=SC.comb,ans=Object.assign({},SC.ans);
+  var r=await _scVS.apply(this,arguments);
+  try{if(sh&&!q('VcM').classList.contains('on')){scHomeBlock();await scSave(sh,ans)}}catch(e){}
+  return r;
+};
+var _scVL=vcLater;vcLater=async function(){
+  var sh=SC.comb,ans=Object.assign({},SC.ans);
+  var r=await _scVL.apply(this,arguments);
+  try{if(sh){scHomeBlock();if(['a','b','c','d'].every(function(k){return ans[k]!==undefined}))await scSave(sh,ans);else scOpen(sh)}}catch(e){}
+  return r;
+};
+async function scUpload(k,rowKey){return []}   // v164: not used (photos go in the report)
+async function scSave(sh,ans){
+  var row={shift_id:sh.id,staff_id:CU.id,staff_name:CU.name,site:sh.site||null,check_date:sh.shift_date||todayStr(),
+    damage:!!ans.a,equipment:!!ans.b,hurt:!!ans.c,hazard:!!ans.d,photos:[],incident_needed:!!(ans.a||ans.c),hazard_needed:!!(ans.b||ans.d)};
+  var r=await db.from('rpc_site_checks').insert(row).select();
+  if(r.error||!r.data||!r.data.length)return {error:(r.error&&r.error.message)||'please try again'};
+  var saved=r.data[0];
+  var iss=[];['a','b','c','d'].forEach(function(k){if(ans[k])iss.push(SC_Q[k])});
+  if(iss.length){try{await notifyAdmins('⚠️ Site check: '+(iss.length===1?'issue':iss.length+' issues')+' reported',(sh.site||'Site')+' – '+CU.name+': '+iss.join(', '),'🏢')}catch(e){}
+    if(saved.incident_needed)SC.queue.push({kind:'inc',row:saved});
+    if(saved.hazard_needed)SC.queue.push({kind:'hz',row:saved});
+    scPumpStart();
+  }
+  try{scHome()}catch(e){}
+  return {row:saved,issues:iss.length};
+}
+async function scSubmit(){
+  var sh=SC.row,err=q('scErr');if(!sh)return;
+  if(scMissing()){err.textContent='Please answer all 4 questions.';return}
+  var b=q('scGo');b.disabled=true;err.style.color='var(--t2)';err.textContent='Saving…';
+  try{
+    var res=await scSave(sh,SC.ans);
+    if(res.error){err.style.color='#b3261e';err.textContent='Could not save: '+res.error;b.disabled=false;return}
+    err.textContent='';b.disabled=false;closeM('ScM');SC.row=null;
+    toast(res.issues?'Saved ✅ The report'+(SC.queue.length>1?'s':'')+' will open next.':'Site check saved ✅ Thank you');
+  }catch(e){b.disabled=false;err.style.color='#b3261e';err.textContent='Error: '+(e.message||e)}
+  finally{if(!SC.row&&SC.wait){var w=SC.wait;SC.wait=null;w()}}
+}
+// open the reports one at a time, only when no other window (site check, van check, a report) is open
+function scBusy(){return ['ScM','VcM','IncidentM','HazardM'].some(function(id){var m=q(id);return m&&m.classList.contains('on')})}
+function scPumpStart(){if(SC.pumpOn)return;SC.pumpOn=true;SC.clear=0;setTimeout(scPump,900)}
+function scPump(){
+  if(SCI.active||!SC.queue.length){SC.pumpOn=SCI.active&&SC.queue.length>0;if(SC.pumpOn)setTimeout(scPump,900);return}
+  if(scBusy()||VCI.active){SC.clear=0;setTimeout(scPump,900);return}
+  if(++SC.clear<2){setTimeout(scPump,900);return}   // stay clear for a moment (the van check may still be opening)
+  SC.pumpOn=false;var it=SC.queue.shift();scOpenReport(it.kind,it.row);
+}
+function scPh(row,ks){return (row.photos||[]).filter(function(p){return ks.indexOf(p.q)>-1}).map(function(p){return p.url})}
+function scOpenReport(kind,row){
+  SCI={active:true,sent:false,kind:kind,row:row,photos:scPh(row,kind==='inc'?['a','c']:['b','d'])};scWatch();
+  try{
+    if(kind==='inc'){
+      openIncidentForm();
+      if(row.damage){q('incType').value='Property Damage';srIncType()}
+      q('incSite').value=row.site||'';if(row.check_date)q('incDate').value=row.check_date;
+      toast(row.damage?'Please write what happened and add photos, then send.':'Please choose the type of incident, write what happened and add photos, then send.');
+    }else{
+      openHazardForm();
+      q('hzSite').value=row.site||'';if(row.check_date)q('hzDate').value=row.check_date;
+      if(row.equipment&&!row.hazard)q('hzLoc').value='Equipment / machine';
+      toast('Please choose the category and risk level, write what you found and add photos, then send.');
+    }
+    if(SCI.photos.length)setTimeout(function(){toast(SCI.photos.length+' site check photo'+(SCI.photos.length===1?' is':'s are')+' added to this report automatically')},2600);
+  }catch(e){}
+}
+var _scUp=srUpPhotos;srUpPhotos=async function(files,folder){
+  var out=await _scUp.apply(this,arguments);
+  try{if(folder==='incidents'&&SCI.active&&SCI.photos.length)out=SCI.photos.concat(out||[])}catch(e){}
+  return out;
+};
+async function scMarkSent(){
+  var row=SCI.row,kind=SCI.kind;SCI.sent=true;SCI.active=false;
+  try{
+    var tb=kind==='inc'?'rpc_incidents':'rpc_hazards',id=null;
+    try{var li=await db.from(tb).select('id').eq('reporter_id',CU.id).order('id',{ascending:false}).limit(1);id=li.data&&li.data[0]&&li.data[0].id||null}catch(e){}
+    var u=kind==='inc'?{incident_done:true,incident_id:id}:{hazard_done:true,hazard_id:id};
+    await db.from('rpc_site_checks').update(u).eq('id',row.id);
+  }catch(e){}
+  try{scHome()}catch(e){}
+  if(SC.queue.length)scPumpStart();
+}
+var _scInc=submitIncident;submitIncident=async function(){
+  var r=await _scInc.apply(this,arguments);
+  try{if(SCI.active&&SCI.kind==='inc'&&!q('IncidentM').classList.contains('on'))await scMarkSent()}catch(e){}
+  return r;
+};
+var _scHz=submitHazard;submitHazard=async function(){
+  var r=await _scHz.apply(this,arguments);
+  try{if(SCI.active&&SCI.kind==='hz'&&!q('HazardM').classList.contains('on'))await scMarkSent()}catch(e){}
+  return r;
+};
+function scWatch(){
+  ['IncidentM','HazardM'].forEach(function(id){
+    var m=q(id);if(!m||m._sc||typeof MutationObserver==='undefined')return;m._sc=1;
+    new MutationObserver(function(){
+      if(m.classList.contains('on')||!SCI.active||SCI.kind!==(id==='IncidentM'?'inc':'hz'))return;
+      var row=SCI.row,kind=SCI.kind;
+      setTimeout(async function(){
+        if(SCI.sent||!SCI.active||SCI.row!==row||m.classList.contains('on'))return;
+        SCI.active=false;var nm=kind==='inc'?'Incident':'Hazard';
+        if(!row['_told_'+kind]){row['_told_'+kind]=true;try{await notifyAdmins('🚨 '+nm+' report not sent – site check',(row.site||'Site')+' – '+(row.staff_name||CU.name||'')+' ('+fmtDate(row.check_date)+')','🚨')}catch(e){}}
+        toast('Please send the '+nm+' Report soon. It stays on your Home page until it is sent.');
+        try{scHome()}catch(e){}
+        if(SC.queue.length)scPumpStart();
+      },1500);
+    }).observe(m,{attributes:true,attributeFilter:['class']});
+  });
+}
+// staff Home: red reminder until each report is sent
+async function scHome(){
+  var el=q('ScMine');if(!el)return;
+  if(!CU||CU.is_admin){el.innerHTML='';return}
+  try{var r=await db.from('rpc_site_checks').select('*').eq('staff_id',CU.id).gte('check_date',jbS(jbD(todayStr())-60)).order('check_date').limit(200);
+    if(r.error){el.innerHTML='';return}
+    var L=[];(r.data||[]).forEach(function(x){if(x.incident_needed&&!x.incident_done)L.push({kind:'inc',row:x});if(x.hazard_needed&&!x.hazard_done)L.push({kind:'hz',row:x})});
+    SC.mine=L;
+    el.innerHTML=L.map(function(it,i){return '<div onclick="scOpenMine('+i+')" style="background:#FDE8E8;border:1px solid #f2b8b5;color:#b3261e;border-radius:var(--rs);padding:9px 12px;margin:0 0 8px;font-size:13px;font-weight:700;cursor:pointer">🚨 '+(it.kind==='inc'?'Incident':'Hazard')+' report not sent: '+esc(it.row.site||'Site')+' ('+esc(fmtDate(it.row.check_date))+') — tap to fill it in</div>'}).join('');
+  }catch(e){el.innerHTML=''}
+}
+function scOpenMine(i){var it=SC.mine&&SC.mine[i];if(!it||scBusy())return;it.row['_told_'+it.kind]=true;scOpenReport(it.kind,it.row)}
+var _scRH=renderHome;renderHome=function(){var r=_scRH.apply(this,arguments);try{scHome()}catch(e){}return r};
+// hooks: Sign out and Travel to next site (the van check, if any, comes after this)
+var _scTog=doTog;doTog=async function(staffId,staffName,isIn,shiftId,site){
+  var r=await _scTog.apply(this,arguments);
+  try{if(isIn&&CU&&staffId===CU.id&&!CU.is_admin)await scAfterSignOut(shiftId,site,true)}catch(e){}
+  return r;
+};
+var _scTrv=saveTrv;saveTrv=async function(){
+  var te=q('trvType'),tt=te?te.value:(pTrvType||'inter_site'),sid=pTrvShiftId,who=pTrvId,act=pTrvAct,ste=pTrvSite;
+  var r=await _scTrv.apply(this,arguments);
+  try{if(tt==='inter_site'&&act==='start'&&CU&&who===CU.id&&!CU.is_admin&&(sid||ste))await scAfterSignOut(sid,ste,!!sid)}catch(e){}
+  return r;
+};
+// admin: small tag on each shift in the roster
+var _scMk=mkShiftItem;mkShiftItem=function(sh,sm){
+  var c=_scMk.apply(this,arguments);
+  try{if(CU&&CU.is_admin&&sh&&sh.id&&sh.shift_date&&sh.shift_date<=todayStr()){
+    var bd=c.querySelector('.ri-body');if(bd){var sp=document.createElement('div');sp.className='scTag';sp.dataset.sid=sh.id;bd.appendChild(sp);
+      if(SC.map[sh.id]!==undefined)scTagFill(sp,SC.map[sh.id]);else{SC.want[sh.id]=1;clearTimeout(SC.tmr);SC.tmr=setTimeout(scTagLoad,60)}}}}catch(e){}
+  return c;
+};
+function scTagFill(sp,x){
+  if(!x){sp.innerHTML='';return}
+  var iss=x.damage||x.equipment||x.hurt||x.hazard;
+  sp.innerHTML='<span onclick="event.stopPropagation();scAdmin()" style="display:inline-block;margin-top:3px;font-size:10px;font-weight:800;border-radius:8px;padding:1px 7px;cursor:pointer;'+(iss?'background:#FDE8E8;color:#b3261e">⚠️ Issue reported':'background:#E6F4EA;color:#1e7a34">Site check ✓')+'</span>';
+}
+async function scTagLoad(){
+  var ids=Object.keys(SC.want).map(Number);SC.want={};if(!ids.length)return;
+  try{var r=await db.from('rpc_site_checks').select('*').in('shift_id',ids);if(r.error)return;
+    ids.forEach(function(id){SC.map[id]=null});(r.data||[]).forEach(function(x){SC.map[x.shift_id]=x});
+    document.querySelectorAll('.scTag').forEach(function(sp){var id=+sp.dataset.sid;if(SC.map[id]!==undefined)scTagFill(sp,SC.map[id])});
+    setTimeout(function(){ids.forEach(function(id){if(SC.map[id]===null)delete SC.map[id]})},60000);   // look again later for checks not done yet
+  }catch(e){}
+}
+// admin: list of site checks with issues (last 60 days)
+async function scAdmin(){
+  openM('ScAM');var el=q('scAL');el.innerHTML='<div class="cs">Loading…</div>';
+  try{var r=await db.from('rpc_site_checks').select('*').gte('check_date',jbS(jbD(todayStr())-60)).order('created_at',{ascending:false}).limit(400);
+    if(r.error){el.innerHTML='<div class="cs">Site checks need the v163 SQL.</div>';return}
+    var all=r.data||[],L=all.filter(function(x){return x.damage||x.equipment||x.hurt||x.hazard});
+    var h='<div class="cs" style="margin-bottom:6px">Last 60 days: '+all.length+' site check'+(all.length===1?'':'s')+', '+L.length+' with issues.</div>';
+    if(!L.length){el.innerHTML=h+'<div class="cs" style="color:#1e7a34;font-weight:700">✅ No issues reported.</div>';return}
+    var st=function(need,done){return need?'<span style="font-weight:800;color:'+(done?'#1e7a34':'#b3261e')+'">'+(done?'sent':'NOT sent')+'</span>':''};
+    el.innerHTML=h+L.map(function(x){
+      var nt=function(v){return v?': '+esc(v):''};
+      var ln=[];if(x.damage)ln.push('🏚 Damage to site / property'+nt(x.damage_note));if(x.equipment)ln.push('🧰 Equipment needs repair'+nt(x.equipment_note));if(x.hurt)ln.push('🩹 Someone hurt / near miss'+nt(x.hurt_note));if(x.hazard)ln.push('⚠️ Hazard'+nt(x.hazard_note));
+      var ph=(x.photos||[]).map(function(p,i){return '<a href="'+esc(p.url)+'" target="_blank" rel="noopener" style="margin-right:8px;font-weight:700;color:var(--nv2)">📷 Photo '+(i+1)+'</a>'}).join('');
+      return '<div style="border-bottom:1px solid var(--bd);padding:8px 0;font-size:12px"><div style="font-weight:800">'+esc(fmtDate(x.check_date))+' · '+esc(x.site||'')+' <span class="cs">· '+esc(x.staff_name||'')+'</span></div>'
+        +ln.map(function(t){return '<div>'+t+'</div>'}).join('')
+        +(x.incident_needed?'<div>🚨 Incident report: '+st(1,x.incident_done)+'</div>':'')+(x.hazard_needed?'<div>⚠️ Hazard report: '+st(1,x.hazard_done)+'</div>':'')
+        +(ph?'<div style="margin-top:3px">'+ph+'</div>':'')+'</div>'}).join('');
+  }catch(e){el.innerHTML='<div class="cs">Could not load.</div>'}
+}
+var _scAx=acExtra;acExtra=async function(add){
+  try{await _scAx.apply(this,arguments)}catch(e){}
+  try{var r=await db.from('rpc_site_checks').select('id,incident_needed,incident_done,hazard_needed,hazard_done').gte('check_date',jbS(jbD(todayStr())-60));
+    if(!r.error){var n=(r.data||[]).filter(function(x){return (x.incident_needed&&!x.incident_done)||(x.hazard_needed&&!x.hazard_done)}).length;
+      add(n,'🏢','Site check: issue reported, report not sent yet','scAdmin()','#b3261e')}}catch(e){}
+};
 // ═══ v160: PERMANENT FEEDBACK QR (General / per site) ═══
 // One fixed link per site and one for General (rpc_feedback_links with visit_label 'Site QR' / 'General', no visit date).
 // Report QRs (one per visit) are unchanged.
@@ -7323,24 +7586,24 @@ var FQ={url:null,qr:null,name:''};
 function fqPerm(lbl,dt){return !dt&&(lbl==='Site QR'||lbl==='General')}
 function fqKind(f){if(f.visit_date)return ' · Visit '+esc(fmtDate(f.visit_date));if(f.visit_label==='Site QR')return ' · Site QR';if(f.visit_label==='General')return ' · General';return ''}
 async function fqOpen(){
-  openM('FqM');if(!(allSites||[]).length){try{await loadSites()}catch(e){}}
+  closeM('FbAM');openM('FqM');if(!(allSites||[]).length){try{await loadSites()}catch(e){}}
   var o='<option value="">Choose General or a site…</option><option value="__G">🏢 General (Rapid Pro Clean)</option>';
   (allSites||[]).forEach(function(x){o+='<option value="'+esc(x.name)+'">📍 '+esc(x.name)+'</option>'});
-  q('fqSel').innerHTML=o;q('fqBox').innerHTML='';q('fqBtns').style.display='none';FQ.url=null;
+  q('fqSel').innerHTML=o;q('fqPl').checked=false;q('fqBox').innerHTML='';q('fqBtns').style.display='none';FQ.url=null;
 }
 async function fqShow(){
   var v=q('fqSel').value,box=q('fqBox');q('fqBtns').style.display='none';FQ.url=null;
   if(!v){box.innerHTML='';return}
   box.innerHTML='<div class="cs">Making QR code…</div>';
-  var gen=v==='__G',site=gen?'General':v,lbl=gen?'General':'Site QR';
+  var gen=v==='__G',site=gen?'General':v,lbl=gen?'General':'Site QR',pl=!!q('fqPl').checked;
   try{
     if(!(await fbLoadQR())){box.innerHTML='<div class="cs">Could not load the QR maker. Check your internet.</div>';return}
-    var r=await db.from('rpc_feedback_links').select('token,visit_date').eq('site',site).eq('visit_label',lbl).order('id',{ascending:true});
+    var r=await db.from('rpc_feedback_links').select('token,visit_date,plain').eq('site',site).eq('visit_label',lbl).order('id',{ascending:true});
     if(r.error){box.innerHTML='<div class="cs">Could not load ('+esc(r.error.message||'')+').</div>';return}
-    var row=(r.data||[]).filter(function(x){return !x.visit_date})[0],tk=row&&row.token;
-    if(!tk){tk=fbToken();var ins=await db.from('rpc_feedback_links').insert({token:tk,site:site,visit_date:null,visit_label:lbl,plain:false,company:null,created_by:CU.name||'Admin'});
+    var row=(r.data||[]).filter(function(x){return !x.visit_date&&!!x.plain===pl})[0],tk=row&&row.token;
+    if(!tk){tk=fbToken();var ins=await db.from('rpc_feedback_links').insert({token:tk,site:site,visit_date:null,visit_label:lbl,plain:pl,company:null,created_by:CU.name||'Admin'});
       if(ins.error){box.innerHTML='<div class="cs">Could not make the link ('+esc(ins.error.message||'')+').</div>';return}}
-    FQ.url=location.origin+location.pathname+'?fb='+tk;FQ.name=gen?'Rapid Pro Clean':site;
+    FQ.url=location.origin+location.pathname+'?fb='+tk;FQ.pl=pl;FQ.name=gen?(pl?'General':'Rapid Pro Clean'):site;
     FQ.qr=qrcode(0,'M');FQ.qr.addData(FQ.url);FQ.qr.make();
     var c=fqCanvas();c.style.cssText='width:100%;max-width:300px;border-radius:12px;border:1px solid var(--bd)';
     box.innerHTML='';box.appendChild(c);
@@ -7352,23 +7615,23 @@ function fqCanvas(){
   var n=FQ.qr.getModuleCount(),W=900,H=1180,qs=660,cell=Math.floor(qs/n),sz=cell*n,x0=(W-sz)/2,y0=250;
   var c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textAlign='center';
-  g.fillStyle='#2d5f99';g.font='800 34px system-ui,sans-serif';g.fillText('RAPID PRO CLEAN',W/2,90);
+  if(!FQ.pl){g.fillStyle='#2d5f99';g.font='800 34px system-ui,sans-serif';g.fillText('RAPID PRO CLEAN',W/2,90)}
   g.fillStyle='#0a2540';g.font='800 64px system-ui,sans-serif';g.fillText('How did we do?',W/2,170);
-  if(FQ.name&&FQ.name!=='Rapid Pro Clean'){g.fillStyle='#5b6776';g.font='600 32px system-ui,sans-serif';g.fillText(FQ.name.length>40?FQ.name.slice(0,39)+'…':FQ.name,W/2,215)}
+  if(FQ.name&&FQ.name!=='Rapid Pro Clean'&&FQ.name!=='General'){g.fillStyle='#5b6776';g.font='600 32px system-ui,sans-serif';g.fillText(FQ.name.length>40?FQ.name.slice(0,39)+'…':FQ.name,W/2,215)}
   g.fillStyle='#000';for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(FQ.qr.isDark(r,k))g.fillRect(x0+k*cell,y0+r*cell,cell,cell);
   g.fillStyle='#0a2540';g.font='600 34px system-ui,sans-serif';g.fillText('Scan with your phone camera',W/2,y0+sz+80);
   g.fillStyle='#5b6776';g.font='500 28px system-ui,sans-serif';g.fillText('It takes less than a minute. Thank you!',W/2,y0+sz+125);
   return c;
 }
-function fqFile(){return 'Feedback_QR_'+FQ.name.replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'_')+'.png'}
+function fqFile(){return 'Feedback_QR_'+FQ.name.replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'_')+(FQ.pl?'_plain':'')+'.png'}
 function fqBlob(){return new Promise(function(res){fqCanvas().toBlob(function(b){res(b)},'image/png')})}
 async function fqSave(){if(!FQ.url)return;var b=await fqBlob();if(b){rxSaveBlob(b,fqFile());toast('QR picture saved ✅')}}
 async function fqCopy(){if(!FQ.url)return;try{await navigator.clipboard.writeText(FQ.url);toast('Link copied ✅')}catch(e){window.prompt('Copy this link:',FQ.url)}}
 async function fqShare(){
-  if(!FQ.url)return;var msg='We would love your feedback on our cleaning'+(FQ.name!=='Rapid Pro Clean'?' at '+FQ.name:'')+'. It takes less than a minute: ';
+  if(!FQ.url)return;var msg='We would love your feedback on our cleaning'+(FQ.name!=='Rapid Pro Clean'&&FQ.name!=='General'?' at '+FQ.name:'')+'. It takes less than a minute: ';
   try{var b=await fqBlob(),f=b&&new File([b],fqFile(),{type:'image/png'});
     if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:msg+FQ.url});return}
-    if(navigator.share){await navigator.share({title:'Rapid Pro Clean feedback',text:msg,url:FQ.url});return}
+    if(navigator.share){await navigator.share({title:FQ.pl?'Feedback':'Rapid Pro Clean feedback',text:msg,url:FQ.url});return}
   }catch(e){if(e&&e.name==='AbortError')return}
   fqCopy();
 }
@@ -8441,7 +8704,7 @@ function vcPhUI(){var f=q('vcPh').files;VC.files=[];for(var i=0;i<f.length;i++)V
 function vcOpen(row){
   VC.row=row;VC.files=[];
   q('vcHead').innerHTML='<b>'+esc(row.van_label||'Van')+'</b>'+(row.site?' · '+esc(row.site):'')+' · '+esc(fmtDate(row.check_date))+'<br>Please check the van before you leave it. It only takes a minute.';
-  ['vcTy','vcLi','vcFu','vcCl','vcDm','vcLf','vcIn'].forEach(function(i){q(i).value=''});
+  ['vcFu','vcCl','vcDm','vcLf'].forEach(function(i){q(i).value=''});   // v165: tyres, lights and the separate accident question removed
   ['vcDmN','vcKm','vcLfN','vcNt','vcPh'].forEach(function(i){q(i).value=''});
   q('vcPhN').textContent='';q('vcErr').textContent='';q('vcLfN').style.display='none';vcDmUI();
   openM('VcM');
@@ -8451,8 +8714,7 @@ async function vcAfterSignOut(shiftId){
   try{
     var r=await db.from('rpc_shifts').select('id,site,shift_date,start_time,van_id,van_label,is_driver').eq('id',shiftId).limit(1);
     var sh=r.data&&r.data[0];if(r.error||!sh||!sh.van_id||!sh.is_driver)return;
-    try{var lt=await db.from('rpc_shifts').select('id,start_time').eq('staff_id',CU.id).eq('shift_date',sh.shift_date).eq('van_id',sh.van_id);   // v137: same van later today → check at the last one
-      if(!lt.error&&(lt.data||[]).some(function(x){return x.id!==sh.id&&String(x.start_time||'')>String(sh.start_time||'')}))return}catch(e){}
+    // v164: van check every time the van is used (the v137 "same van later today" skip is removed)
     var ex=await db.from('rpc_van_checks').select('*').eq('shift_id',sh.id).eq('staff_id',CU.id).limit(1);
     if(ex.error)return;   // SQL not run yet
     var row=ex.data&&ex.data[0];
@@ -8464,12 +8726,12 @@ async function vcAfterSignOut(shiftId){
 }
 async function vcSubmit(){
   var row=VC.row,err=q('vcErr');if(!row)return;
-  var v={tyres:q('vcTy').value,lights:q('vcLi').value,fuel:q('vcFu').value,clean:q('vcCl').value,dm:q('vcDm').value,inc:q('vcIn').value,km:parseInt(q('vcKm').value,10),left:q('vcLf').value,leftN:q('vcLfN').value.trim()};
-  if(!v.tyres||!v.lights||!v.fuel||!v.clean||!v.dm||!v.inc||!v.left){err.textContent='Please answer every question.';return}
+  var v={tyres:null,lights:null,fuel:q('vcFu').value,clean:q('vcCl').value,dm:q('vcDm').value,inc:'no',km:parseInt(q('vcKm').value,10),left:q('vcLf').value,leftN:q('vcLfN').value.trim()};
+  if(!v.fuel||!v.clean||!v.dm||!v.left){err.textContent='Please answer every question.';return}
   if(!(v.km>0)){err.textContent='Please type the km on the odometer.';return}
   if(v.left==='other'&&!v.leftN){err.textContent='Please type where the van is left.';return}
-  if(v.dm==='yes'&&!q('vcDmN').value.trim()){err.textContent='Please say what is damaged.';return}
-  if(v.dm==='yes'&&!VC.files.length){err.textContent='Please add a photo of the damage.';return}
+  if(v.dm==='yes'&&!q('vcDmN').value.trim()){err.textContent='Please say what happened.';return}
+  if(v.dm==='yes'&&!VC.files.length){err.textContent='Please add a photo.';return}
   var b=q('vcGo');b.disabled=true;err.textContent='Saving…';
   try{
     var photos=[];
@@ -8483,7 +8745,7 @@ async function vcSubmit(){
     var upd={status:'done',tyres:v.tyres,lights:v.lights,fuel:v.fuel,clean:v.clean,damage:v.dm==='yes',damage_note:v.dm==='yes'?q('vcDmN').value.trim():null,photos:photos,km:v.km,left_at:v.left,left_note:v.left==='other'?v.leftN:null,notes:q('vcNt').value.trim()||null,done_at:new Date().toISOString(),incident_q:v.inc==='yes',incident_needed:(v.dm==='yes'||v.inc==='yes')};
     var r=await db.from('rpc_van_checks').update(upd).eq('id',row.id).select();
     if(r.error||!r.data||!r.data.length){err.textContent='Could not save: '+((r.error&&r.error.message)||'please try again');b.disabled=false;return}
-    var iss=[];if(v.tyres==='not_ok')iss.push('tyres');if(v.lights==='not_ok')iss.push('lights');if(v.clean==='not_ok')iss.push('not clean');if(v.fuel==='Low')iss.push('fuel low');if(v.dm==='yes')iss.push('damage: '+upd.damage_note);if(v.inc==='yes')iss.push('accident / near miss reported');
+    var iss=[];if(v.tyres==='not_ok')iss.push('tyres');if(v.lights==='not_ok')iss.push('lights');if(v.clean==='not_ok')iss.push('not clean');if(v.fuel==='Low')iss.push('fuel low');if(v.dm==='yes')iss.push('damage / accident / near miss: '+upd.damage_note);if(v.inc==='yes')iss.push('accident / near miss reported');
     if(iss.length)await notifyAdmins('⚠️ Van check: problem',(row.van_label||'Van')+' – '+CU.name+': '+iss.join(', '),'🚐');
     b.disabled=false;closeM('VcM');var done=Object.assign({},row,upd);VC.row=null;
     if(upd.incident_needed){toast('Van check saved ✅ Now please fill in the Incident Report.');setTimeout(function(){viOpen(done)},400)}
@@ -8551,7 +8813,7 @@ async function vcHist(vid){
       if(x.status!=='done')return '<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="font-weight:800;color:#7a5a00">⏳ Not done · '+esc(fmtDate(x.check_date))+'</div><div class="cs">'+esc(x.staff_name||'')+(x.site?' · '+esc(x.site):'')+'</div></div>';
       var ph=(x.photos||[]).map(function(p,i){return '<a href="'+esc(p.url)+'" target="_blank" rel="noopener" style="margin-right:8px;font-weight:700;color:var(--nv2)">📷 Photo '+(i+1)+'</a>'}).join('');
       return '<div style="border-bottom:1px solid var(--bd);padding:8px 0;font-size:12px"><div style="font-weight:800">'+esc(fmtDate(x.check_date))+' · '+esc(x.staff_name||'')+(x.site?' <span class="cs">· '+esc(x.site)+'</span>':'')+'</div>'
-        +'<div>Tyres '+w(x.tyres)+' · Lights '+w(x.lights)+' · Clean '+w(x.clean)+' · Fuel '+(x.fuel==='Low'?'<b style="color:#b3261e">Low</b>':esc(x.fuel||'–'))+'</div>'
+        +'<div>'+(x.tyres||x.lights?'Tyres '+w(x.tyres)+' · Lights '+w(x.lights)+' · ':'')+'Clean '+w(x.clean)+' · Fuel '+(x.fuel==='Low'?'<b style="color:#b3261e">Low</b>':esc(x.fuel||'–'))+'</div>'
         +'<div>'+(x.km?Number(x.km).toLocaleString('en-AU')+' km · ':'')+'Left at: '+esc(vcWhere(x))+'</div>'
         +(x.damage?'<div style="color:#b3261e;font-weight:700">Damage: '+esc(x.damage_note||'')+'</div>':'')
         +(x.incident_q?'<div style="color:#b3261e;font-weight:700">Accident / near miss reported</div>':'')
@@ -12425,4 +12687,9 @@ async function publishShift(id){
 </body>
 <!-- v159: staff list Setup tag hidden; checklist box inside kept -->
 <!-- v160: permanent Feedback QR code (General or per site) in Client feedback; Save picture / Copy link / Share; list labels Visit / Site QR / General (needs v160 SQL) -->
+<!-- v161: Feedback QR code button now opens on top (closes the feedback list first); its Close button returns to Client feedback -->
+<!-- v162: Feedback QR code "Plain – don't show Rapid Pro Clean" tick (own permanent plain code per site / General; no company name on page or picture) -->
+<!-- v163: Site check at sign-out and Travel to next site (4 Yes/No questions; Yes opens a pre-filled Incident / Hazard Report; Home reminder until sent; admin bell, roster tag, Action centre line, issues list; needs SQL: rpc_site_checks) -->
+<!-- v164: site check is Yes/No only (details and photos go in the report); one "Before you go" window with the van check when driving; van check every time the van is used -->
+<!-- v165: shorter van check — Tyres and Lights removed; "Any damage, accident or near miss with the van today?" replaces the two separate questions -->
 </html>
