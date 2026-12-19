@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v147.0 — v146 + ⚡ Plan all new jobs (one review for every job not planned yet), ⓘ Why this person? on review shifts, 📊 Hours in this plan on the review page, free-staff count under each day in Roster → Blocks (no SQL) -->
 <!-- v146.0 — v145 + Jobs form in simple words: One day / Several days, ⏰ Set times vs 🔀 Flexible times buttons with "= X hours", How many visits?, How many staff?, per-day staff numbers behind a link, shorter help, plain-words summary above Save (no SQL; wording/layout only) -->
 <!-- v145.0 — v144 + optional client feedback QR code in the job photo report (tick in PDF Report Options, off by default); client scans → simple feedback page (no login): 1–5 stars, comment, optional name; every reply rings the admin bell; Admin → Sites → ⭐ Client feedback list with averages (needs SQL: rpc_feedback_links, rpc_feedback, rpc_feedback_info, rpc_feedback_submit) -->
 <!-- v144.0 — v143 + tomorrow's van card on staff Home (driver: "Tomorrow you are driving … pick it up from …"; others: "… is bringing the van"); 6pm bell the night before is a database job (needs SQL: rpc_van_pickup, rpc_van_reminders, pg_cron) -->
@@ -469,6 +470,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="sl" style="font-size:13px;letter-spacing:.5px">Review before saving</div>
   <div class="card" id="rvSum" style="padding:12px 14px;margin-bottom:10px"></div>
   <div id="sfBar" style="display:flex;gap:6px;margin-bottom:10px"></div>
+  <details id="hpBox" style="margin-bottom:10px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--cd);padding:0 12px" ontoggle="if(this.open)hpDraw()"><summary style="font-size:13px;font-weight:800;color:var(--nv);padding:10px 0;cursor:pointer">📊 Hours in this plan</summary><div id="hpBody" style="padding-bottom:10px"></div></details>
   <div id="rvBody"></div>
   <div id="rvGo" style="margin-top:6px">
     <button class="btn tl" id="rvB1" onclick="rvSave(false)">Save as drafts</button>
@@ -587,6 +589,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div class="cs" style="margin:-4px 0 10px;line-height:1.5">Type a job in, tap Generate draft, and the app suggests staff by skills and availability. Drafts only: staff see nothing until you publish.</div>
     <button class="btn tl" onclick="jbOpen(0)">+ New job</button>
     <button class="btn nv" style="margin:-2px 0 4px" onclick="jbPlanOpen()">🗓️ Plan several sites together</button>
+    <button class="btn nv" style="margin:4px 0 4px" onclick="paRun()">⚡ Plan all new jobs</button>
     <div class="sl" style="margin-top:14px">Your jobs</div>
     <div class="card" id="JbList"></div>
     <div style="height:150px"></div>
@@ -5829,7 +5832,7 @@ function bkDraw(){
   if(!byS){var all={};(allSites||[]).forEach(function(s){all[s.name]=1});none=Object.keys(all).sort(azN).filter(function(n){return !shifts.some(function(s){return s.site===n})}).map(function(n){return {name:n}})}
   var colW=BLK.mode==='day'?220:96;
   var h='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:var(--cd)"><table style="border-collapse:separate;border-spacing:0;font-size:11px;min-width:100%"><tr><th style="position:sticky;left:0;z-index:3;background:var(--cd);min-width:84px;max-width:84px;text-align:left;padding:8px 6px;border-bottom:2px solid var(--bd);border-right:1px solid var(--bd)">'+(byS?'Staff':'Site')+'</th>';
-  days.forEach(function(d){var wk=jbDow(d)>=6,td=d===today;h+='<th style="min-width:'+colW+'px;padding:6px 4px;text-align:center;border-bottom:2px solid var(--bd);background:'+(td?'#0a2540':wk?'#f1f3f6':'var(--cd)')+';color:'+(td?'#fff':'var(--tx)')+'">'+SK_DAYS[jbDow(d)].slice(0,3)+'<div style="font-size:10px;font-weight:500">'+d.slice(8)+'/'+d.slice(5,7)+'</div></th>'});
+  days.forEach(function(d){var wk=jbDow(d)>=6,td=d===today;h+='<th style="min-width:'+colW+'px;padding:6px 4px;text-align:center;border-bottom:2px solid var(--bd);background:'+(td?'#0a2540':wk?'#f1f3f6':'var(--cd)')+';color:'+(td?'#fff':'var(--tx)')+'">'+SK_DAYS[jbDow(d)].slice(0,3)+'<div style="font-size:10px;font-weight:500">'+d.slice(8)+'/'+d.slice(5,7)+'</div>'+bkFreeTag(d,td)+'</th>'});
   h+='<th style="min-width:62px;padding:6px 4px;border-bottom:2px solid var(--bd);text-align:center">'+(BLK.hm==='work'&&byS?'Worked':'Hours')+'</th>'+(byS?'<th style="min-width:66px;padding:6px 4px;border-bottom:2px solid var(--bd);text-align:center">Limit</th>':'')+'</tr>';
   shown.forEach(function(r){
     var hr0=(BLK.hm==='work'&&byS)?(BLK.worked[r.key]||0):(tot[r.key]||0),lim0=(byS&&r.s&&days.length<=14)?bkLimit(r.s,days):null,ov0=!!lim0&&hr0>lim0+1e-9,nr0=!!lim0&&!ov0&&hr0>=lim0*0.9;
@@ -6547,7 +6550,7 @@ function rvDraw(){
       dates.forEach(function(d){
         h+='<div style="border-top:1px solid var(--bd);padding:8px 0"><div style="font-size:12px;font-weight:800;color:var(--nv)">'+esc(jbDayName(d))+'</div>';
         by[d].items.forEach(function(it){
-          h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="rvOn('+ji+','+it._i+',this.checked)"><div style="flex:1;min-width:0"><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x)+'</div>'}).join('')+(it.shf?'<div style="font-size:11px;font-weight:800;color:#6b3fa0">🔀 changed by Shuffle</div>':'')+jvRevLine(ji,it)+'</div><button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvSwap('+ji+','+it._i+')">Swap</button></div>'});
+          h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="rvOn('+ji+','+it._i+',this.checked)"><div style="flex:1;min-width:0"><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x)+'</div>'}).join('')+(it.shf?'<div style="font-size:11px;font-weight:800;color:#6b3fa0">🔀 changed by Shuffle</div>':'')+jvRevLine(ji,it)+whyHtml(ji,it)+'</div><button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvSwap('+ji+','+it._i+')">Swap</button></div>'});
         by[d].gaps.forEach(function(x){h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><div style="flex:1;font-size:12px;color:var(--rd)">⛔ '+esc(x.text)+'</div>'+(x.missing>0?'<button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvFill('+ji+','+x._i+')">+ Fill</button><button class="ebtn" style="padding:4px 10px;font-size:12px;margin-left:4px" onclick="ofFromRev('+ji+','+x._i+')">🙋 Offer</button><button class="ebtn" style="padding:4px 10px;font-size:12px;margin-left:4px" onclick="cfIdeas('+ji+','+x._i+')">💡 Ideas</button>':'')+'</div>'+jbSugHtml(x,function(k){return 'rvUse('+ji+','+x._i+','+k+')'})+cfHtml(ji,x)+(x.missing>0?jxNearHtml(ji,x):'')});
         h+='</div>'});
       h+='</div>';
@@ -7239,6 +7242,75 @@ async function vnHome(){
   try{await vnLoad();if(VN.err){el.innerHTML='';return}el.innerHTML=vnBanHtml(vnAlerts(),true);vnNotify()}catch(e){el.innerHTML=''}
 }
 var _vnRH=renderHome;renderHome=function(){var r=_vnRH.apply(this,arguments);try{vnHome()}catch(e){}return r};
+// ═══ v147: PLAN ALL NEW JOBS · WHY THIS PERSON · HOURS IN THIS PLAN · FREE STAFF IN BLOCKS ═══
+async function paRun(){
+  var td=todayStr();
+  var list=(JB.jobs||[]).filter(function(j){return (j.date_to||j.date_from)>=td&&!(JB.shifts||[]).some(function(s){return s.job_id===j.id})});
+  if(!list.length){toast('No new jobs to plan. Every current job already has shifts.');return}
+  var f=list.reduce(function(a,j){var x=j.date_from>td?j.date_from:td;return !a||x<a?x:a},''),t=list.reduce(function(a,j){var x=j.date_to||j.date_from;return x>a?x:a},'');
+  if(jbD(t)-jbD(f)>61){t=jbS(jbD(f)+61);toast('Planning the first 62 days only (open again for later dates)')}
+  list.sort(function(a,b){return a.date_from<b.date_from?-1:a.date_from>b.date_from?1:0});
+  if(!confirm('Plan '+list.length+' new job'+(list.length===1?'':'s')+' together ('+fmtDate(f)+' – '+fmtDate(t)+')?\n\n'+list.map(function(j){return '• '+(j.name||j.site)}).join('\n')+'\n\nNothing is saved until you tap Save on the review page.'))return;
+  if(!SK.skills.length&&list.some(function(j){return (j.skill_ids||[]).length})){toast('Skills are missing - open the Skills page first');return}
+  toast('Working out the plan…');
+  try{JB.rev=await jbCompute(list.map(function(j){return {id:j.id,n:0}}),f,t);jbShowRev()}catch(e){toast('Error: '+(e.message||e))}
+}
+// ---- why this person ----
+function whyHtml(ji,it){
+  var open=!!it._why;
+  var h='<div><button class="ebtn" style="padding:1px 8px;font-size:10.5px;margin-top:3px" onclick="whyTog('+ji+','+it._i+')">ⓘ '+(open?'Hide':'Why this person?')+'</button></div>';
+  if(!open)return h;
+  var R=JB.rev,J=R.jobs[ji],job=J.job,st=(allStaff||[]).find(function(z){return z.id===it.staff_id})||{},L=[];
+  try{
+    if((job.staff_ids||[]).indexOf(it.staff_id)>-1)L.push('★ You chose this person on the job');
+    var sk=(job.skill_ids||[]).map(function(k){var o=(SK.skills||[]).find(function(x){return x.id===k});return {n:o?o.name:'skill',ok:!!skHas(it.staff_id,k)}});
+    if(sk.length)L.push((sk.every(function(x){return x.ok})?'✓ Has the skills: ':'⚠ Skills: ')+sk.map(function(x){return (x.ok?'':'missing ')+x.n}).join(', '));else L.push('✓ No special skills needed');
+    var bl=skBlocksAt(it.staff_id,it.date).blocks;
+    L.push(bl.length?'✓ Available that day: '+bl.map(function(b){return jbT(b[0])+'–'+jbT(b[1])}).join(', '):'⚠ No availability set for that day');
+    var a=jbS(jbD(it.date)-13),hrs=0,days=[];for(var i=0;i<14;i++)days.push(jbS(jbD(a)+i));
+    R.base.forEach(function(x){if(x.staff_id===it.staff_id&&x.shift_date>=a&&x.shift_date<=it.date)hrs+=bkHrs(x)});
+    R.jobs.forEach(function(JJ){JJ.items.forEach(function(x){if(x.on!==false&&x.staff_id===it.staff_id&&x.date>=a&&x.date<=it.date)hrs+=Math.max(0,(x.e-x.s)/60)})});
+    var lim=bkLimit(st,days);L.push('🕒 '+(Math.round(hrs*10)/10)+'h in the 2 weeks up to this day'+(lim?' (limit '+lim+'h)':' (no limit)'));
+    if(rlPrefer(it.staff_id,job.site))L.push('★ Prefers this site');
+    if(st.wants_more_hours)L.push('★ Wants more hours');
+    if(it.drv)L.push('🚐 Driver: has "Has car/van" and a licence');
+  }catch(e){}
+  return h+'<div style="margin-top:4px;padding:6px 8px;border-radius:6px;background:#f3f6fa;font-size:11.5px;line-height:1.5;color:var(--t2)">'+L.map(esc).join('<br>')+'</div>';
+}
+function whyTog(ji,i){var it=JB.rev&&JB.rev.jobs[ji]&&JB.rev.jobs[ji].items[i];if(!it)return;it._why=!it._why;rvDraw()}
+// ---- hours in this plan ----
+function hpDraw(){
+  var R=JB.rev,el=q('hpBody');if(!R||!el)return;
+  var f=R.from,t=R.to,days=[];for(var n=jbD(f);n<=jbD(t);n++)days.push(jbS(n));
+  var saved={},nw={};
+  R.base.forEach(function(x){if(x.shift_date>=f&&x.shift_date<=t)saved[x.staff_id]=(saved[x.staff_id]||0)+bkHrs(x)});
+  R.jobs.forEach(function(J){J.items.forEach(function(x){if(x.on!==false)nw[x.staff_id]=(nw[x.staff_id]||0)+Math.max(0,(x.e-x.s)/60)})});
+  var ids=Object.keys(nw).map(Number);if(!ids.length){el.innerHTML='<div class="cs">No shifts in this plan yet.</div>';return}
+  var short=days.length<=14,max=0,rows=ids.map(function(id){var st=(allStaff||[]).find(function(z){return z.id===id})||{name:'?'},sv=saved[id]||0,nv=nw[id]||0,lim=short?bkLimit(st,days):null;max=Math.max(max,sv+nv,lim||0);return {n:st.name,sv:sv,nv:nv,lim:lim}}).sort(function(a,b){return (b.sv+b.nv)-(a.sv+a.nv)});
+  var r1=function(x){return Math.round(x*10)/10};
+  el.innerHTML='<div class="cs" style="margin-bottom:6px">'+fmtDate(f)+' – '+fmtDate(t)+'. <span style="color:#0a9e7a;font-weight:700">■ already rostered</span> <span style="color:#e65100;font-weight:700">■ new in this plan</span>'+(short?'':' · (limits shown only for 2 weeks or less)')+'</div>'
+    +rows.map(function(r){var tot=r.sv+r.nv,ov=r.lim&&tot>r.lim+1e-9,nr=r.lim&&!ov&&tot>=r.lim*0.9,sc=max?100/max:0;
+      return '<div style="margin-bottom:6px"><div style="display:flex;font-size:12px"><b style="flex:1">'+esc(r.n)+'</b><span style="font-weight:700;color:'+(ov?'#b3261e':nr?'#b34700':'var(--t2)')+'">'+r1(tot)+'h'+(r.lim?' / '+r.lim+'h':'')+(ov?' ⛔':nr?' ⚠':'')+'</span></div>'
+        +'<div style="position:relative;height:8px;background:#eef1f5;border-radius:4px;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:'+(r.sv*sc)+'%;background:#0a9e7a"></div><div style="position:absolute;top:0;bottom:0;left:'+(r.sv*sc)+'%;width:'+(r.nv*sc)+'%;background:#e65100"></div>'+(r.lim?'<div style="position:absolute;top:-2px;bottom:-2px;left:'+Math.min(99.5,r.lim*sc)+'%;width:2px;background:#0a2540"></div>':'')+'</div></div>'}).join('');
+}
+var _hpRv=rvDraw;rvDraw=function(){var r=_hpRv.apply(this,arguments);try{var b=q('hpBox');if(b&&b.open)hpDraw()}catch(e){}return r};
+// ---- free staff count in Blocks ----
+function bkFreeList(d){
+  return (allStaff||[]).filter(function(s){
+    if(s.is_admin)return false;
+    if(BLK.sh.some(function(x){return x.staff_id===s.id&&x.shift_date===d}))return false;
+    if(BLK.lv.some(function(l){return l.staff_id===s.id&&l.start_date<=d&&d<=l.end_date}))return false;
+    return bkAvail(s.id,d);
+  });
+}
+function bkFreeTag(d,td){
+  try{if(!SK.avail||!SK.avail.length)return '';var n=bkFreeList(d).length,c=n>=5?'#1e7a34':(n>=2?'#b34700':'#b3261e');
+    return '<div onclick="event.stopPropagation();bkFreeShow(\''+d+'\')" style="margin-top:3px;font-size:10px;font-weight:800;border-radius:8px;padding:1px 4px;cursor:pointer;background:'+(td?'#fff':'transparent')+';color:'+c+'">'+n+' free</div>'}catch(e){return ''}
+}
+function bkFreeShow(d){
+  var L=bkFreeList(d);
+  alert(L.length?jbDayName(d)+' – '+L.length+' free:\n\n'+L.map(function(s){var b=skBlocksAt(s.id,d).blocks;return s.name.split(' ')[0]+(b.length?' ('+b.map(function(x){return jbT(x[0])+'–'+jbT(x[1])}).join(', ')+')':'')}).join('\n'):jbDayName(d)+' – nobody free (with availability, no shift, no leave)');
+}
 // ═══ v146: JOBS FORM IN SIMPLE WORDS ═══
 // Wording/layout only. The hidden jbTm dropdown still holds 'fixed' / 'hours', so saving and Auto-Roster are unchanged.
 function sjTm(v){q('jbTm').value=v;jbMode()}
