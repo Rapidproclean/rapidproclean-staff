@@ -6,6 +6,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v156.0 — v155 + Chemicals & SDS: admin list (name, type, purpose, where NOT to use, dilution, PPE, first aid, never mix with, label photo, SDS PDF + date), staff "Chemicals" tab (read-only, search), Job Types linked to chemicals so shifts show "Chemicals for this job" with tap-through, SDS missing / over 5 years in the Action centre (needs SQL: rpc_chemicals, rpc_job_types.chemical_ids) -->
+<!-- v155.0 — v154 + "Ask staff to check availability": admin sends a request with a due date; staff Home card "My availability is correct" / "Change it"; admin sees who confirmed, asked for changes or has not replied; reminder bell every 2 days at 6pm (needs SQL: rpc_avail_rounds, rpc_avail_replies, rpc_avail_reminders + schedule) -->
+<!-- v154.0 — v153 + private staff notes (admin only, dated, who wrote it) via 🗒️ Notes on each staff row (needs SQL: rpc_staff_notes) -->
+<!-- v153.0 — v152 + New staff setup checklist on each staff row (login & own PIN, paperwork, induction, ID & work rights, skills, availability); "Setup 4/6" tag until complete, tap an item to fix it (no SQL) -->
+<!-- v152.0 — v151 + Archive staff (has left): hidden from lists, rosters, Auto-Roster, offers, trackers and "all staff"; history kept; their shifts after the leaving date removed (become empty places); login blocked in the database; Restore; Delete refused for staff who have shifts (needs SQL: archive columns + rpc_set_archived) -->
+<!-- v151.0 — v150 + Action centre counts drafts for the next 3 days only (today + 2), tap opens Select drafts to publish for those days (no SQL) -->
 <!-- v150.0 — v149 + "Van driver" is a skill (Skills list and Skills Tracker): drivers need the Van driver skill + a current licence; the old "Has a car/van" tick is hidden (needs SQL: Van driver skill, copied from staff who had the tick) -->
 <!-- v149.0 — v148 + Auto-Roster tidy-up: one ⚡ Plan jobs button (new jobs first, already ticked), review page shows "Fix this ▾" on empty places and "⋯" on shifts (Swap / Van / Why inside), 3-step guide at the top (no SQL; nothing removed) -->
 <!-- v148.0 — v147 + Action centre folded by default: one line with the total count, tap to open the details (no SQL) -->
@@ -307,7 +313,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
 </div>
 <!-- PAGES -->
-<div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="VnHome"></div><div id="VcMine"></div><div id="AcBox"></div><div id="OfMine"></div><div id="TvMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
+<div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="VnHome"></div><div id="VcMine"></div><div id="AcBox"></div><div id="OfMine"></div><div id="TvMine"></div><div id="AvcMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
 <div class="pg" id="p-me"><div id="PfTop"></div><div id="AvMine"></div><div id="PfRost"></div><div id="SkMine"></div><div id="PfDocs"></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
@@ -322,6 +328,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="RC"><div class="loader"><div class="spin"></div>Loading...</div></div>
 </div>
 <div class="pg" id="p-leave"><div id="LeaveC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
+<div class="pg" id="p-chem"><div id="ChemC"></div><div style="height:150px"></div></div>
 <div class="pg" id="p-docs"><div class="ohsBar" id="OhsBar"></div><div id="DocsC"><div class="loader"><div class="spin"></div>Loading...</div></div><div id="IncidentsC" style="display:none"></div></div>
 <div class="pg" id="p-photos">
   <div class="sl">Work Photos</div>
@@ -562,6 +569,47 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="fbAL" style="max-height:64vh;overflow-y:auto;margin-bottom:10px"></div>
   <button class="btn sc" onclick="closeM('FbAM')">Close</button>
 </div></div>
+<div class="mov" id="ArM"><div class="msh"><div class="mh"></div><div class="mt" id="arT">Archive staff</div>
+  <div class="cs" style="margin-bottom:8px;line-height:1.5">Use this when someone has left. Their history (shifts, payroll, signed documents, leave, photos) is kept. They are hidden from lists and rosters, cannot log in, and you can Restore them any time.</div>
+  <div class="mlbl">Last day of work</div><input class="mi" id="arD" type="date" onchange="arCount()">
+  <div id="arInfo" class="cs" style="margin:-4px 0 8px"></div>
+  <div class="mlbl">Note (optional)</div><input class="mi" id="arN" type="text" maxlength="200" placeholder="e.g. Resigned, moved interstate" style="font-size:16px">
+  <button class="btn tl" id="arGo" onclick="arSave()" style="background:#b34700">📦 Archive</button>
+  <button class="btn sc" onclick="closeM('ArM')">Cancel</button>
+</div></div>
+<div class="mov" id="SnM"><div class="msh"><div class="mh"></div><div class="mt" id="snT">Notes</div>
+  <div class="cs" style="margin-bottom:8px">🔒 Private: only admins can see these notes. Staff never see them.</div>
+  <textarea class="mta" id="snTx" placeholder="e.g. Client praised her work at Westfield. / Late twice this week, spoke to him on 3 Dec." style="min-height:70px"></textarea>
+  <button class="btn tl" id="snGo" onclick="snAdd()">Add note</button>
+  <div id="snL" style="max-height:44vh;overflow-y:auto;margin:6px 0 10px"></div>
+  <button class="btn sc" onclick="closeM('SnM')">Close</button>
+</div></div>
+<div class="mov" id="AvcM"><div class="msh"><div class="mh"></div><div class="mt">📣 Check availability</div>
+  <div id="avcB" style="max-height:66vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('AvcM')">Close</button>
+</div></div>
+<div class="mov" id="ChDM"><div class="msh"><div class="mh"></div><div class="mt" id="chdT">Chemical</div>
+  <div id="chdB" style="max-height:66vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('ChDM')">Close</button>
+</div></div>
+<div class="mov" id="ChEM"><div class="msh"><div class="mh"></div><div class="mt" id="cheT">Add chemical</div>
+  <div class="mlbl">Name *</div><input class="mi" id="cheNm" type="text" maxlength="100" placeholder="e.g. Super Degreaser" style="font-size:16px">
+  <div class="mlbl">Type</div><input class="mi" id="cheTy" type="text" maxlength="60" placeholder="e.g. Degreaser, Disinfectant, Floor stripper" style="font-size:16px">
+  <div class="mlbl">What it is for</div><textarea class="mta" id="chePu" placeholder="e.g. Kitchen grease, range hoods, oily floors"></textarea>
+  <div class="mlbl">⛔ Do NOT use on</div><textarea class="mta" id="cheNo" placeholder="e.g. Marble, timber, aluminium, painted walls"></textarea>
+  <div class="mlbl">How much to use (dilution)</div><input class="mi" id="cheDi" type="text" maxlength="120" placeholder="e.g. 1:20 (50 ml in 1 L water)" style="font-size:16px">
+  <div class="mlbl">PPE needed</div><input class="mi" id="chePp" type="text" maxlength="160" placeholder="e.g. Gloves, safety glasses" style="font-size:16px">
+  <div class="mlbl">First aid</div><textarea class="mta" id="cheFa" placeholder="e.g. Eyes: rinse with water 15 min. Skin: wash with soap and water. Swallowed: call Poisons 13 11 26."></textarea>
+  <div class="mlbl">⚠️ Never mix with</div><input class="mi" id="cheMx" type="text" maxlength="160" placeholder="e.g. Bleach, acids" style="font-size:16px">
+  <div class="mlbl">Photo of the label</div><input class="mi" id="cheLb" type="file" accept="image/*"><div class="cs" id="cheLbN" style="margin:-4px 0 8px"></div>
+  <div class="mlbl">Safety Data Sheet (SDS) PDF</div><input class="mi" id="cheSd" type="file" accept="application/pdf"><div class="cs" id="cheSdN" style="margin:-4px 0 8px"></div>
+  <div class="mlbl">SDS issue date (on the SDS)</div><input class="mi" id="cheSdD" type="date">
+  <div class="mlbl">Notes (optional)</div><textarea class="mta" id="cheNt" placeholder="Supplier, where it is kept…"></textarea>
+  <div id="cheErr" style="font-size:12px;color:var(--rd);font-weight:700;margin-bottom:8px"></div>
+  <button class="btn tl" id="cheGo" onclick="chSave()">Save</button>
+  <button class="btn sc" id="cheDel" onclick="chDel()" style="color:#b3261e">Delete chemical</button>
+  <button class="btn sc" onclick="closeM('ChEM')">Cancel</button>
+</div></div>
 <div class="mov" id="QaM"><div class="msh"><div class="mh"></div><div class="mt">Quick add sites</div>
   <datalist id="qaSites"></datalist>
   <div class="cs" style="margin-bottom:8px;line-height:1.5">Each row becomes a normal job you can edit later. The dates apply to all rows.</div>
@@ -614,6 +662,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <button class="btn tl" style="margin:0 0 8px" onclick="openAddStaff()">+ Add New Staff Member</button>
     <div class="cs" id="adN_staff" style="margin-bottom:8px"></div>
     <div class="card" id="StaffList"></div>
+    <div id="ArchList"></div>
   </div>
   <div id="adP_van" style="display:none">
     <div id="VnBan"></div>
@@ -636,6 +685,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="adP_jt" style="display:none">
     <input class="mi" id="jtSq" type="text" placeholder="🔍 Search job types…" oninput="adF('jt')" style="margin-bottom:8px;font-size:16px">
     <button class="btn nv" style="margin:0 0 8px" onclick="openJt(0)">+ Add Job Type</button>
+    <button class="btn sc" style="margin:0 0 8px" onclick="goPage('chem')">🧪 Chemicals &amp; SDS</button>
     <div class="cs" id="adN_jt" style="margin-bottom:8px"></div>
     <div class="card" id="JtList"></div>
   </div>
@@ -646,6 +696,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <button class="btn nv" onclick="openJobs()">📋 Jobs &amp; Auto-Roster</button>
     <div class="sl" style="margin-top:18px">Roster check</div>
     <button class="btn nv" onclick="wkOpen()">✅ Week check before publishing</button>
+    <button class="btn nv" onclick="avcAdmin()">📣 Ask staff to check availability</button>
     <button class="btn nv" onclick="ofAdmin()">🙋 Shift offers</button>
     <button class="btn nv" onclick="openGaps()">🕳️ Roster gaps</button>
     <div class="sl" style="margin-top:18px">Holidays</div>
@@ -932,6 +983,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="cs" style="margin:-4px 0 10px">Filled into a job when you tick this type of work, only where the job's box is empty. You can always change it.</div>
   <div class="mlbl">Machines / Equipment (one item per line)</div><textarea class="mta" id="jtMc" style="min-height:130px" placeholder="• Item one&#10;• Item two"></textarea>
   <div class="mlbl">Chemicals (one item per line)</div><textarea class="mta" id="jtCh" style="min-height:90px" placeholder="• Item one&#10;• Item two"></textarea>
+  <div class="mlbl">🧪 Link chemicals from the Chemicals list (optional)</div>
+  <div class="cs" style="margin:-2px 0 6px">Staff see these on their shift and can tap for how to use them and the SDS.</div>
+  <div id="jtChL" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:10px;max-height:180px;overflow-y:auto"></div>
   <div class="mlbl">PPE (one item per line)</div><textarea class="mta" id="jtPp" style="min-height:110px"></textarea>
   <div class="mlbl">Skills needed (optional)</div>
   <div class="cs" style="margin:-2px 0 6px">When this type of work is picked in a job, these skills are ticked there too.</div>
@@ -1509,7 +1563,8 @@ async function loadSites(){try{
 function buildNav(){
   const n=q('MNav');
   const ic={me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6 19a7 7 0 0112 0"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>',roster:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',leave:'<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>',docs:'<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',photos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',payroll:'<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>',incidents:'<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'};
-  const pages=CU.is_admin?[['home','Home'],['roster','Roster'],['leave','Leave'],['docs','OHS'],['photos','Photos'],['payroll','Payroll'],['admin','Admin']]:[['home','Home'],['roster','Roster'],['leave','Leave'],['docs','OHS'],['me','My Profile']];
+  ic.chem='<svg viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6L5 19a2 2 0 002 3h10a2 2 0 002-3l-5-10V3"/><path d="M7.5 15h9"/></svg>';
+  const pages=CU.is_admin?[['home','Home'],['roster','Roster'],['leave','Leave'],['docs','OHS'],['photos','Photos'],['payroll','Payroll'],['admin','Admin']]:[['home','Home'],['roster','Roster'],['leave','Leave'],['docs','OHS'],['chem','Chemicals'],['me','My Profile']];
   n.innerHTML=pages.map(([p,l])=>'<button class="ni" id="n-'+p+'" onclick="goPage(\''+p+'\')">'+ic[p]+l+'</button>').join('');
 }
 function goPage(p){try{if(p==='me'){pfRender();skMine();avMine()}}catch(e){}
@@ -1568,7 +1623,7 @@ async function sendNotif(){
   const msg=q('ntMsg').value.trim();
   if(!msg){toast('Enter a message');return}
   try{
-    const ids=q('ntAll').checked?allStaff.filter(s=>!s.is_admin).map(s=>s.id):pkGet('ntList');
+    const ids=q('ntAll').checked?allStaff.filter(s=>!s.is_admin&&!s.archived).map(s=>s.id):pkGet('ntList');
     if(!ids.length){toast('Tick at least one staff member, or choose All Staff');return}
     await db.from('rpc_notifications').insert(ids.map(id=>({staff_id:id,title:'Message from Admin',message:msg,icon:'📢',is_read:false})));
     closeM('NotifM');q('ntMsg').value='';toast('Sent to '+ids.length+' staff');
@@ -1641,7 +1696,7 @@ async function renderHome(){
 }
 
 async function renderAdminHome(el2,sm,tm){
-  const vis=allStaff.filter(s=>!s.is_admin);
+  const vis=allStaff.filter(s=>!s.is_admin&&!s.archived);
   const onS=vis.filter(s=>sm[s.id]&&sm[s.id].is_in).length;
   el2.innerHTML='<div class="stats"><div class="sc"><div class="sn b">'+vis.length+'</div><div class="sl2">Total</div></div><div class="sc"><div class="sn g">'+onS+'</div><div class="sl2">On Shift</div></div><div class="sc"><div class="sn r">'+(vis.length-onS)+'</div><div class="sl2">Off</div></div></div><div id="TodayDiv"></div><div id="FlagDiv"></div><div class="sl">Staff</div><input class="mi" id="hmSq" type="text" placeholder="🔍 Search staff…" value="'+esc(_homeQ).replace(/"/g,'&quot;')+'" oninput="homeSearch(this.value)" style="margin-bottom:10px;font-size:16px"><div class="sgrid" id="StaffGrid"></div>';
   loadFlags(sm);
@@ -2272,7 +2327,7 @@ async function renderByStaff(el2){
   let qb=db.from('rpc_shifts').select('*').gte('shift_date',s).lte('shift_date',e).order('shift_date').order('start_time');
   if(!CU.is_admin){qb=qb.eq('staff_id',CU.id).eq('status','published');}
   const {data:shifts}=await qb;
-  const staffToShow=CU.is_admin?allStaff.filter(x=>!x.is_admin):[CU];
+  const staffToShow=CU.is_admin?allStaff.filter(x=>!x.is_admin&&(!x.archived||(shifts||[]).some(sh=>sh.staff_id===x.id))):[CU];
   el2.innerHTML='';
   if(!staffToShow.length){el2.innerHTML='<div class="empty"><div class="empty-ico">👤</div>No staff found.</div>';return}
   staffToShow.forEach(s2=>{
@@ -2408,11 +2463,13 @@ async function saveJt(){
   var jtH=parseFloat(q('jtUH').value),jtS=parseInt(q('jtUS').value);jtH=jtH>0?jtH:null;jtS=jtS>0?jtS:null;
   if(jtH!=null||(jtOld&&('usual_hours' in jtOld)))row.usual_hours=jtH;
   if(jtS!=null||(jtOld&&('usual_staff' in jtOld)))row.usual_staff=jtS;
+  var chSel=Array.prototype.map.call(document.querySelectorAll('.jtChC:checked'),function(c){return +c.value});if(chSel.length||(jtOld&&('chemical_ids' in jtOld)))row.chemical_ids=chSel;
   var jtNo=false;
   // same name as a skill and nothing ticked: link it automatically
   var jtAuto=null;if(!jtSel.length&&!jtNo&&!(jtOld&&(jtOld.skill_ids||[]).length)){jtAuto=(SK.skills||[]).find(function(x){return x.name.trim().toLowerCase()===nm.toLowerCase()});if(jtAuto)row.skill_ids=[jtAuto.id]}
   try{
     var r=_jtEditId?await db.from('rpc_job_types').update(row).eq('id',_jtEditId):await db.from('rpc_job_types').insert(row);
+    if(r.error&&/chemical_ids/i.test(r.error.message||'')){toast('Run the v156 SQL in Supabase first (chemicals on job types).');return}
     if(r.error){toast(/no_skill/i.test(r.error.message||'')?'Run the v119 SQL in Supabase first ("No skill needed" needs a new column).':/usual_hours|usual_staff/i.test(r.error.message||'')?'Run the v115 SQL in Supabase first (usual hours and staff need new columns).':/skill_ids/i.test(r.error.message||'')?'Run the v112 SQL in Supabase first (job type skills need a new column).':/rpc_job_types|relation|does not exist/i.test(r.error.message||'')?'Job types need the one-time database step (SQL) first':'Error: '+r.error.message);return}
     await ensureJobTypes(true);renderJtList();closeM('JtM');toast(jtAuto?'Job type saved ✅ Linked to the skill "'+jtAuto.name+'" (same name)':'Job type saved ✅');
   }catch(e){toast('Error: '+e.message)}
@@ -2423,7 +2480,7 @@ async function delJt(id){
   try{var r=await db.from('rpc_job_types').delete().eq('id',id);if(r.error){toast('Error: '+r.error.message);return}await ensureJobTypes(true);renderJtList();toast('Removed')}catch(e){toast('Error: '+e.message)}
 }
 function openAssign(){
-  q('shSt').innerHTML=allStaff.filter(s=>!s.is_admin).map(s=>'<label style="display:flex;align-items:center;gap:10px;padding:9px 6px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--bd)"><input type="checkbox" value="'+s.id+'" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">'+esc(s.name)+'</label>').join('');
+  q('shSt').innerHTML=allStaff.filter(s=>!s.is_admin&&!s.archived).map(s=>'<label style="display:flex;align-items:center;gap:10px;padding:9px 6px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--bd)"><input type="checkbox" value="'+s.id+'" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)">'+esc(s.name)+'</label>').join('');
   q('shSiQ').value='';q('shStQ').value='';fillSiteSel('shSi','shSiQ');_cs.sh=null;fillSiteContact('sh',true);q('shSv').checked=false;
   q('shDt').value=todayStr();q('shS').value='07:00';q('shE').value='15:00';q('shDs').value='';q('shAc').value='';q('shHT').value='no';q('shHR').value='no';q('shPh').value='';_shPhFiles=[];shPhRender();q('shPk').value='';q('shAl').value='';q('shWo').value='';_shPdf=[];shPdfRender();q('DBW').innerHTML='';q('shMc').value='';q('shCh').value='';fillSiteContact('sh',true);
   const chk=async()=>{const date=q('shDt').value;if(!date)return;const sel=Array.from(q('shSt').querySelectorAll('input[type=checkbox]:checked')).map(o=>parseInt(o.value));if(!sel.length)return;try{const [lvR,shR]=await Promise.all([db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',date).gte('end_date',date).in('staff_id',sel),db.from('rpc_shifts').select('*').eq('shift_date',date).in('staff_id',sel)]);const warns=[];(lvR.data||[]).forEach(l=>{const s=allStaff.find(x=>x.id===l.staff_id);if(s)warns.push('⛔ '+s.name+' is on approved leave')});(shR.data||[]).forEach(sh=>{const s=allStaff.find(x=>x.id===sh.staff_id);if(s)warns.push('⚠️ '+s.name+' already has shift at '+sh.site)});q('DBW').innerHTML=warns.length?'<div class="wbox">'+warns.join('<br>')+'</div>':'';}catch{}};
@@ -3270,7 +3327,7 @@ async function renderAdminDocs(el2){
 var _docsCache=[],_foldersCache=[],_acFid=null,_acPrev=null,_udFolders=[];
 async function myFolderAccessIds(){try{var r=await db.from('rpc_folder_access').select('folder_id').eq('staff_id',CU.id);return (r.data||[]).map(function(x){return x.folder_id})}catch(e){return []}}
 function canSeeFolder(f,accIds){return f.staff_folder_id===null||f.staff_folder_id===undefined||f.staff_folder_id===CU.id||accIds.indexOf(f.id)!==-1}
-function staffPickItems(){return allStaff.filter(function(s){return !s.is_admin}).map(function(s){return {id:s.id,label:s.name,sub:s.role||''}})}
+function staffPickItems(){return allStaff.filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return {id:s.id,label:s.name,sub:s.role||''}})}
 
 // Generic search + tick list (reused by later versions)
 var _pk={};
@@ -3301,7 +3358,7 @@ function acToggleAll(){q('acPickBox').style.display=q('acAll').checked?'none':'b
 
 // Who should be notified about a folder: all staff, or only the people who can see it
 async function folderRecipients(fid){
-  var staff=allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id});
+  var staff=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return s.id});
   var f=await db.from('rpc_doc_folders').select('staff_folder_id').eq('id',fid).limit(1);
   var row=f.data&&f.data[0];if(!row)return [];
   if(row.staff_folder_id===null||row.staff_folder_id===undefined)return staff;
@@ -3351,7 +3408,7 @@ async function saveDocFolder(){
     }
     if(notify){
       try{
-        var rc=all?allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id}):ids;
+        var rc=all?allStaff.filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return s.id}):ids;
         if(rc.length){
           var msg='Folder "'+nm+'" is available'+(added?' ('+added+' document'+(added>1?'s':'')+')':'')+(sg==='yes'?'. Signature required.':'. Please review.')+rqSuffix(rqf.m,rqf.due);
           await db.from('rpc_notifications').insert(rc.map(function(i){return {staff_id:i,title:rqf.m===true?'Required before shift':'New Folder',message:msg,icon:'📁',is_read:false}}));
@@ -3413,7 +3470,7 @@ async function saveFolderAccess(){
     if(u.error)throw u.error;
     if(q('acNt').checked){
       try{
-        var everyone=allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id});
+        var everyone=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return s.id});
         var now=all?everyone:ids,before=_acPrev===null?everyone:_acPrev;
         var added=now.filter(function(i){return before.indexOf(i)===-1});
         if(added.length){
@@ -3455,7 +3512,7 @@ async function saveDocUpload(){
   if(!files||!files.length){toast('Select at least one file');return}
   const ukSid=q('udSkBox').style.display==='none'?null:await skPickResolve('ud');if(ukSid===false)return;
   toast('Uploading '+files.length+' file'+(files.length>1?'s':'')+'...');
-  let cnt=0;const staff=allStaff.filter(s=>!s.is_admin);const upNames=[];const newIds=[];
+  let cnt=0;const staff=allStaff.filter(s=>!s.is_admin&&!s.archived);const upNames=[];const newIds=[];
   for(const file of files){
     // Sanitise filename — Supabase rejects spaces and special chars in paths
     const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
@@ -4430,11 +4487,11 @@ async function renderAdmin(){
   try{bkShowLast()}catch(e){}
   try{rxShowLast()}catch(e){}
   ensureJobTypes(true).then(renderJtList);
-  q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin).sort(adAZ).map(s=>{const av=AV[s.color||'a']||AV.a;
+  q('StaffList').innerHTML=allStaff.filter(s=>!s.is_admin&&!s.archived).sort(adAZ).map(s=>{const av=AV[s.color||'a']||AV.a;
   const pic=s.profile_pic?'<img style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" src="'+esc(s.profile_pic)+'">':'<div style="width:32px;height:32px;border-radius:50%;background:'+av.bg+';color:'+av.c+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">'+ini(s.name)+'</div>';
   return '<div class="cr stRow" id="stR_'+s.id+'"><div onclick="stTog('+s.id+')" style="display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer">'+pic+'<div style="flex:1;min-width:0"><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.role)+'</div></div><div class="stArr" style="font-size:16px;color:var(--t2);transition:transform .15s">▸</div></div>'
   +'<div class="sdet" style="display:none;padding:0 14px 12px 56px"><div class="cs">PIN: '+(s.pin?esc(s.pin)+(s.must_change?' (temporary)':''):'set by staff')+(s.email?' · '+esc(s.email):'')+(s.max_hours_fortnight?' · Max '+s.max_hours_fortnight+'h/fn':'')+'</div><div class="skl cs" style="margin-top:2px;color:var(--t2)"></div><div class="cpS" id="cpS_'+s.id+'"></div>'
-  +'<div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;margin-left:-8px">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
+  +'<div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;margin-left:-8px">'+(s.email?'<button class="ebtn" onclick="window.location.href=\'mailto:'+esc(s.email)+'\'">📧</button>':'')+'<button class="ebtn" onclick="rqUnlock('+s.id+')">🔓 Unlock</button><button class="ebtn" onclick="openResetPin('+s.id+')">Reset PIN</button><button class="ebtn" onclick="openEditStaff('+s.id+')">Edit</button><button class="ebtn" onclick="snOpen('+s.id+')">🗒️ Notes</button><button class="dbtn" onclick="arOpen('+s.id+')">📦 Archive (has left)</button></div></div></div>'}).join('')||'<div class="cr"><div class="cs">No staff yet</div></div>';
   q('SiteList').innerHTML=allSites.slice().sort(adAZ).map(s=>'<div class="cr"><div><div class="cl">'+esc(s.name)+'</div><div class="cs">'+esc(s.address||'No address')+'</div>'+((s.site_contact_name||s.site_contact_phone)?'<div class="cs">👤 '+esc([s.site_contact_name,s.site_contact_phone].filter(Boolean).join(' · '))+'</div>':'')+(s.maps_link?'<div class="cs">📍 Pin link set</div>':'')+((s.lockbox||s.parking||s.alarm_info||s.watch_out)?'<div class="cs">🔑 Access details saved</div>':'')+jxSiteRowFlag(s)+'</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ebtn" onclick="openEditSite('+s.id+')">Edit</button><button class="dbtn" onclick="delSite('+s.id+',\''+esc(s.name)+'\')">Remove</button></div></div>').join('')||'<div class="cr"><div class="cs">No sites yet</div></div>';
   adF('staff');adF('site');try{jxSiteBanner()}catch(e){}
   try{skAdminLoad()}catch(e){}
@@ -4615,9 +4672,9 @@ var _homeQ='';
 
 /* v74 Admin tidy-up: collapsed lists with count, search, A-Z */
 var AD_OPEN={};
-var AD_CFG={staff:{all:1,l:'StaffList',i:'stSq',h:'adH_staff',b:'adB_staff',n:'adN_staff',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
+var AD_CFG={staff:{all:1,l:'StaffList',i:'stSq',h:'adH_staff',b:'adB_staff',n:'adN_staff',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin&&!s.archived}).length}},
  site:{all:1,l:'SiteList',i:'siSq',h:'adH_site',b:'adB_site',n:'adN_site',t:'Job Sites',w:'sites',cnt:function(){return allSites.length}},
- skst:{all:1,l:'SkStList',i:'skSq',h:'adH_skst',b:'adB_skst',n:'adN_skst',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin}).length}},
+ skst:{all:1,l:'SkStList',i:'skSq',h:'adH_skst',b:'adB_skst',n:'adN_skst',t:'Staff',w:'staff',cnt:function(){return allStaff.filter(function(s){return !s.is_admin&&!s.archived}).length}},
  jt:{all:1,l:'JtList',i:'jtSq',h:'adH_jt',b:'adB_jt',n:'adN_jt',t:'Job Types',w:'job types',cnt:function(){return (typeof allJobTypes!=='undefined'?allJobTypes.length:0)}}};
 function adAZ(a,b){return azN(a.name,b.name)}
 function adReset(){AD_OPEN={};Object.keys(AD_CFG).forEach(function(k){var e=q(AD_CFG[k].i);if(e)e.value=''});try{adTab('staff')}catch(e){}}
@@ -4675,7 +4732,7 @@ function skRenderAll(){
   err.style.display='none';q('SkC').style.display='';q('SkC').innerHTML='';
   skRenderSkills();skRenderHol();skRenderStaff();skRenderTrk();
 }
-function skStaff(){return allStaff.filter(function(s){return !s.is_admin}).sort(adAZ)}
+function skStaff(){return allStaff.filter(function(s){return !s.is_admin&&!s.archived}).sort(adAZ)}
 function skCount(skId){var n=0;SK.links.forEach(function(l){if(l.skill_id===skId)n++});return n}
 // ---- skills list ----
 function skRenderSkills(){
@@ -5573,7 +5630,7 @@ function jbPlan(job,D){
   else for(var n=jbD(job.date_from);n<=jbD(job.date_to);n++){var ds=jbS(n),dw=jbDow(ds),ph=phMap[ds];
     if(job.ph_mode==='only'){if(ph)dates.push(ds)}else if(job.ph_mode==='skip'&&ph)continue;else if(days.indexOf(dw)>-1)dates.push(ds)}
   // staff data
-  var staff=allStaff.filter(function(s){return !s.is_admin});
+  var staff=allStaff.filter(function(s){return !s.is_admin&&!s.archived});
   var byS={};staff.forEach(function(s){byS[s.id]={s:s,list:[],hrs:{},av:{term:{},holiday:{}}}});
   D.shifts.forEach(function(x){var o=byS[x.staff_id];if(!o)return;var a=jbM(x.start_time),b=jbM(x.end_time);o.list.push({date:x.shift_date,a:a,b:b,site:x.site,job:x.job_id,id:x.id,status:x.status});if(a!==null&&b!==null&&b>a)o.hrs[x.shift_date]=(o.hrs[x.shift_date]||0)+(b-a)/60});
   var hasSk=function(sid,k){return SK.links.some(function(l){return l.staff_id===sid&&l.skill_id===k})};
@@ -5818,7 +5875,7 @@ function bkDraw(){
   var today=todayStr(),qv=(BLK.q||'').trim().toLowerCase();
   var shifts=BLK.sh.filter(function(s){return BLK.stat==='both'||(BLK.stat==='pub'?s.status==='published':s.status!=='published')});
   var byS=BLK.by==='staff';
-  var staff=allStaff.filter(function(s){return !s.is_admin}).sort(adAZ);
+  var staff=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).sort(adAZ);
   var rows=[];
   if(byS)rows=staff.map(function(s){return {key:s.id,name:s.name,s:s}});
   else{var seen={};shifts.forEach(function(s){if(s.site)seen[s.site]=1});rows=Object.keys(seen).sort(azN).map(function(n){return {key:n,name:n}})}
@@ -6330,7 +6387,7 @@ function rlShowSec(){
   q('RlTitle').textContent=T[RL.sec];
 }
 function rlFill(){
-  var st=allStaff.filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return azN(a.name,b.name)});
+  var st=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).slice().sort(function(a,b){return azN(a.name,b.name)});
   var opts='<option value="">Choose staff…</option>'+st.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('');
   ['rlPS','rlAA','rlAB'].forEach(function(i){q(i).innerHTML=opts});
   q('rlSites').innerHTML=(allSites||[]).map(function(s){return '<option value="'+esc(s.name)+'">'}).join('');
@@ -6771,7 +6828,7 @@ async function gpLoad(){
   }catch(e){q('GpC').innerHTML='<div class="card" style="padding:14px;font-size:13px">⚠️ Could not load: '+esc((e&&e.message)||String(e))+'</div>'}
 }
 function gpDraw(){
-  var f=GP.from,t=GP.to,D=GP.data,sh=D.shifts,staff=allStaff.filter(function(s){return !s.is_admin});
+  var f=GP.from,t=GP.to,D=GP.data,sh=D.shifts,staff=allStaff.filter(function(s){return !s.is_admin&&!s.archived});
   var lab=GP.span===7?(fmtDate(f)+' – '+fmtDate(t)):(fmtDate(f)+' – '+fmtDate(t));
   var btn=function(on,l,fn){return '<button onclick="'+fn+'" style="flex:1 1 auto;border:1.5px solid '+(on?'var(--nv)':'var(--bd)')+';background:'+(on?'var(--nv)':'var(--sf)')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:8px;padding:8px 6px;font-size:12px;font-weight:700;font-family:var(--fn)">'+l+'</button>'};
   var h='<div style="display:flex;gap:6px;margin-bottom:8px">'+btn(GP.span===7,'1 week','gpSpan(7)')+btn(GP.span===14,'2 weeks','gpSpan(14)')+btn(GP.span===28,'4 weeks','gpSpan(28)')+'</div>'
@@ -6984,7 +7041,7 @@ function cpCalc(sid,idx,today){
   var days=jbD(next)-jbD(today);
   return {st:days<0?'exp':(days<=it.w?'soon':'ok'),next:next,days:days,r:r};
 }
-function cpStaffList(){return (allStaff||[]).filter(function(s){return !s.is_admin})}
+function cpStaffList(){return (allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived})}
 async function cpLoad(force){
   if(!force&&CP.ok&&Date.now()-CP.at<60000)return;
   try{
@@ -7245,6 +7302,298 @@ async function vnHome(){
   try{await vnLoad();if(VN.err){el.innerHTML='';return}el.innerHTML=vnBanHtml(vnAlerts(),true);vnNotify()}catch(e){el.innerHTML=''}
 }
 var _vnRH=renderHome;renderHome=function(){var r=_vnRH.apply(this,arguments);try{vnHome()}catch(e){}return r};
+// ═══ v156: CHEMICALS & SDS ═══
+// rpc_chemicals: admins edit, every logged-in person reads. Files go to rpc-photos/chemicals/ (label photo kept at report quality, SDS PDF as uploaded).
+var CH={list:[],loaded:false,err:false,q:'',edit:0};
+async function chLoad(force){
+  if(CH.loaded&&!force)return;
+  try{var r=await db.from('rpc_chemicals').select('*').order('name');CH.err=!!r.error;CH.list=r.error?[]:(r.data||[]).filter(function(c){return c.active!==false}).sort(function(a,b){return azN(a.name,b.name)});CH.loaded=true}catch(e){CH.err=true;CH.list=[]}
+}
+function chSdsOld(c){if(!c.sds_url)return 'missing';if(!c.sds_date)return 'nodate';var y=new Date(c.sds_date+'T00:00:00');y.setFullYear(y.getFullYear()+5);return y<new Date()?'old':''}
+async function chRender(){
+  var el=q('ChemC');if(!el)return;
+  el.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
+  await chLoad(true);
+  if(CH.err){el.innerHTML='<div class="card" style="padding:14px;font-size:13px">'+(CU&&CU.is_admin?'The Chemicals list needs the v156 SQL first.':'The Chemicals list is not set up yet.')+'</div>';return}
+  var adm=CU&&CU.is_admin,h='<div class="sl" style="margin-top:4px">🧪 Chemicals &amp; Safety Data Sheets</div>';
+  h+='<div class="cs" style="margin:-4px 0 8px">Not sure which chemical to use or how much? Tap a chemical. If in doubt, ask the office before using it.</div>';
+  if(adm){var bad=CH.list.filter(function(c){return chSdsOld(c)}).length;
+    h+='<button class="btn tl" style="margin:0 0 8px" onclick="chEdit(0)">+ Add chemical</button>'+(bad?'<div style="background:#FFF4C2;border:1px solid #f0d060;color:#7a5a00;border-radius:var(--rs);padding:8px 12px;margin:0 0 8px;font-size:12px;font-weight:700">⚠ '+bad+' chemical'+(bad===1?' needs':'s need')+' an SDS added or updated (missing, no date, or over 5 years old).</div>':'')}
+  h+='<input class="mi" id="chQ" type="text" placeholder="🔍 Search chemicals, use or surface…" value="'+esc(CH.q)+'" oninput="CH.q=this.value;chList()" style="margin-bottom:8px;font-size:16px"><div id="chL"></div>';
+  el.innerHTML=h;chList();
+}
+function chList(){
+  var el=q('chL');if(!el)return;var qv=(CH.q||'').trim().toLowerCase(),adm=CU&&CU.is_admin;
+  var L=CH.list.filter(function(c){return !qv||[c.name,c.ctype,c.purpose,c.not_on].join(' ').toLowerCase().indexOf(qv)>-1});
+  if(!CH.list.length){el.innerHTML='<div class="card" style="padding:14px;font-size:13px">No chemicals added yet.'+(adm?' Tap + Add chemical, or send the spreadsheet to import.':'')+'</div>';return}
+  el.innerHTML=L.length?'<div class="card">'+L.map(function(c){var o=chSdsOld(c);
+    return '<div class="cr" onclick="chOpen('+c.id+')" style="cursor:pointer;align-items:flex-start">'+(c.label_url?'<img src="'+esc(c.label_url)+'" style="width:44px;height:44px;border-radius:8px;object-fit:cover;flex-shrink:0">':'<div style="width:44px;height:44px;border-radius:8px;background:#eef6ff;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🧪</div>')
+      +'<div style="flex:1;min-width:0"><div class="cl">'+esc(c.name)+(c.ctype?' <span style="font-size:10px;font-weight:800;color:#2d5f99;background:#e8f0fb;border-radius:8px;padding:1px 6px">'+esc(c.ctype)+'</span>':'')+'</div>'
+      +(c.purpose?'<div class="cs" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c.purpose)+'</div>':'')
+      +(c.not_on?'<div style="font-size:11px;color:#b3261e;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">⛔ Not on: '+esc(c.not_on)+'</div>':'')
+      +(adm&&o?'<div style="font-size:10.5px;color:#7a5a00;font-weight:700">⚠ SDS '+(o==='missing'?'missing':o==='nodate'?'date not entered':'over 5 years old')+'</div>':'')+'</div><div style="color:var(--t3)">›</div></div>'}).join('')+'</div>'
+    :'<div class="cs" style="padding:8px">Nothing matches "'+esc(CH.q)+'".</div>';
+}
+async function chOpen(id){
+  await chLoad();var c=CH.list.find(function(x){return x.id===id});if(!c){toast('Chemical not found');return}
+  var row=function(ico,lab,t,col){return t?'<div style="margin-bottom:10px"><div style="font-size:11px;font-weight:800;color:'+(col||'var(--t3)')+';text-transform:uppercase;letter-spacing:.4px">'+ico+' '+lab+'</div><div style="font-size:14px;white-space:pre-wrap;margin-top:2px">'+esc(t)+'</div></div>':''};
+  var o=chSdsOld(c);
+  q('chdT').textContent=c.name;
+  q('chdB').innerHTML=(c.label_url?'<img src="'+esc(c.label_url)+'" onclick="window.open(this.src,\'_blank\')" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#f3f5f8;margin-bottom:10px;cursor:pointer">':'')
+    +(c.ctype?'<div style="margin-bottom:8px"><span style="font-size:11px;font-weight:800;color:#2d5f99;background:#e8f0fb;border-radius:8px;padding:2px 8px">'+esc(c.ctype)+'</span></div>':'')
+    +row('✅','What it is for',c.purpose)
+    +row('⛔','Do NOT use on',c.not_on,'#b3261e')
+    +row('🧴','How much to use',c.dilution)
+    +row('🧤','PPE needed',c.ppe)
+    +row('⚠️','Never mix with',c.never_mix,'#b3261e')
+    +row('🩹','First aid',c.first_aid)
+    +row('📝','Notes',c.notes)
+    +(c.sds_url?'<button class="btn nv" style="margin:4px 0 4px" onclick="window.open(\''+esc(c.sds_url)+'\',\'_blank\')">📄 Open Safety Data Sheet (SDS)</button><div class="cs">'+(c.sds_date?'SDS issued '+esc(fmtDate(c.sds_date)):'SDS date not entered')+(o==='old'?' · <b style="color:#7a5a00">over 5 years old</b>':'')+'</div>':'<div class="cs" style="color:#7a5a00;font-weight:700">No SDS uploaded yet. Ask the office.</div>')
+    +'<div class="cs" style="margin-top:10px">In an emergency call 000. Poisons Information: 13 11 26.</div>'
+    +(CU&&CU.is_admin?'<button class="btn sc" style="margin-top:10px" onclick="closeM(\'ChDM\');chEdit('+c.id+')">✏️ Edit</button>':'');
+  openM('ChDM');
+}
+function chEdit(id){
+  var c=id?CH.list.find(function(x){return x.id===id}):null;CH.edit=id||0;
+  q('cheT').textContent=c?'Edit chemical':'Add chemical';
+  [['cheNm','name'],['cheTy','ctype'],['chePu','purpose'],['cheNo','not_on'],['cheDi','dilution'],['chePp','ppe'],['cheFa','first_aid'],['cheMx','never_mix'],['cheSdD','sds_date'],['cheNt','notes']].forEach(function(x){q(x[0]).value=c?(c[x[1]]||''):''});
+  q('cheLb').value='';q('cheSd').value='';q('cheErr').textContent='';
+  q('cheLbN').innerHTML=c&&c.label_url?'Current photo saved. Choose a new one to replace it.':'';
+  q('cheSdN').innerHTML=c&&c.sds_url?'Current SDS saved. Choose a new PDF to replace it.':'';
+  q('cheDel').style.display=c?'':'none';openM('ChEM');
+}
+async function chSave(){
+  if(!CU||!CU.is_admin)return;
+  var nm=q('cheNm').value.trim(),err=q('cheErr');if(!nm){err.textContent='Please type the chemical name.';return}
+  var b=q('cheGo');b.disabled=true;err.textContent='Saving…';
+  try{
+    var row={name:nm,ctype:q('cheTy').value.trim()||null,purpose:q('chePu').value.trim()||null,not_on:q('cheNo').value.trim()||null,dilution:q('cheDi').value.trim()||null,ppe:q('chePp').value.trim()||null,first_aid:q('cheFa').value.trim()||null,never_mix:q('cheMx').value.trim()||null,sds_date:q('cheSdD').value||null,notes:q('cheNt').value.trim()||null,updated_by:CU.name||'Admin',updated_at:new Date().toISOString()};
+    var lb=q('cheLb').files[0],sd=q('cheSd').files[0],ts=Date.now();
+    if(lb){var comp=await compressImg(lb,1800,0.88),pth='chemicals/'+ts+'_label.jpg';var u=await db.storage.from('rpc-photos').upload(pth,comp,{contentType:'image/jpeg'});if(u.error)throw u.error;row.label_url=db.storage.from('rpc-photos').getPublicUrl(pth).data.publicUrl;row.label_path=pth}
+    if(sd){if(sd.size>15*1024*1024)throw new Error('The SDS PDF is over 15 MB');var p2='chemicals/'+ts+'_sds.pdf';var u2=await db.storage.from('rpc-photos').upload(p2,sd,{contentType:'application/pdf'});if(u2.error)throw u2.error;row.sds_url=db.storage.from('rpc-photos').getPublicUrl(p2).data.publicUrl;row.sds_path=p2}
+    var r=CH.edit?await db.from('rpc_chemicals').update(row).eq('id',CH.edit).select():await db.from('rpc_chemicals').insert(row).select();
+    if(r.error||!r.data||!r.data.length)throw (r.error||new Error('not saved'));
+    b.disabled=false;closeM('ChEM');toast('Chemical saved ✅');await chLoad(true);if(q('p-chem').classList.contains('on'))chRender();
+  }catch(e){b.disabled=false;err.textContent=/rpc_chemicals|relation/i.test((e&&e.message)||'')?'Run the v156 SQL first.':'Error: '+((e&&e.message)||e)}
+}
+async function chDel(){
+  if(!CH.edit||!confirm('Delete this chemical? It is also removed from any Job Types it is linked to.'))return;
+  try{var r=await db.from('rpc_chemicals').delete().eq('id',CH.edit);if(r.error)throw r.error;closeM('ChEM');toast('Chemical deleted');await chLoad(true);chRender()}catch(e){toast('Error: '+(e.message||e))}
+}
+var _chGo=goPage;goPage=function(p){var r=_chGo.apply(this,arguments);try{if(p==='chem')chRender()}catch(e){}return r};
+// ---- Job Types: link chemicals ----
+var _chJt=openJt;openJt=function(id){
+  var r=_chJt.apply(this,arguments);
+  try{var j=id?allJobTypes.find(function(x){return x.id===id}):null,sel=(j&&j.chemical_ids)||[],el=q('jtChL');el.innerHTML='<div class="cs" style="padding:8px 0">Loading…</div>';
+    chLoad(true).then(function(){
+      if(CH.err){el.innerHTML='<div class="cs" style="padding:8px 0">Needs the v156 SQL.</div>';return}
+      el.innerHTML=CH.list.length?CH.list.map(function(c){return '<label style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px"><input type="checkbox" class="jtChC" value="'+c.id+'" '+(sel.indexOf(c.id)>-1?'checked ':'')+'style="width:18px;height:18px;accent-color:var(--nv2)">'+esc(c.name)+(c.ctype?' <span class="cs">'+esc(c.ctype)+'</span>':'')+'</label>'}).join(''):'<div class="cs" style="padding:8px 0">No chemicals in the list yet.</div>';
+    });
+  }catch(e){}
+  return r;
+};
+// ---- shifts: "Chemicals for this job" (from the shift's types of work) ----
+function chForShift(sh){
+  if(!sh||!sh.job_types||!CH.loaded||!(allJobTypes||[]).length)return [];
+  var names=String(sh.job_types).split(' | ').map(function(x){return x.trim().toLowerCase()}),ids=[];
+  allJobTypes.forEach(function(jt){if(names.indexOf(String(jt.name).trim().toLowerCase())>-1)(jt.chemical_ids||[]).forEach(function(i){if(ids.indexOf(i)<0)ids.push(i)})});
+  return ids.map(function(i){return CH.list.find(function(c){return c.id===i})}).filter(Boolean);
+}
+var _chSX=shiftExtraHTML;shiftExtraHTML=function(sh,sz){
+  var h=_chSX.apply(this,arguments);
+  try{var L=chForShift(sh);if(L.length)h+='<div style="margin-top:6px;font-size:'+sz+'px"><b>🧪 Chemicals for this job</b> <span style="font-size:11px;color:var(--t3)">(tap for how to use + SDS)</span><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">'+L.map(function(c){return '<button class="ebtn" style="padding:3px 9px;font-size:12px" onclick="event.stopPropagation();chOpen('+c.id+')">'+esc(c.name)+'</button>'}).join('')+'</div></div>'}catch(e){}
+  return h;
+};
+var _chStart=startApp;startApp=async function(){
+  var r=await _chStart.apply(this,arguments);
+  try{Promise.all([ensureJobTypes(),chLoad()]).then(function(){try{if(q('p-home').classList.contains('on'))renderHome()}catch(e){}})}catch(e){}
+  return r;
+};
+// ---- Action centre: SDS to add or update ----
+var _chAx=acExtra;acExtra=async function(add){
+  try{await _chAx.apply(this,arguments)}catch(e){}
+  try{await chLoad(true);if(!CH.err)add(CH.list.filter(function(c){return chSdsOld(c)}).length,'🧪','Chemicals: SDS missing or over 5 years old',"goPage('chem')",'#b34700')}catch(e){}
+};
+// ═══ v155: ASK STAFF TO CHECK AVAILABILITY ═══
+// rpc_avail_rounds (one open request at a time) + rpc_avail_replies ('ok' | 'change'). Reminders: database job every 2 days at 6pm.
+var AVC={round:null,rep:[]};
+async function avcAdmin(){
+  openM('AvcM');var el=q('avcB');el.innerHTML='<div class="cs">Loading…</div>';
+  try{
+    var r=await db.from('rpc_avail_rounds').select('*').eq('active',true).order('id',{ascending:false}).limit(1);
+    if(r.error){el.innerHTML='<div class="cs">This needs the v155 SQL.</div>';return}
+    AVC.round=(r.data||[])[0]||null;
+    if(!AVC.round){var d=jbS(jbD(todayStr())+14);
+      el.innerHTML='<div class="cs" style="margin-bottom:8px;line-height:1.5">Sends a bell to every staff member and puts a card on their Home: <b>"My availability is correct"</b> or <b>"Change it"</b>. Staff who have not replied get a reminder every 2 days at 6pm until the date below.</div>'
+        +'<div class="mlbl">Please reply by</div><input class="mi" id="avcD" type="date" value="'+d+'">'
+        +'<div class="mlbl">Message (optional)</div><input class="mi" id="avcMsg" type="text" maxlength="200" placeholder="e.g. School holidays start 4 April" style="font-size:16px">'
+        +'<button class="btn tl" id="avcGo" onclick="avcSend()">📣 Send to all staff</button>';return}
+    var rr=await db.from('rpc_avail_replies').select('*').eq('round_id',AVC.round.id);AVC.rep=rr.error?[]:(rr.data||[]);
+    var staff=(allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived}).sort(adAZ);
+    var by=function(st){return staff.filter(function(s){var x=AVC.rep.find(function(y){return y.staff_id===s.id});return st?(x&&x.status===st):!x})};
+    var ok=by('ok'),ch=by('change'),no=by(null);
+    var li=function(L){return L.length?L.map(function(s){return esc(s.name)}).join(', '):'—'};
+    el.innerHTML='<div class="card" style="padding:10px 12px;margin-bottom:8px"><div style="font-weight:800">Open request · reply by '+esc(fmtDate(AVC.round.due_date))+'</div>'+(AVC.round.message?'<div class="cs">'+esc(AVC.round.message)+'</div>':'')+'<div class="cs">Sent '+esc(fmtDate(String(AVC.round.created_at).slice(0,10)))+'</div></div>'
+      +'<div style="font-size:13px;margin-bottom:8px"><div style="font-weight:800;color:#1e7a34">✅ Confirmed ('+ok.length+')</div><div class="cs">'+li(ok)+'</div></div>'
+      +'<div style="font-size:13px;margin-bottom:8px"><div style="font-weight:800;color:#b34700">✏️ Asked for changes ('+ch.length+')</div><div class="cs">'+li(ch)+'</div>'+(ch.length?'<button class="ebtn" style="margin-top:4px" onclick="closeM(\'AvcM\');openAvr()">Open availability requests</button>':'')+'</div>'
+      +'<div style="font-size:13px;margin-bottom:10px"><div style="font-weight:800;color:#b3261e">⏳ Not replied ('+no.length+')</div><div class="cs">'+li(no)+'</div></div>'
+      +(no.length?'<button class="btn nv" onclick="avcRemind()">🔔 Remind the '+no.length+' now</button>':'')
+      +'<button class="btn sc" style="color:#b3261e" onclick="avcClose()">Close this request</button>';
+  }catch(e){el.innerHTML='<div class="cs">Could not load.</div>'}
+}
+async function avcSend(){
+  var d=q('avcD').value;if(!d||d<todayStr()){toast('Choose a date from today');return}
+  var b=q('avcGo');b.disabled=true;
+  try{var msg=q('avcMsg').value.trim()||null;
+    var r=await db.from('rpc_avail_rounds').insert({due_date:d,message:msg,active:true,created_by:CU.name||'Admin'});
+    if(r.error){b.disabled=false;toast('Error: '+r.error.message);return}
+    var ids=(allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return s.id});
+    if(ids.length)try{await db.from('rpc_notifications').insert(ids.map(function(id){return {staff_id:id,title:'📣 Please check your availability',message:'Open the app and tap "My availability is correct" or "Change it" by '+fmtDate(d)+'.'+(msg?' '+msg:''),icon:'📣',is_read:false}}))}catch(e){}
+    toast('Sent to '+ids.length+' staff ✅');avcAdmin();
+  }catch(e){b.disabled=false;toast('Error')}
+}
+async function avcRemind(){
+  var staff=(allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived&&!AVC.rep.some(function(y){return y.staff_id===s.id})});
+  try{await db.from('rpc_notifications').insert(staff.map(function(s){return {staff_id:s.id,title:'📣 Reminder: check your availability',message:'Please tap "My availability is correct" or "Change it" on your Home page by '+fmtDate(AVC.round.due_date)+'.',icon:'📣',is_read:false}}));toast('Reminder sent ✅')}catch(e){toast('Error')}
+}
+async function avcClose(){if(!AVC.round||!confirm('Close this request? Staff will no longer see the card.'))return;try{await db.from('rpc_avail_rounds').update({active:false}).eq('id',AVC.round.id);toast('Request closed');avcAdmin()}catch(e){toast('Error')}}
+// ---- staff Home card ----
+async function avcHome(){
+  var el=q('AvcMine');if(!el)return;
+  if(!CU||CU.is_admin){el.innerHTML='';return}
+  try{var r=await db.from('rpc_avail_rounds').select('*').eq('active',true).order('id',{ascending:false}).limit(1);
+    var rd=r.error?null:(r.data||[])[0];if(!rd){el.innerHTML='';return}
+    var rr=await db.from('rpc_avail_replies').select('*').eq('round_id',rd.id).eq('staff_id',CU.id);var my=rr.error?null:(rr.data||[])[0];
+    AVC.myRound=rd;
+    if(my){el.innerHTML='';return}
+    el.innerHTML='<div style="background:#eef6ff;border:1px solid #bcd7f5;border-radius:var(--rs);padding:10px 12px;margin:0 0 8px;font-size:13px"><div style="font-weight:800;color:var(--nv)">📣 Please check your availability</div><div class="cs" style="margin-top:2px">Reply by '+esc(fmtDate(rd.due_date))+(rd.message?' · '+esc(rd.message):'')+'</div>'
+      +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn tl" style="margin:0;flex:1;font-size:13px" onclick="avcReply(\'ok\')">✅ My availability is correct</button><button class="btn sc" style="margin:0;flex:1;font-size:13px" onclick="avcReply(\'change\')">✏️ Change it</button></div></div>';
+  }catch(e){el.innerHTML=''}
+}
+async function avcReply(st){
+  var rd=AVC.myRound;if(!rd)return;
+  try{var r=await db.from('rpc_avail_replies').upsert({round_id:rd.id,staff_id:CU.id,staff_name:CU.name,status:st},{onConflict:'round_id,staff_id'});
+    if(r.error){toast('Error: '+r.error.message);return}
+    if(st==='ok')toast('Thank you ✅');else{toast('Send your change and the office will approve it');try{aqOpen('change')}catch(e){}}
+    avcHome();
+  }catch(e){toast('Error')}
+}
+var _avcRH=renderHome;renderHome=function(){var r=_avcRH.apply(this,arguments);try{avcHome()}catch(e){}return r};
+// Action centre line
+var _avcAx=acExtra;acExtra=async function(add){
+  try{await _avcAx.apply(this,arguments)}catch(e){}
+  try{var r=await db.from('rpc_avail_rounds').select('id').eq('active',true).limit(1);if(r.error||!(r.data||[]).length)return;
+    var rr=await db.from('rpc_avail_replies').select('staff_id').eq('round_id',r.data[0].id);if(rr.error)return;
+    var n=(allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived&&!(rr.data||[]).some(function(y){return y.staff_id===s.id})}).length;
+    add(n,'📣','Staff who have not checked their availability','avcAdmin()','#b34700');
+  }catch(e){}
+};
+// ═══ v154: PRIVATE STAFF NOTES (admin only) ═══
+var SN={id:0,list:[]};
+async function snOpen(id){
+  var st=(allStaff||[]).find(function(x){return x.id===id});if(!st)return;SN={id:id,list:[]};
+  q('snT').textContent='🗒️ Notes · '+st.name;q('snTx').value='';q('snL').innerHTML='<div class="cs">Loading…</div>';openM('SnM');snLoad();
+}
+async function snLoad(){
+  try{var r=await db.from('rpc_staff_notes').select('*').eq('staff_id',SN.id).order('created_at',{ascending:false});
+    if(r.error){q('snL').innerHTML='<div class="cs">Notes need the v154 SQL.</div>';return}
+    SN.list=r.data||[];
+    q('snL').innerHTML=SN.list.length?SN.list.map(function(n){return '<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="display:flex;align-items:center;gap:6px"><div class="cs" style="flex:1">'+esc(fmtDate(String(n.created_at).slice(0,10)))+' · '+esc(n.created_by||'')+'</div><button class="ebtn" style="padding:1px 8px;font-size:11px;color:#b3261e" onclick="snDel('+n.id+')">Delete</button></div><div style="font-size:13px;white-space:pre-wrap;margin-top:2px">'+esc(n.note)+'</div></div>'}).join(''):'<div class="cs">No notes yet.</div>';
+  }catch(e){q('snL').innerHTML='<div class="cs">Could not load.</div>'}
+}
+async function snAdd(){
+  var t=q('snTx').value.trim();if(!t){toast('Type a note first');return}
+  var b=q('snGo');b.disabled=true;
+  try{var r=await db.from('rpc_staff_notes').insert({staff_id:SN.id,note:t.slice(0,2000),created_by:CU.name||'Admin'});
+    b.disabled=false;if(r.error){toast(/relation|rpc_staff_notes/i.test(r.error.message||'')?'Run the v154 SQL first.':'Error: '+r.error.message);return}
+    q('snTx').value='';toast('Note saved 🔒');snLoad();
+  }catch(e){b.disabled=false;toast('Error')}
+}
+async function snDel(id){if(!confirm('Delete this note?'))return;try{await db.from('rpc_staff_notes').delete().eq('id',id);snLoad()}catch(e){toast('Error')}}
+// ═══ v153: NEW STAFF SETUP CHECKLIST ═══
+var SU_PAPER=['Employment contract','TFN declaration','Super choice form','Bank details','Emergency contact form'];
+function suOk(sid,name){var i=CP_ITEMS.findIndex(function(x){return x.k===name});if(i<0)return true;var st=cpCalc(sid,i).st;return ['done','ok','soon','na','addexp'].indexOf(st)>-1}
+function suItems(s){
+  var paper=SU_PAPER.filter(function(n){return suOk(s.id,n)}).length;
+  return [
+    {k:'login',ok:!!s.auth_id&&!s.must_change,t:'Login ready'+(s.auth_id&&s.must_change?' (still on temporary PIN)':(s.auth_id?'':' (no login yet)'))},
+    {k:'cp',ok:paper===SU_PAPER.length,t:'Paperwork '+paper+'/'+SU_PAPER.length+' (contract, TFN, super, bank, emergency contact)'},
+    {k:'cp',ok:suOk(s.id,'Induction & policies signed'),t:'Induction & policies signed'},
+    {k:'cp',ok:suOk(s.id,'Passport / photo ID')&&suOk(s.id,'Visa / work rights'),t:'ID & work rights'},
+    {k:'sk',ok:(SK.links||[]).some(function(l){return l.staff_id===s.id}),t:'At least one skill'},
+    {k:'sk',ok:(SK.avail||[]).some(function(a){return a.staff_id===s.id}),t:'Availability set'}
+  ];
+}
+async function suGo(k,id){
+  if(k==='login'){openResetPin(id);return}
+  if(k==='sk'){await openSkills('staff');skOpenStaff(id);return}
+  try{stTog(id,true);var c=q('cpS_'+id);if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}
+}
+function suDrawAll(){
+  if(CP.err)return;
+  (allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived}).forEach(function(s){
+    var row=q('stR_'+s.id);if(!row)return;
+    var I=suItems(s),n=I.filter(function(x){return x.ok}).length,tot=I.length;
+    var cl=row.querySelector('.cl');if(cl){var old=cl.querySelector('.suC');if(old)old.remove();if(n<tot){var sp=document.createElement('span');sp.className='suC';sp.style.cssText='margin-left:6px;font-size:10px;font-weight:800;color:#b34700;background:#fff1de;border-radius:8px;padding:1px 6px';sp.textContent='Setup '+n+'/'+tot;cl.appendChild(sp)}}
+    var box=q('suS_'+s.id);if(!box){box=document.createElement('div');box.id='suS_'+s.id;var cp=q('cpS_'+s.id);if(cp&&cp.parentNode)cp.parentNode.insertBefore(box,cp);else return}
+    box.innerHTML=n<tot?'<div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:#fff8ec;border:1px solid #f3d9a8"><div style="font-size:12px;font-weight:800;color:#7a5a00;margin-bottom:3px">New staff setup '+n+'/'+tot+'</div>'
+      +I.map(function(x){return '<div onclick="'+(x.ok?'':'event.stopPropagation();suGo(\''+x.k+'\','+s.id+')')+'" style="font-size:12px;padding:2px 0;'+(x.ok?'color:#1e7a34':'color:#b3261e;cursor:pointer;font-weight:700')+'">'+(x.ok?'✓ ':'✗ ')+esc(x.t)+(x.ok?'':' ›')+'</div>'}).join('')+'</div>':'';
+  });
+}
+var _suRA=renderAdmin;renderAdmin=async function(){
+  var r=await _suRA.apply(this,arguments);
+  try{Promise.all([cpLoad(false),SK.loaded?null:skLoad()]).then(function(){setTimeout(suDrawAll,50)}).catch(function(){})}catch(e){}
+  return r;
+};
+// ═══ v152: ARCHIVE STAFF (has left) ═══
+// rpc_staff.archived / archived_at / archived_note. rpc_set_archived() (admin only) also blocks or unblocks the login.
+var AR={id:0,fut:[]};
+function arOpen(id){var st=(allStaff||[]).find(function(x){return x.id===id});if(!st)return;AR={id:id,fut:[]};
+  q('arT').textContent='Archive '+st.name;q('arD').value=todayStr();q('arN').value='';q('arInfo').textContent='';openM('ArM');arCount()}
+async function arCount(){
+  var d=q('arD').value,id=AR.id;if(!d)return;
+  try{var r=await db.from('rpc_shifts').select('id,shift_date,site,status').eq('staff_id',id).gt('shift_date',d);
+    AR.fut=r.error?[]:(r.data||[]);
+    q('arInfo').innerHTML=AR.fut.length?'<b style="color:#b3261e">'+AR.fut.length+' shift'+(AR.fut.length===1?'':'s')+' after this date will be removed</b> and become empty places to refill (Auto-Roster, Shift offers).':'No shifts after this date.';
+  }catch(e){}
+}
+async function arSave(){
+  var id=AR.id,d=q('arD').value,st=(allStaff||[]).find(function(x){return x.id===id});if(!st||!d){toast('Choose the last day');return}
+  if(!confirm('Archive '+st.name+'?\n\nLast day: '+fmtDate(d)+(AR.fut.length?'\n'+AR.fut.length+' future shift(s) will be removed.':'')+'\nTheir login will be blocked. You can Restore them later.'))return;
+  var b=q('arGo');b.disabled=true;
+  try{
+    var r=await db.rpc('rpc_set_archived',{p_staff_id:id,p_archived:true,p_date:d,p_note:q('arN').value.trim()||null});
+    if(r.error){b.disabled=false;toast(/rpc_set_archived|function/i.test(r.error.message||'')?'Run the v152 SQL in Supabase first.':'Error: '+r.error.message);return}
+    if(AR.fut.length){var del=await db.from('rpc_shifts').delete().eq('staff_id',id).gt('shift_date',d);if(del.error)toast('Archived, but future shifts could not be removed: '+del.error.message)}
+    b.disabled=false;closeM('ArM');toast(st.name+' archived 📦');await loadStaff();renderAdmin();
+  }catch(e){b.disabled=false;toast('Error: '+(e.message||e))}
+}
+async function arRestore(id){
+  var st=(allStaff||[]).find(function(x){return x.id===id});if(!st||!confirm('Restore '+st.name+'? Their login will work again. You will need to add their availability and shifts again.'))return;
+  try{var r=await db.rpc('rpc_set_archived',{p_staff_id:id,p_archived:false,p_date:null,p_note:null});
+    if(r.error){toast('Error: '+r.error.message);return}
+    toast(st.name+' restored ✅');await loadStaff();renderAdmin();
+  }catch(e){toast('Error: '+(e.message||e))}
+}
+function arDraw(){
+  var el=q('ArchList');if(!el)return;
+  var A=(allStaff||[]).filter(function(s){return s.archived&&!s.is_admin}).sort(adAZ);
+  if(!A.length){el.innerHTML='';return}
+  el.innerHTML='<details style="margin-top:10px"><summary style="font-size:13px;font-weight:800;color:var(--t2);cursor:pointer;padding:6px 2px">📦 Archived staff ('+A.length+')</summary><div class="card">'
+    +A.map(function(s){return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl" style="color:var(--t2)">'+esc(s.name)+'</div><div class="cs">Left '+(s.archived_at?esc(fmtDate(s.archived_at)):'')+(s.archived_note?' · '+esc(s.archived_note):'')+'</div></div><button class="ebtn" onclick="arRestore('+s.id+')">↩ Restore</button><button class="dbtn" onclick="delStaff('+s.id+',\''+esc(s.name).replace(/'/g,"\\'")+'\')">Delete</button></div>'}).join('')+'</div></details>';
+}
+var _arRA=renderAdmin;renderAdmin=async function(){var r=await _arRA.apply(this,arguments);try{arDraw()}catch(e){}return r};
+// never delete someone who has worked shifts (the database would delete their history with them)
+var _arDel=delStaff;delStaff=async function(id,name){
+  try{var r=await db.from('rpc_shifts').select('id',{count:'exact',head:true}).eq('staff_id',id);
+    if(!r.error&&(r.count||0)>0){alert(name+' has '+r.count+' shift'+(r.count===1?'':'s')+' on record, so they cannot be deleted (it would also delete their shifts, breaks, signed documents and leave). Archive keeps everything safe.');return}}catch(e){}
+  return _arDel.apply(this,arguments);
+};
+// archived staff cannot use the app, even if the database block is not set up yet
+var _arStart=startApp;startApp=async function(){
+  if(CU&&CU.archived&&!CU.is_admin){alert('This account has been closed. Please contact the office.');try{doLogout()}catch(e){}return}
+  return _arStart.apply(this,arguments);
+};
 // ═══ v150: VAN DRIVER SKILL ═══
 // Driving a van = "Van driver" skill (+ a current licence, checked separately). Until the skill exists, the old tick is used.
 function vdId(){var k=(SK.skills||[]).find(function(x){return String(x.name||'').trim().toLowerCase()==='van driver'});return k?k.id:null}
@@ -7340,7 +7689,7 @@ var _hpRv=rvDraw;rvDraw=function(){var r=_hpRv.apply(this,arguments);try{var b=q
 // ---- free staff count in Blocks ----
 function bkFreeList(d){
   return (allStaff||[]).filter(function(s){
-    if(s.is_admin)return false;
+    if(s.is_admin||s.archived)return false;
     if(BLK.sh.some(function(x){return x.staff_id===s.id&&x.shift_date===d}))return false;
     if(BLK.lv.some(function(l){return l.staff_id===s.id&&l.start_date<=d&&d<=l.end_date}))return false;
     return bkAvail(s.id,d);
@@ -7832,7 +8181,7 @@ async function acLoad(force){
   if(!force&&AC.html&&Date.now()-AC.at<30000){el.innerHTML=AC.html;try{var dd=el.querySelector('details');if(dd)dd.open=!!AC.open}catch(e){}return}
   if(AC.busy)return;AC.busy=true;
   try{
-    var td=todayStr(),now=tdPerthMin(),mon=jbS(jbD(td)-(jbDow(td)-1)),sun=jbS(jbD(mon)+6),t14=jbS(jbD(td)+13);
+    var td=todayStr(),now=tdPerthMin(),mon=jbS(jbD(td)-(jbDow(td)-1)),sun=jbS(jbD(mon)+6),t3=jbS(jbD(td)+2);
     var R=await Promise.all([
       acSafe(db.from('rpc_shifts').select('id,staff_id,site,start_time,end_time,status').eq('shift_date',td).eq('status','published')),
       acSafe(db.from('rpc_attendance').select('staff_id,shift_id,action').eq('shift_date',td).eq('action','Signed in')),
@@ -7841,7 +8190,7 @@ async function acLoad(force){
       acSafe(db.from('rpc_incidents').select('id,status')),
       acSafe(db.from('rpc_hazards').select('id,status')),
       acSafe(db.from('rpc_van_checks').select('id,status,incident_needed,incident_done').or('status.eq.pending,and(incident_needed.eq.true,incident_done.eq.false)')),
-      acSafe(db.from('rpc_shifts').select('id,status').gte('shift_date',td).lte('shift_date',t14).or('status.is.null,status.eq.draft')),
+      acSafe(db.from('rpc_shifts').select('id,status').gte('shift_date',td).lte('shift_date',t3).or('status.is.null,status.eq.draft')),
       acSafe(bkFetchAll('rpc_shifts','id','shift_date',mon,sun)),
       acSafe((async function(){TD.at=0;await tdJobs()})()),
       acSafe(cpLoad(false)),
@@ -7868,7 +8217,7 @@ async function acLoad(force){
       add(vp,'🚐','Van checks not done','vnGo()','#b34700');add(vi,'🚨','Van incident reports not sent','vnGo()','#b3261e')}
     try{if(!CP.err){var ca=cpAlerts();add(ca.length,'📄','Staff documents expired or expiring','tkGoDocs()',ca.some(function(a){return a.st==='exp'})?'#b3261e':'#b34700')}}catch(e){}
     try{if(!VN.err){var va=vnAlerts();add(va.length,'🚐','Van rego / insurance / service due','vnGo()',va.some(function(a){return a.st==='exp'})?'#b3261e':'#b34700')}}catch(e){}
-    if(R[7]&&!R[7].error)add((R[7].data||[]).length,'📝','Draft shifts not published (next 14 days)','psOpen()','#e65100');
+    if(R[7]&&!R[7].error)add((R[7].data||[]).length,'⚠','Drafts not published – next 3 days (staff can\'t see these)','acPub3()','#e65100');
     try{var wk=(R[8]||[]).filter?R[8]:[];var gp=jbGapList(TD.jobs||[],TD.ph||[],wk,mon,sun).filter(function(g){return g.date>=td});add(gp.reduce(function(a,g){return a+g.need},0),'🕳️','Empty places this week (your jobs)','openGaps()','#b3261e')}catch(e){}
     try{if(typeof acExtra==='function')await acExtra(add)}catch(e){}
     // v148: folded by default; tap the line to open (stays open until you close it)
@@ -7881,6 +8230,7 @@ async function acLoad(force){
   finally{AC.busy=false}
 }
 function acTog(d){AC.open=d.open;var a=d.querySelector('.acA');if(a)a.textContent=d.open?'▲':'▼'}
+function acPub3(){var td=todayStr();psOpen();try{q('psF').value=td;q('psT').value=jbS(jbD(td)+2);psLoad()}catch(e){}}
 var _acRH=renderHome;renderHome=function(){var r=_acRH.apply(this,arguments);try{acLoad(false)}catch(e){}return r};
 // ═══ v137: VAN CHECK → INCIDENT REPORT ═══
 // Damage or "accident / near miss" opens the Incident Report already filled in. If it is closed without sending,
@@ -7959,7 +8309,7 @@ async function wkDraw(){
     var days=[];for(var i=0;i<7;i++)days.push(jbS(jbD(f)+i));
     var hrs=function(list){return list.reduce(function(a,x){return a+bkHrs(x)},0)};
     var r1=function(n){return Math.round(n*10)/10};
-    var staff=(allStaff||[]).filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return azN(a.name,b.name)});
+    var staff=(allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived}).slice().sort(function(a,b){return azN(a.name,b.name)});
     var rows=staff.map(function(s){var mine=wk.filter(function(x){return x.staff_id===s.id}),two=sh.filter(function(x){return x.staff_id===s.id});
       var lim=bkLimit(s,days),h1=hrs(mine),h2=hrs(two),over=lim&&h2>lim+1e-9,near=lim&&!over&&h2>=lim*0.9;
       return {s:s,n:mine.length,d:mine.filter(function(x){return x.status!=='published'}).length,h1:h1,h2:h2,lim:lim,over:over,near:near}});
@@ -9167,7 +9517,7 @@ function fillStaffSel(selId,qId,keep){
   var sel=q(selId),box=q(qId);if(!sel)return;
   var qv=((box&&box.value)||'').trim().toLowerCase();
   var cur=keep!==undefined?keep:parseInt(sel.value);
-  var list=allStaff.filter(function(s){return (!s.is_admin||s.id===cur)&&(!qv||String(s.name||'').toLowerCase().indexOf(qv)>-1)});
+  var list=allStaff.filter(function(s){return ((!s.is_admin&&!s.archived)||s.id===cur)&&(!qv||String(s.name||'').toLowerCase().indexOf(qv)>-1)});
   sel.innerHTML='';
   if(!list.length){var o=document.createElement('option');o.value='';o.textContent='No staff match your search';sel.appendChild(o);return}
   list.forEach(function(s){var o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.appendChild(o)});
@@ -10833,7 +11183,7 @@ async function saveSend(){
   var rqDue=_rqSd.must===false?(q('sdDue').value||null):null,rqChg=!all&&q('sdChg')&&q('sdChg').checked;
   if(!all&&!sel.length){toast('Tick at least one staff member, or choose All staff');return}
   var notify=q('sdNt').checked,note=q('sdMsg').value.trim();
-  var staffAll=allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id});
+  var staffAll=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return s.id});
   if(_sdMode==='new'){
     if(_sdSrc==='up'){if(!(q('sdFile').files&&q('sdFile').files.length)){toast('Choose a file to upload, or tap Pick existing');return}}
     else if(!pkGet('sdDocList').length){toast('Tick at least one document');return}
@@ -10917,7 +11267,7 @@ async function openDocStatus(did){
   q('dsList').innerHTML='<div class="loader"><div class="spin"></div>Loading…</div>';openM('DsM');
   try{
     var ids=[];
-    if(d.audience==='all')ids=allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id});
+    if(d.audience==='all')ids=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return s.id});
     else if(d.audience==='selected'){var r=await db.from('rpc_doc_assign').select('staff_id').eq('doc_id',did);ids=(r.data||[]).map(function(x){return x.staff_id})}
     else if(f)ids=await folderRecipients(f.id);
     var sg={};var sr=await db.from('rpc_signed_docs').select('staff_id,signed_at').eq('doc_id',did);var sgOld={};(sr.data||[]).forEach(function(x){if(sigValid(x.signed_at,d.issued_at))sg[x.staff_id]=x.signed_at;else sgOld[x.staff_id]=x.signed_at});
@@ -10976,7 +11326,7 @@ function openUpdate(id){
   openM('UpdM');
 }
 async function updRecipients(d){
-  var staff=allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id});
+  var staff=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return s.id});
   if(d.audience==='all')return staff;
   if(d.audience==='selected'){var r=await db.from('rpc_doc_assign').select('staff_id').eq('doc_id',d.id);return (r.data||[]).map(function(x){return x.staff_id})}
   if(d.folder_id)return await folderRecipients(d.folder_id);
@@ -11110,7 +11460,7 @@ function trkText(c){
   if((c.st==='await'||c.st==='resign')&&c.due)t+=' · due '+rqD(c.due);
   return t}
 function trkCompute(docs,folders,signed,accMap,asgIds,rdRows){
-  var staff=allStaff.filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name))});
+  var staff=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name))});
   var ids=staff.map(function(s){return s.id});
   var inStaff=function(i){return ids.indexOf(i)!==-1};
   var byId={};docs.forEach(function(d){byId[d.id]=d});
@@ -11382,7 +11732,7 @@ function ckOpen(id){
 
 // ----- admin: Policy read tab -----
 function plAdminCompute(docs,folders,signed,accMap,asgIds,rdRows){
-  var staffIds=allStaff.filter(function(s){return !s.is_admin}).map(function(s){return s.id});
+  var staffIds=allStaff.filter(function(s){return !s.is_admin&&!s.archived}).map(function(s){return s.id});
   var inStaff=function(i){return staffIds.indexOf(i)!==-1};
   var rd={};rdRows.forEach(function(r){(rd[r.doc_id]=rd[r.doc_id]||{})[r.staff_id]=r.read_at});
   var iss={};docs.forEach(function(d){iss[d.id]=d.issued_at});
