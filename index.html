@@ -6,6 +6,9 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v150.0 — v149 + "Van driver" is a skill (Skills list and Skills Tracker): drivers need the Van driver skill + a current licence; the old "Has a car/van" tick is hidden (needs SQL: Van driver skill, copied from staff who had the tick) -->
+<!-- v149.0 — v148 + Auto-Roster tidy-up: one ⚡ Plan jobs button (new jobs first, already ticked), review page shows "Fix this ▾" on empty places and "⋯" on shifts (Swap / Van / Why inside), 3-step guide at the top (no SQL; nothing removed) -->
+<!-- v148.0 — v147 + Action centre folded by default: one line with the total count, tap to open the details (no SQL) -->
 <!-- v147.0 — v146 + ⚡ Plan all new jobs (one review for every job not planned yet), ⓘ Why this person? on review shifts, 📊 Hours in this plan on the review page, free-staff count under each day in Roster → Blocks (no SQL) -->
 <!-- v146.0 — v145 + Jobs form in simple words: One day / Several days, ⏰ Set times vs 🔀 Flexible times buttons with "= X hours", How many visits?, How many staff?, per-day staff numbers behind a link, shorter help, plain-words summary above Save (no SQL; wording/layout only) -->
 <!-- v145.0 — v144 + optional client feedback QR code in the job photo report (tick in PDF Report Options, off by default); client scans → simple feedback page (no login): 1–5 stars, comment, optional name; every reply rings the admin bell; Admin → Sites → ⭐ Client feedback list with averages (needs SQL: rpc_feedback_links, rpc_feedback, rpc_feedback_info, rpc_feedback_submit) -->
@@ -480,11 +483,11 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
   <div style="height:160px"></div>
 </div>
-<div class="mov" id="JpM"><div class="msh"><div class="mh"></div><div class="mt">Plan several sites together</div>
-  <div class="cs" style="margin-bottom:8px;line-height:1.5">Choose the dates, tick the sites and put them in order. Sites at the top get first choice of staff. The small box is the number of staff for this run only (empty = the job's own number).</div>
+<div class="mov" id="JpM"><div class="msh"><div class="mh"></div><div class="mt">⚡ Plan jobs</div>
+  <div class="cs" style="margin-bottom:8px;line-height:1.5">New jobs (not planned yet) are at the top and ticked. Tick others too if you want to fill their gaps. Jobs higher up get first pick of staff (▲▼ to move). The small box = staff for this run only (empty = the job's own number).</div>
   <div class="mrow"><div style="flex:1"><div class="cs">From</div><input class="mi" id="jpF" type="date" onchange="jpDates()"></div><div style="flex:1"><div class="cs">To</div><input class="mi" id="jpT" type="date" onchange="jpDates()"></div></div>
   <div id="jpList" style="max-height:44vh;overflow-y:auto;margin-bottom:10px"></div>
-  <button class="btn tl" onclick="jpRun()">Preview all sites</button><button class="btn sc" onclick="closeM('JpM')">Cancel</button>
+  <button class="btn tl" onclick="jpRun()">Make the plan</button><button class="btn sc" onclick="closeM('JpM')">Cancel</button>
 </div></div>
 <div class="mov" id="SwM"><div class="msh"><div class="mh"></div><div class="mt" id="swT">Swap</div>
   <div class="cs" id="swS" style="margin-bottom:6px"></div>
@@ -588,8 +591,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="JbC" style="display:none">
     <div class="cs" style="margin:-4px 0 10px;line-height:1.5">Type a job in, tap Generate draft, and the app suggests staff by skills and availability. Drafts only: staff see nothing until you publish.</div>
     <button class="btn tl" onclick="jbOpen(0)">+ New job</button>
-    <button class="btn nv" style="margin:-2px 0 4px" onclick="jbPlanOpen()">🗓️ Plan several sites together</button>
-    <button class="btn nv" style="margin:4px 0 4px" onclick="paRun()">⚡ Plan all new jobs</button>
+    <button class="btn nv" style="margin:-2px 0 4px" onclick="pjOpen()">⚡ Plan jobs</button>
     <div class="sl" style="margin-top:14px">Your jobs</div>
     <div class="card" id="JbList"></div>
     <div style="height:150px"></div>
@@ -786,7 +788,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="cs">Weekends and public holidays</div>
   <select class="msel" id="skeWP" style="margin-bottom:8px"><option value="">Happy to work them</option><option value="prefer_not">Prefers not (picked last, warning)</option><option value="never">Never (not picked automatically)</option></select>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="skeWF" style="width:18px;height:18px;accent-color:var(--nv2)">First pick for weekend and public holiday shifts</label>
-  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="skeVH" style="width:18px;height:18px;accent-color:var(--nv2)">Has a car/van (can drive to sites that need one)</label>
+  <label style="display:none;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="skeVH" style="width:18px;height:18px;accent-color:var(--nv2)">Has a car/van (can drive to sites that need one)</label>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:14px"><input type="checkbox" id="skeSB" style="width:18px;height:18px;accent-color:var(--nv2)">Standby — happy to fill in last minute (shown first in Replace)</label>
   <div class="mlbl">Hours per fortnight</div>
   <div class="mrow"><div style="flex:1"><div class="cs">Term (blank = no limit)</div><input class="mi" id="skeTM" type="number" min="0" placeholder="e.g. 24"></div><div style="flex:1"><div class="cs">Holidays (blank = unlimited)</div><input class="mi" id="skeHM" type="number" min="0" placeholder="unlimited"></div></div>
@@ -868,7 +870,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="mlbl">🚐 Vans (optional) <span id="jvN" style="font-weight:400;color:var(--t3)"></span></div>
   <div id="jvList" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:8px;max-height:170px;overflow-y:auto"></div>
   <div class="cs">How many drivers?</div><input class="mi" id="jvDrv" type="number" min="0" placeholder="Empty = one per van">
-  <div class="cs" style="margin:-4px 0 12px">Drivers need "Has car/van" and a current licence. A van is never booked at two places at once.</div>
+  <div class="cs" style="margin:-4px 0 12px">Drivers need the Van driver skill and a current licence. A van is never booked at two places at once.</div>
   <div class="mlbl">Type of work (optional) <span id="jxJtN" style="font-weight:400;color:var(--t3)"></span></div>
   <input class="mi" id="jxJtQ" type="text" placeholder="🔍 Search type of work…" oninput="jtRender('jx')" style="margin-bottom:6px;font-size:16px">
   <div class="msel" id="jxJt" style="height:150px;overflow-y:auto;padding:4px"></div>
@@ -5354,10 +5356,10 @@ function jxNearList(ji,date){
   return av.concat(pw).slice(0,3);
 }
 function jxNearHtml(ji,g){
-  if(_jxNearN>=JX_NEAR_MAX)return '<div class="cs" style="padding:2px 0 4px">Tap + Fill to see who could do it.</div>';
+  if(_jxNearN>=JX_NEAR_MAX)return '<div class="cs" style="padding:2px 0 4px">Tap ➕ Choose someone to see who could do it.</div>';
   _jxNearN++;
   var top;try{top=jxNearList(ji,g.date)}catch(e){return ''}
-  if(!top.length)return '<div class="cs" style="padding:2px 0 4px">Nobody is nearly free for this place. Tap + Fill to see everyone and why.</div>';
+  if(!top.length)return '<div class="cs" style="padding:2px 0 4px">Nobody is nearly free for this place. Tap ➕ Choose someone to see everyone and why.</div>';
   return '<div style="background:var(--sf);border-radius:8px;padding:6px 8px;margin:2px 0 6px"><div style="font-size:11px;font-weight:800;color:var(--nv)">Closest options</div>'+top.map(function(x){
     var r=x.a.ok?x.a:x.m,why=x.a.ok?(r.warns.length?r.warns.join(' · '):'Free'):('Not normally picked: '+x.a.why+(r.warns.length?' · '+r.warns.join(' · '):''));
     var tm=r.S!==undefined&&r.S!==null?' <span style="font-weight:500;color:var(--t3)">'+jbT(r.S)+' – '+jbT(r.E)+'</span>':'';
@@ -5366,7 +5368,7 @@ function jxNearHtml(ji,g){
 function jxNearUse(ji,gi,sid){
   var R=JB.rev,J=R&&R.jobs[ji],g=J&&J.gaps[gi];if(!g)return;
   var list=rvProbe(ji,g.date,-1),k=-1;list.forEach(function(x,i){if(x.id===sid)k=i});
-  if(k<0||!(list[k].a.ok||list[k].m.ok)){toast('That person is no longer free. Tap + Fill to choose someone else.');rvDraw();return}
+  if(k<0||!(list[k].a.ok||list[k].m.ok)){toast('That person is no longer free. Tap ➕ Choose someone to pick someone else.');rvDraw();return}
   R.sw={ji:ji,date:g.date,idx:-1,gi:gi,list:list};rvChoose(k);
 }
 // ═══ v122: DOCUMENT GIVES A SKILL ═══
@@ -5661,8 +5663,8 @@ function jbPlan(job,D){
         while(dHave<dNeed&&remaining>0){var dv=cands.findIndex(function(c){return jvCanDrive(c.o.s,date).ok});if(dv<0)break;var cd=cands.splice(dv,1)[0];take(cd.o,cd.r);remaining--;dHave++}
       }
       else if(siteNeedsVan(job.site)){
-        var haveDrv=chosen.some(function(c){return c.staff.has_vehicle})||exist.some(function(x){var sv=byS[x.staff_id];return sv&&sv.s.has_vehicle});
-        if(!haveDrv&&remaining>0){var vi=cands.findIndex(function(c){return c.o.s.has_vehicle});if(vi>-1){var cv=cands.splice(vi,1)[0];take(cv.o,cv.r);remaining--;haveDrv=true}}
+        var haveDrv=chosen.some(function(c){return vdCan(c.staff)})||exist.some(function(x){var sv=byS[x.staff_id];return sv&&vdCan(sv.s)});
+        if(!haveDrv&&remaining>0){var vi=cands.findIndex(function(c){return vdCan(c.o.s)});if(vi>-1){var cv=cands.splice(vi,1)[0];take(cv.o,cv.r);remaining--;haveDrv=true}}
         if(!haveDrv)gaps.push({date:date,text:'No driver (car/van) on this shift',van:1});
       }
       while(remaining>0&&cands.length){var ix=cands.findIndex(function(c){return !rlApartWith(byS,c.o.s.id,date,job.site,c.r.S,c.r.E).length});if(ix<0)ix=0;var c2=cands.splice(ix,1)[0];var ap2=rlApartWith(byS,c2.o.s.id,date,job.site,c2.r.S,c2.r.E);if(ap2.length&&!c2.r.warns.some(function(w){return w.indexOf('Not to be rostered with')===0}))c2.r.warns.push('Not to be rostered with '+ap2.join(', '));take(c2.o,c2.r);remaining--}
@@ -6504,7 +6506,7 @@ function jpDraw(){
     var j=JB.jobs.find(function(x){return x.id===r.id});if(!j)return;
     if(j.date_to<JP.from||j.date_from>JP.to)return;shown++;
     h+='<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--bd);padding:8px 0"><input type="checkbox" '+(r.on?'checked ':'')+'style="width:20px;height:20px;flex:none;accent-color:var(--nv2)" onchange="JP.rows['+i+'].on=this.checked">'
-     +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+esc(j.name||j.site)+'</div><div class="cs">'+esc(jbSumm(j))+'</div></div>'
+     +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--tx)">'+esc(j.name||j.site)+(pjIsNew(j)?' <span style="font-size:10px;font-weight:800;color:#2d5f99;background:#e8f0fb;border-radius:8px;padding:1px 6px">NEW</span>':'')+'</div><div class="cs">'+esc(jbSumm(j))+'</div></div>'
      +'<input type="number" min="1" placeholder="'+j.staff_needed+'" value="'+(r.n||'')+'" onchange="JP.rows['+i+'].n=parseInt(this.value)||0" style="width:46px;padding:6px 4px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)" title="Staff for this run">'
      +'<div style="display:flex;flex-direction:column;gap:2px"><button class="ebtn" style="padding:2px 9px;font-size:12px" onclick="jpMove('+i+',-1)">▲</button><button class="ebtn" style="padding:2px 9px;font-size:12px" onclick="jpMove('+i+',1)">▼</button></div></div>'});
   q('jpList').innerHTML=h||'<div class="cs" style="padding:10px 0">No jobs run in these dates.</div>';
@@ -6550,14 +6552,15 @@ function rvDraw(){
       dates.forEach(function(d){
         h+='<div style="border-top:1px solid var(--bd);padding:8px 0"><div style="font-size:12px;font-weight:800;color:var(--nv)">'+esc(jbDayName(d))+'</div>';
         by[d].items.forEach(function(it){
-          h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="rvOn('+ji+','+it._i+',this.checked)"><div style="flex:1;min-width:0"><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x)+'</div>'}).join('')+(it.shf?'<div style="font-size:11px;font-weight:800;color:#6b3fa0">🔀 changed by Shuffle</div>':'')+jvRevLine(ji,it)+whyHtml(ji,it)+'</div><button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvSwap('+ji+','+it._i+')">Swap</button></div>'});
-        by[d].gaps.forEach(function(x){h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><div style="flex:1;font-size:12px;color:var(--rd)">⛔ '+esc(x.text)+'</div>'+(x.missing>0?'<button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvFill('+ji+','+x._i+')">+ Fill</button><button class="ebtn" style="padding:4px 10px;font-size:12px;margin-left:4px" onclick="ofFromRev('+ji+','+x._i+')">🙋 Offer</button><button class="ebtn" style="padding:4px 10px;font-size:12px;margin-left:4px" onclick="cfIdeas('+ji+','+x._i+')">💡 Ideas</button>':'')+'</div>'+jbSugHtml(x,function(k){return 'rvUse('+ji+','+x._i+','+k+')'})+cfHtml(ji,x)+(x.missing>0?jxNearHtml(ji,x):'')});
+          h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="rvOn('+ji+','+it._i+',this.checked)"><div style="flex:1;min-width:0"><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x)+'</div>'}).join('')+(it.shf?'<div style="font-size:11px;font-weight:800;color:#6b3fa0">🔀 changed by Shuffle</div>':'')+tdInfo(ji,it)+'</div><button class="ebtn" style="padding:3px 12px;font-size:15px;font-weight:800;line-height:1" onclick="tdMenu('+ji+','+it._i+')" title="Swap, van, why">⋯</button></div>'+tdItemMenu(ji,it)});
+        by[d].gaps.forEach(function(x){h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><div style="flex:1;font-size:12px;color:var(--rd)">⛔ '+esc(x.text)+'</div>'+(x.missing>0?'<button class="ebtn" style="padding:4px 10px;font-size:12px;font-weight:800;color:var(--rd);border-color:#f2b8b5" onclick="tdFix('+ji+','+x._i+')">Fix this '+(x._fx?'▴':'▾')+'</button>':'')+'</div>'+tdGapMenu(ji,x)+jbSugHtml(x,function(k){return 'rvUse('+ji+','+x._i+','+k+')'})+cfHtml(ji,x)+(x.missing>0&&x._fx?jxNearHtml(ji,x):'')});
         h+='</div>'});
       h+='</div>';
     }
     h+='</div>';
   });
-  q('rvSum').innerHTML='<div style="font-size:14px"><b>'+tot+'</b> shift'+(tot===1?'':'s')+' to create across <b>'+R.jobs.length+'</b> site'+(R.jobs.length===1?'':'s')+'</div><div style="font-size:13px;margin-top:2px"><span style="color:#b34700"><b>'+wn+'</b> with warnings</span> · <span style="color:var(--rd)"><b>'+gp+'</b> places empty</span></div>'+att.join('')+'<div class="cs" style="margin-top:6px">Nothing is saved yet. Untick a shift to leave it out, tap Swap to change the person, or + Fill to choose someone for an empty place.</div>';
+  q('rvSum').innerHTML='<div style="font-size:14px"><b>'+tot+'</b> shift'+(tot===1?'':'s')+' to create across <b>'+R.jobs.length+'</b> site'+(R.jobs.length===1?'':'s')+'</div><div style="font-size:13px;margin-top:2px"><span style="color:#b34700"><b>'+wn+'</b> with warnings</span> · <span style="color:var(--rd)"><b>'+gp+'</b> places empty</span></div>'+att.join('')+'<div class="cs" style="margin-top:6px">Nothing is saved yet. Untick a shift to leave it out. Tap ⋯ on a shift to swap the person, change the van or see why. Tap Fix this on an empty place.</div>';
+  q('rvSum').innerHTML='<div style="display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px;font-size:11.5px;font-weight:800;color:var(--nv)"><span style="background:#fde8e8;color:#b3261e;border-radius:8px;padding:3px 7px">① Check the ⛔ empty places</span><span style="background:#f6f0fc;color:#4a2a75;border-radius:8px;padding:3px 7px">② Tap Fix this, or 🔀 Shuffle</span><span style="background:#d9f2e0;color:#1e7a34;border-radius:8px;padding:3px 7px">③ Save as drafts</span></div>'+q('rvSum').innerHTML;
   q('rvBody').innerHTML=h;
   q('rvGo').style.display=tot?'':'none';
   if(p)p.scrollTop=st;
@@ -6906,7 +6909,7 @@ function stTags(s){
   if(s.wants_more_hours)t.push('➕ Wants more hours');
   if(s.weekend_pref==='prefer_not')t.push('Weekends: prefers not');else if(s.weekend_pref==='never')t.push('Weekends: never');
   if(s.weekend_first)t.push('📆 Weekend/holiday first pick');
-  if(s.has_vehicle)t.push('🚗 Has car/van');
+  if(s.has_vehicle&&!vdId())t.push('🚗 Has car/van');
   if(s.standby)t.push('⭐ Standby');
   return t.join(' · ');
 }
@@ -7242,6 +7245,45 @@ async function vnHome(){
   try{await vnLoad();if(VN.err){el.innerHTML='';return}el.innerHTML=vnBanHtml(vnAlerts(),true);vnNotify()}catch(e){el.innerHTML=''}
 }
 var _vnRH=renderHome;renderHome=function(){var r=_vnRH.apply(this,arguments);try{vnHome()}catch(e){}return r};
+// ═══ v150: VAN DRIVER SKILL ═══
+// Driving a van = "Van driver" skill (+ a current licence, checked separately). Until the skill exists, the old tick is used.
+function vdId(){var k=(SK.skills||[]).find(function(x){return String(x.name||'').trim().toLowerCase()==='van driver'});return k?k.id:null}
+function vdCan(st){if(!st)return false;var k=vdId();return k?!!skHas(st.id,k):!!st.has_vehicle}
+// ═══ v149: AUTO-ROSTER TIDY-UP ═══
+// Same functions, fewer buttons: ⚡ Plan jobs (old two buttons in one), ⋯ on each shift, Fix this ▾ on each empty place.
+function pjIsNew(j){var td=todayStr();return (j.date_to||j.date_from)>=td&&!(JB.shifts||[]).some(function(s){return s.job_id===j.id})}
+function pjOpen(){
+  jbPlanOpen();
+  try{
+    var td=todayStr(),nw=(JB.jobs||[]).filter(pjIsNew);
+    if(nw.length){
+      var f=nw.reduce(function(a,j){var x=j.date_from>td?j.date_from:td;return !a||x<a?x:a},''),t=nw.reduce(function(a,j){var x=j.date_to||j.date_from;return x>a?x:a},'');
+      if(jbD(t)-jbD(f)>30)t=jbS(jbD(f)+30);
+      JP.from=f;JP.to=t;q('jpF').value=f;q('jpT').value=t;
+    }
+    var isN={};nw.forEach(function(j){isN[j.id]=1});
+    JP.rows.sort(function(a,b){return (isN[b.id]?1:0)-(isN[a.id]?1:0)});
+    JP.rows.forEach(function(r){if(nw.length)r.on=!!isN[r.id]});
+    jpDraw();
+  }catch(e){}
+}
+function tdInfo(ji,it){
+  var t=it.van_id?'🚐 Driving: '+jvLabel(it.van_id):(it.drv?'🚐 Driving, no van given':'');
+  return (t?'<div style="font-size:11px;font-weight:800;color:var(--nv2);margin-top:2px">'+esc(t)+'</div>':'')+whyHtml(ji,it,true);
+}
+function tdMenu(ji,i){var it=JB.rev&&JB.rev.jobs[ji]&&JB.rev.jobs[ji].items[i];if(!it)return;it._mn=!it._mn;rvDraw()}
+function tdItemMenu(ji,it){
+  if(!it._mn)return '';
+  var J=JB.rev.jobs[ji],van=!!(it.drv||it.van_id||jvJobVans(J.job)||(VN.list||[]).some(function(v){return v.active!==false}));
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px 28px"><button class="ebtn" onclick="rvSwap('+ji+','+it._i+')">🔁 Swap person</button>'
+    +(van?'<button class="ebtn" onclick="jvRevPick('+ji+','+it._i+')">🚐 Van</button>':'')
+    +'<button class="ebtn" onclick="whyTog('+ji+','+it._i+')">ⓘ '+(it._why?'Hide why':'Why this person?')+'</button></div>';
+}
+function tdFix(ji,gi){var g=JB.rev&&JB.rev.jobs[ji]&&JB.rev.jobs[ji].gaps[gi];if(!g)return;g._fx=!g._fx;rvDraw()}
+function tdGapMenu(ji,x){
+  if(!x._fx||!(x.missing>0))return '';
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px"><button class="ebtn" onclick="rvFill('+ji+','+x._i+')">➕ Choose someone</button><button class="ebtn" onclick="ofFromRev('+ji+','+x._i+')">🙋 Offer to staff</button><button class="ebtn" onclick="cfIdeas('+ji+','+x._i+')">💡 Ideas</button></div>';
+}
 // ═══ v147: PLAN ALL NEW JOBS · WHY THIS PERSON · HOURS IN THIS PLAN · FREE STAFF IN BLOCKS ═══
 async function paRun(){
   var td=todayStr();
@@ -7259,6 +7301,7 @@ async function paRun(){
 function whyHtml(ji,it){
   var open=!!it._why;
   var h='<div><button class="ebtn" style="padding:1px 8px;font-size:10.5px;margin-top:3px" onclick="whyTog('+ji+','+it._i+')">ⓘ '+(open?'Hide':'Why this person?')+'</button></div>';
+  if(arguments[2])h='';
   if(!open)return h;
   var R=JB.rev,J=R.jobs[ji],job=J.job,st=(allStaff||[]).find(function(z){return z.id===it.staff_id})||{},L=[];
   try{
@@ -7273,7 +7316,7 @@ function whyHtml(ji,it){
     var lim=bkLimit(st,days);L.push('🕒 '+(Math.round(hrs*10)/10)+'h in the 2 weeks up to this day'+(lim?' (limit '+lim+'h)':' (no limit)'));
     if(rlPrefer(it.staff_id,job.site))L.push('★ Prefers this site');
     if(st.wants_more_hours)L.push('★ Wants more hours');
-    if(it.drv)L.push('🚐 Driver: has "Has car/van" and a licence');
+    if(it.drv)L.push('🚐 Driver: has the Van driver skill and a licence');
   }catch(e){}
   return h+'<div style="margin-top:4px;padding:6px 8px;border-radius:6px;background:#f3f6fa;font-size:11.5px;line-height:1.5;color:var(--t2)">'+L.map(esc).join('<br>')+'</div>';
 }
@@ -7573,7 +7616,7 @@ function cfIdeas(ji,gi){
         if(per<=12&&per*60<=win)out.push({kind:'fewer',k:f0,h:per,txt:f0+' staff × '+per+'h instead of '+tgt+' × '+H+'h (same total work)'})}
     }
   }catch(e){}
-  g._ideas=out.length?out:[{kind:'none',txt:'No easy fix found for this day. Try 🙋 Offer, Shuffle, or + Fill with a warning.'}];
+  g._ideas=out.length?out:[{kind:'none',txt:'No easy fix found for this day. Try 🙋 Offer, Shuffle, or ➕ Choose someone (with a warning).'}];
   rvDraw();
 }
 function cfHtml(ji,g){
@@ -7786,7 +7829,7 @@ function acSafe(p){return Promise.resolve(p).then(function(x){return x},function
 async function acLoad(force){
   var el=q('AcBox');if(!el)return;
   if(!CU||!CU.is_admin){el.innerHTML='';return}
-  if(!force&&AC.html&&Date.now()-AC.at<30000){el.innerHTML=AC.html;return}
+  if(!force&&AC.html&&Date.now()-AC.at<30000){el.innerHTML=AC.html;try{var dd=el.querySelector('details');if(dd)dd.open=!!AC.open}catch(e){}return}
   if(AC.busy)return;AC.busy=true;
   try{
     var td=todayStr(),now=tdPerthMin(),mon=jbS(jbD(td)-(jbDow(td)-1)),sun=jbS(jbD(mon)+6),t14=jbS(jbD(td)+13);
@@ -7804,8 +7847,8 @@ async function acLoad(force){
       acSafe(cpLoad(false)),
       acSafe(vnLoad())
     ]);
-    var rows=[];
-    var add=function(n,ico,txt,fn,col){if(n>0)rows.push('<div onclick="'+fn+'" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd);cursor:pointer"><div style="font-size:18px;width:24px;text-align:center">'+ico+'</div><div style="flex:1;font-size:13px;font-weight:700;color:'+(col||'var(--tx)')+'">'+txt+'</div><div style="min-width:26px;text-align:center;background:'+(col||'var(--nv2)')+';color:#fff;border-radius:12px;font-size:12px;font-weight:800;padding:2px 8px">'+n+'</div></div>')};
+    var rows=[],acN=0;
+    var add=function(n,ico,txt,fn,col){if(n>0)acN+=n;if(n>0)rows.push('<div onclick="'+fn+'" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd);cursor:pointer"><div style="font-size:18px;width:24px;text-align:center">'+ico+'</div><div style="flex:1;font-size:13px;font-weight:700;color:'+(col||'var(--tx)')+'">'+txt+'</div><div style="min-width:26px;text-align:center;background:'+(col||'var(--nv2)')+';color:#fff;border-radius:12px;font-size:12px;font-weight:800;padding:2px 8px">'+n+'</div></div>')};
     // late sign-in: started 15+ min ago, not finished, nobody signed in for it
     var late=[];
     if(R[0]&&!R[0].error&&R[1]&&!R[1].error){
@@ -7815,6 +7858,7 @@ async function acLoad(force){
         var st=(allStaff||[]).find(function(z){return z.id===x.staff_id});if(!st||st.is_admin)return;
         late.push(st.name+' – '+x.site+' ('+jbT(a)+')')});
     }
+    if(late.length)acN+=late.length;
     if(late.length)rows.push('<div style="padding:9px 0;border-top:1px solid var(--bd)"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:18px;width:24px;text-align:center">🕒</div><div style="flex:1;font-size:13px;font-weight:800;color:#b3261e">Not signed in yet (15+ min late)</div><div style="background:#b3261e;color:#fff;border-radius:12px;font-size:12px;font-weight:800;padding:2px 8px">'+late.length+'</div></div>'+late.slice(0,8).map(function(t){return '<div style="font-size:12px;color:var(--t2);margin-left:34px">• '+esc(t)+'</div>'}).join('')+(late.length>8?'<div class="cs" style="margin-left:34px">and '+(late.length-8)+' more</div>':'')+'</div>');
     if(R[2]&&!R[2].error)add(R[2].count||0,'🌴','Leave requests waiting',"goPage('leave')",'#b34700');
     if(R[3]&&!R[3].error)add(R[3].count||0,'📩','Availability requests waiting','openAvr()','#b34700');
@@ -7827,12 +7871,16 @@ async function acLoad(force){
     if(R[7]&&!R[7].error)add((R[7].data||[]).length,'📝','Draft shifts not published (next 14 days)','psOpen()','#e65100');
     try{var wk=(R[8]||[]).filter?R[8]:[];var gp=jbGapList(TD.jobs||[],TD.ph||[],wk,mon,sun).filter(function(g){return g.date>=td});add(gp.reduce(function(a,g){return a+g.need},0),'🕳️','Empty places this week (your jobs)','openGaps()','#b3261e')}catch(e){}
     try{if(typeof acExtra==='function')await acExtra(add)}catch(e){}
-    AC.html='<div class="card" style="padding:10px 14px;margin-bottom:10px"><div style="display:flex;align-items:center"><div style="font-size:14px;font-weight:800;color:var(--nv);flex:1">📌 Action centre</div><button class="ebtn" style="padding:3px 10px;font-size:11px" onclick="acLoad(true)">↻</button></div>'
-      +(rows.length?rows.join(''):'<div class="cs" style="padding:6px 0;color:#1e7a34;font-weight:700">✅ Nothing waiting for you right now.</div>')+'</div>';
+    // v148: folded by default; tap the line to open (stays open until you close it)
+    AC.html='<details class="card" style="padding:10px 14px;margin-bottom:10px"'+(AC.open?' open':'')+' ontoggle="acTog(this)"><summary style="display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none"><div style="font-size:14px;font-weight:800;color:var(--nv);flex:1">📌 Action centre</div>'
+      +(acN?'<div style="min-width:26px;text-align:center;background:#b3261e;color:#fff;border-radius:12px;font-size:12px;font-weight:800;padding:2px 8px">'+acN+'</div>':'<div style="font-size:12px;font-weight:700;color:#1e7a34">✅ All clear</div>')
+      +'<div class="acA" style="font-size:12px;color:var(--t3)">'+(AC.open?'▲':'▼')+'</div><button class="ebtn" style="padding:3px 10px;font-size:11px" onclick="event.preventDefault();event.stopPropagation();acLoad(true)">↻</button></summary>'
+      +(rows.length?rows.join(''):'<div class="cs" style="padding:6px 0;color:#1e7a34;font-weight:700">✅ Nothing waiting for you right now.</div>')+'</details>';
     AC.at=Date.now();el.innerHTML=AC.html;
   }catch(e){}
   finally{AC.busy=false}
 }
+function acTog(d){AC.open=d.open;var a=d.querySelector('.acA');if(a)a.textContent=d.open?'▲':'▼'}
 var _acRH=renderHome;renderHome=function(){var r=_acRH.apply(this,arguments);try{acLoad(false)}catch(e){}return r};
 // ═══ v137: VAN CHECK → INCIDENT REPORT ═══
 // Damage or "accident / near miss" opens the Incident Report already filled in. If it is closed without sending,
@@ -8211,7 +8259,7 @@ function jvLic(sid,date){
 }
 function jvCanDrive(st,date){
   if(!st)return {ok:false,why:'unknown staff'};
-  if(!st.has_vehicle)return {ok:false,why:'not marked "Has car/van"'};
+  if(!vdCan(st))return {ok:false,why:vdId()?'no Van driver skill':'not marked "Has car/van"'};
   return jvLic(st.id,date);
 }
 function jvVanWarn(v,date){
@@ -8259,7 +8307,7 @@ function jvAssign(job,date,tgt,chosen,exist,shifts,gaps){
     else c.jvW=(c.jvW||[]).concat(['🚐 No free van for this driver'+(why.length?' ('+why.join('; ')+')':'')]);
   });
   var short=need-drv.length;
-  if(short>0)gaps.push({date:date,text:'🚐 Short of '+short+' driver'+(short===1?'':'s')+' (needs "Has car/van" and a current licence)',van:1});
+  if(short>0)gaps.push({date:date,text:'🚐 Short of '+short+' driver'+(short===1?'':'s')+' (needs the Van driver skill and a current licence)',van:1});
 }
 function jvRowVan(r,it){if(it&&(it.drv||it.van_id)){r.is_driver=!!(it.drv||it.van_id);r.van_id=it.van_id||null;r.van_label=it.van_id?jvLabel(it.van_id):null}return r}
 function jvSummTxt(j){var a=jvJobVans(j);if(!a)return '';var n=a.map(function(id){var v=jvVan(id);return v?v.name:''}).filter(Boolean);return ' · 🚐 '+(n.length?n.join(', '):a.length+' van'+(a.length===1?'':'s'))+' · '+jvDrvNeed(j)+' driver'+(jvDrvNeed(j)===1?'':'s')}
@@ -8358,6 +8406,7 @@ function jvShDrvFill(){
   if(sel.length===1&&q('shVan').value&&!cur)el.value=String(sel[0]);
 }
 async function jvShCheck(){
+  if(!SK.loaded){try{await skLoad()}catch(e){}}
   var vid=parseInt(q('shVan').value)||0,did=parseInt(q('shDrv').value)||0,w=[];
   if(!vid&&!did)return w;
   var date=q('shDt').value,S=jbM(q('shS').value),E=jbM(q('shE').value);
@@ -8415,6 +8464,7 @@ function jvEsApply(upd,sh){
   upd.van_label=vid?(jvVan(vid)?jvLabel(vid):(sh.van_label||null)):null;
 }
 async function jvEsCheck(){
+  if(!SK.loaded){try{await skLoad()}catch(e){}}
   var sh=JVE.sh;if(!sh)return [];
   var vid=parseInt(q('esVan').value)||0,d=!!(q('esDrv').checked||vid),w=[];if(!d)return w;
   var date=q('esDt').value||sh.shift_date,sid=parseInt(q('esPs').value)||sh.staff_id,S=jbM(q('esSt').value),E=jbM(q('esEt').value);
