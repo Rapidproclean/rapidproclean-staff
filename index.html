@@ -6,6 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v158.0 — v157 + Chemicals register for admins at the bottom of the Chemicals page (SDS status colours, issue / review dates, label photo, dilution, PPE, first aid, never mix, Job Types using it) with Excel download (no SQL) -->
+<!-- v157.0 — v156 + "← Back to Admin" button at the top of the Chemicals page for admins (returns to Admin → Job Types) (no SQL) -->
 <!-- v156.0 — v155 + Chemicals & SDS: admin list (name, type, purpose, where NOT to use, dilution, PPE, first aid, never mix with, label photo, SDS PDF + date), staff "Chemicals" tab (read-only, search), Job Types linked to chemicals so shifts show "Chemicals for this job" with tap-through, SDS missing / over 5 years in the Action centre (needs SQL: rpc_chemicals, rpc_job_types.chemical_ids) -->
 <!-- v155.0 — v154 + "Ask staff to check availability": admin sends a request with a due date; staff Home card "My availability is correct" / "Change it"; admin sees who confirmed, asked for changes or has not replied; reminder bell every 2 days at 6pm (needs SQL: rpc_avail_rounds, rpc_avail_replies, rpc_avail_reminders + schedule) -->
 <!-- v154.0 — v153 + private staff notes (admin only, dated, who wrote it) via 🗒️ Notes on each staff row (needs SQL: rpc_staff_notes) -->
@@ -565,7 +567,19 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <button class="btn nv" id="vrXlsB" onclick="vrRun('xls')">Download Excel</button>
   <button class="btn sc" onclick="closeM('VrM')">Close</button>
 </div></div>
+<div class="mov" id="FqM"><div class="msh"><div class="mh"></div><div class="mt">📱 Feedback QR code</div>
+  <div class="cs" style="margin-bottom:6px">A permanent QR code. It never changes, so you can send it, print it or stick it up at a site.</div>
+  <select id="fqSel" class="msel" onchange="fqShow()" style="width:100%;margin-bottom:10px"></select>
+  <div id="fqBox" style="text-align:center;margin-bottom:10px"></div>
+  <div id="fqBtns" style="display:none;gap:6px;margin-bottom:8px">
+    <button class="btn sc" style="flex:1;margin:0" onclick="fqSave()">⬇ Save picture</button>
+    <button class="btn sc" style="flex:1;margin:0" onclick="fqCopy()">🔗 Copy link</button>
+    <button class="btn sc" style="flex:1;margin:0" onclick="fqShare()">📤 Share</button>
+  </div>
+  <button class="btn sc" onclick="closeM('FqM')">Close</button>
+</div></div>
 <div class="mov" id="FbAM"><div class="msh"><div class="mh"></div><div class="mt">⭐ Client feedback</div>
+  <button class="btn" style="margin:0 0 10px" onclick="fqOpen()">📱 Feedback QR code</button>
   <div id="fbAL" style="max-height:64vh;overflow-y:auto;margin-bottom:10px"></div>
   <button class="btn sc" onclick="closeM('FbAM')">Close</button>
 </div></div>
@@ -7302,6 +7316,93 @@ async function vnHome(){
   try{await vnLoad();if(VN.err){el.innerHTML='';return}el.innerHTML=vnBanHtml(vnAlerts(),true);vnNotify()}catch(e){el.innerHTML=''}
 }
 var _vnRH=renderHome;renderHome=function(){var r=_vnRH.apply(this,arguments);try{vnHome()}catch(e){}return r};
+// ═══ v160: PERMANENT FEEDBACK QR (General / per site) ═══
+// One fixed link per site and one for General (rpc_feedback_links with visit_label 'Site QR' / 'General', no visit date).
+// Report QRs (one per visit) are unchanged.
+var FQ={url:null,qr:null,name:''};
+function fqPerm(lbl,dt){return !dt&&(lbl==='Site QR'||lbl==='General')}
+function fqKind(f){if(f.visit_date)return ' · Visit '+esc(fmtDate(f.visit_date));if(f.visit_label==='Site QR')return ' · Site QR';if(f.visit_label==='General')return ' · General';return ''}
+async function fqOpen(){
+  openM('FqM');if(!(allSites||[]).length){try{await loadSites()}catch(e){}}
+  var o='<option value="">Choose General or a site…</option><option value="__G">🏢 General (Rapid Pro Clean)</option>';
+  (allSites||[]).forEach(function(x){o+='<option value="'+esc(x.name)+'">📍 '+esc(x.name)+'</option>'});
+  q('fqSel').innerHTML=o;q('fqBox').innerHTML='';q('fqBtns').style.display='none';FQ.url=null;
+}
+async function fqShow(){
+  var v=q('fqSel').value,box=q('fqBox');q('fqBtns').style.display='none';FQ.url=null;
+  if(!v){box.innerHTML='';return}
+  box.innerHTML='<div class="cs">Making QR code…</div>';
+  var gen=v==='__G',site=gen?'General':v,lbl=gen?'General':'Site QR';
+  try{
+    if(!(await fbLoadQR())){box.innerHTML='<div class="cs">Could not load the QR maker. Check your internet.</div>';return}
+    var r=await db.from('rpc_feedback_links').select('token,visit_date').eq('site',site).eq('visit_label',lbl).order('id',{ascending:true});
+    if(r.error){box.innerHTML='<div class="cs">Could not load ('+esc(r.error.message||'')+').</div>';return}
+    var row=(r.data||[]).filter(function(x){return !x.visit_date})[0],tk=row&&row.token;
+    if(!tk){tk=fbToken();var ins=await db.from('rpc_feedback_links').insert({token:tk,site:site,visit_date:null,visit_label:lbl,plain:false,company:null,created_by:CU.name||'Admin'});
+      if(ins.error){box.innerHTML='<div class="cs">Could not make the link ('+esc(ins.error.message||'')+').</div>';return}}
+    FQ.url=location.origin+location.pathname+'?fb='+tk;FQ.name=gen?'Rapid Pro Clean':site;
+    FQ.qr=qrcode(0,'M');FQ.qr.addData(FQ.url);FQ.qr.make();
+    var c=fqCanvas();c.style.cssText='width:100%;max-width:300px;border-radius:12px;border:1px solid var(--bd)';
+    box.innerHTML='';box.appendChild(c);
+    var t=document.createElement('div');t.className='cs';t.style.cssText='margin-top:6px;word-break:break-all';t.textContent=FQ.url;box.appendChild(t);
+    q('fqBtns').style.display='flex';
+  }catch(e){box.innerHTML='<div class="cs">Could not make the QR code ('+esc(e.message||String(e))+').</div>'}
+}
+function fqCanvas(){
+  var n=FQ.qr.getModuleCount(),W=900,H=1180,qs=660,cell=Math.floor(qs/n),sz=cell*n,x0=(W-sz)/2,y0=250;
+  var c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textAlign='center';
+  g.fillStyle='#2d5f99';g.font='800 34px system-ui,sans-serif';g.fillText('RAPID PRO CLEAN',W/2,90);
+  g.fillStyle='#0a2540';g.font='800 64px system-ui,sans-serif';g.fillText('How did we do?',W/2,170);
+  if(FQ.name&&FQ.name!=='Rapid Pro Clean'){g.fillStyle='#5b6776';g.font='600 32px system-ui,sans-serif';g.fillText(FQ.name.length>40?FQ.name.slice(0,39)+'…':FQ.name,W/2,215)}
+  g.fillStyle='#000';for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(FQ.qr.isDark(r,k))g.fillRect(x0+k*cell,y0+r*cell,cell,cell);
+  g.fillStyle='#0a2540';g.font='600 34px system-ui,sans-serif';g.fillText('Scan with your phone camera',W/2,y0+sz+80);
+  g.fillStyle='#5b6776';g.font='500 28px system-ui,sans-serif';g.fillText('It takes less than a minute. Thank you!',W/2,y0+sz+125);
+  return c;
+}
+function fqFile(){return 'Feedback_QR_'+FQ.name.replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'_')+'.png'}
+function fqBlob(){return new Promise(function(res){fqCanvas().toBlob(function(b){res(b)},'image/png')})}
+async function fqSave(){if(!FQ.url)return;var b=await fqBlob();if(b){rxSaveBlob(b,fqFile());toast('QR picture saved ✅')}}
+async function fqCopy(){if(!FQ.url)return;try{await navigator.clipboard.writeText(FQ.url);toast('Link copied ✅')}catch(e){window.prompt('Copy this link:',FQ.url)}}
+async function fqShare(){
+  if(!FQ.url)return;var msg='We would love your feedback on our cleaning'+(FQ.name!=='Rapid Pro Clean'?' at '+FQ.name:'')+'. It takes less than a minute: ';
+  try{var b=await fqBlob(),f=b&&new File([b],fqFile(),{type:'image/png'});
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:msg+FQ.url});return}
+    if(navigator.share){await navigator.share({title:'Rapid Pro Clean feedback',text:msg,url:FQ.url});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  fqCopy();
+}
+// ═══ v158: CHEMICALS REGISTER (admin) ═══
+function chReview(c){if(!c.sds_date)return '';var d=String(c.sds_date).slice(0,10);return (+d.slice(0,4)+5)+d.slice(4)}
+function chJts(c){return (allJobTypes||[]).filter(function(j){return (j.chemical_ids||[]).indexOf(c.id)>-1}).map(function(j){return j.name})}
+function chRegDraw(){
+  var el=q('chReg');if(!el)return;
+  if(!CH.list.length){el.innerHTML='';return}
+  var ok='<span style="color:#1e7a34;font-weight:800">✓</span>',no='<span style="color:#b3261e;font-weight:800">✗</span>';
+  var sds=function(c){var o=chSdsOld(c),t={missing:['Missing','#f7b8b4','#a3221a'],nodate:['No date','#ffe58a','#7a5a00'],old:['Over 5 yrs','#f7b8b4','#a3221a'],'':['Current','#d9f2e0','#1e7a34']}[o];return '<span style="background:'+t[1]+';color:'+t[2]+';border-radius:6px;padding:1px 6px;font-weight:800;white-space:nowrap">'+t[0]+'</span>'};
+  var th=function(t){return '<th style="background:#f3f5f8;padding:6px 5px;border-bottom:1px solid var(--bd);white-space:nowrap;font-size:10.5px">'+t+'</th>'};
+  var td=function(t,c){return '<td style="padding:6px 5px;border-bottom:1px solid var(--bd);text-align:'+(c?'center':'left')+';vertical-align:top">'+t+'</td>'};
+  el.innerHTML='<div class="sl" style="margin-top:16px">📋 Chemicals register (admin)</div><div class="cs" style="margin:-4px 0 6px">Every chemical at a glance. Swipe sideways for all columns. Tap a name to edit.</div>'
+    +'<button class="btn nv" style="margin:0 0 8px" onclick="chRegXls()">⬇ Download register (Excel)</button>'
+    +'<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:#fff"><table style="border-collapse:separate;border-spacing:0;font-size:11px;min-width:100%"><tr>'
+    +'<th style="position:sticky;left:0;z-index:2;background:#f3f5f8;padding:6px 5px;border-bottom:1px solid var(--bd);text-align:left;min-width:96px;font-size:10.5px">Chemical</th>'
+    +th('SDS')+th('Issued')+th('Review by')+th('Label')+th('Dilution')+th('PPE')+th('First aid')+th('Never mix')+th('Job Types')+'</tr>'
+    +CH.list.map(function(c){var J=chJts(c),rv=chReview(c);
+      return '<tr><td onclick="chEdit('+c.id+')" style="position:sticky;left:0;z-index:1;background:#fff;padding:6px 5px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:800;color:var(--nv2);cursor:pointer;max-width:110px;word-break:break-word">'+esc(c.name)+'</td>'
+        +td(sds(c),1)+td(c.sds_date?esc(fmtDate(c.sds_date)):'—',1)+td(rv?esc(fmtDate(rv)):'—',1)
+        +td(c.label_url?ok:no,1)+td(c.dilution?ok:no,1)+td(c.ppe?ok:no,1)+td(c.first_aid?ok:no,1)+td(c.never_mix?ok:'—',1)
+        +td(J.length?esc(J.join(', ')):'<span style="color:var(--t3)">none</span>')+'</tr>'}).join('')
+    +'</table></div>';
+}
+function chRegXls(){
+  var H=function(a){return a.map(function(t){return {t:t,s:1}})},C=function(t,st){return {t:String(t==null?'':t),s:st||2}};
+  var rows=[H(['Chemical','Type','What it is for','Do NOT use on','Dilution','PPE','First aid','Never mix with','SDS status','SDS issued','SDS review by','Label photo','Job Types','Notes','Last updated by'])];
+  CH.list.forEach(function(c){var o=chSdsOld(c),rv=chReview(c);
+    rows.push([C(c.name),C(c.ctype||''),C(c.purpose||''),C(c.not_on||''),C(c.dilution||'',c.dilution?2:4),C(c.ppe||'',c.ppe?2:4),C(c.first_aid||'',c.first_aid?2:4),C(c.never_mix||''),
+      C({missing:'Missing',nodate:'No date',old:'Over 5 years old','':'Current'}[o],o?4:3),C(c.sds_date?fmtDate(c.sds_date):''),C(rv?fmtDate(rv):''),C(c.label_url?'Yes':'No',c.label_url?3:4),C(chJts(c).join(', ')),C(c.notes||''),C(c.updated_by||'')])});
+  rxSaveBlob(rxBook([{name:'Chemicals register',rows:rows,w:[22,14,28,24,16,18,28,18,14,13,14,10,26,24,16]}]),'RapidProClean_Chemicals_Register_'+todayStr()+'.xlsx');
+  toast('Register downloaded ✅');
+}
 // ═══ v156: CHEMICALS & SDS ═══
 // rpc_chemicals: admins edit, every logged-in person reads. Files go to rpc-photos/chemicals/ (label photo kept at report quality, SDS PDF as uploaded).
 var CH={list:[],loaded:false,err:false,q:'',edit:0};
@@ -7315,12 +7416,13 @@ async function chRender(){
   el.innerHTML='<div class="loader"><div class="spin"></div>Loading...</div>';
   await chLoad(true);
   if(CH.err){el.innerHTML='<div class="card" style="padding:14px;font-size:13px">'+(CU&&CU.is_admin?'The Chemicals list needs the v156 SQL first.':'The Chemicals list is not set up yet.')+'</div>';return}
-  var adm=CU&&CU.is_admin,h='<div class="sl" style="margin-top:4px">🧪 Chemicals &amp; Safety Data Sheets</div>';
+  var adm=CU&&CU.is_admin,h=(adm?'<button class="btn sc" style="margin:0 0 8px" onclick="chBack()">← Back to Admin</button>':'')+'<div class="sl" style="margin-top:4px">🧪 Chemicals &amp; Safety Data Sheets</div>';
   h+='<div class="cs" style="margin:-4px 0 8px">Not sure which chemical to use or how much? Tap a chemical. If in doubt, ask the office before using it.</div>';
   if(adm){var bad=CH.list.filter(function(c){return chSdsOld(c)}).length;
     h+='<button class="btn tl" style="margin:0 0 8px" onclick="chEdit(0)">+ Add chemical</button>'+(bad?'<div style="background:#FFF4C2;border:1px solid #f0d060;color:#7a5a00;border-radius:var(--rs);padding:8px 12px;margin:0 0 8px;font-size:12px;font-weight:700">⚠ '+bad+' chemical'+(bad===1?' needs':'s need')+' an SDS added or updated (missing, no date, or over 5 years old).</div>':'')}
   h+='<input class="mi" id="chQ" type="text" placeholder="🔍 Search chemicals, use or surface…" value="'+esc(CH.q)+'" oninput="CH.q=this.value;chList()" style="margin-bottom:8px;font-size:16px"><div id="chL"></div>';
-  el.innerHTML=h;chList();
+  if(adm)h+='<div id="chReg"></div>';
+  el.innerHTML=h;chList();if(adm){try{await ensureJobTypes(true)}catch(e){}chRegDraw()}
 }
 function chList(){
   var el=q('chL');if(!el)return;var qv=(CH.q||'').trim().toLowerCase(),adm=CU&&CU.is_admin;
@@ -7380,6 +7482,7 @@ async function chDel(){
   if(!CH.edit||!confirm('Delete this chemical? It is also removed from any Job Types it is linked to.'))return;
   try{var r=await db.from('rpc_chemicals').delete().eq('id',CH.edit);if(r.error)throw r.error;closeM('ChEM');toast('Chemical deleted');await chLoad(true);chRender()}catch(e){toast('Error: '+(e.message||e))}
 }
+function chBack(){goPage('admin');setTimeout(function(){try{adTab('jt')}catch(e){}},80)}
 var _chGo=goPage;goPage=function(p){var r=_chGo.apply(this,arguments);try{if(p==='chem')chRender()}catch(e){}return r};
 // ---- Job Types: link chemicals ----
 var _chJt=openJt;openJt=function(id){
@@ -7534,7 +7637,7 @@ function suDrawAll(){
   (allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived}).forEach(function(s){
     var row=q('stR_'+s.id);if(!row)return;
     var I=suItems(s),n=I.filter(function(x){return x.ok}).length,tot=I.length;
-    var cl=row.querySelector('.cl');if(cl){var old=cl.querySelector('.suC');if(old)old.remove();if(n<tot){var sp=document.createElement('span');sp.className='suC';sp.style.cssText='margin-left:6px;font-size:10px;font-weight:800;color:#b34700;background:#fff1de;border-radius:8px;padding:1px 6px';sp.textContent='Setup '+n+'/'+tot;cl.appendChild(sp)}}
+    var cl=row.querySelector('.cl');if(cl){var old=cl.querySelector('.suC');if(old)old.remove();if(false&&n<tot){var sp=document.createElement('span');sp.className='suC';sp.style.cssText='margin-left:6px;font-size:10px;font-weight:800;color:#b34700;background:#fff1de;border-radius:8px;padding:1px 6px';sp.textContent='Setup '+n+'/'+tot;cl.appendChild(sp)}}
     var box=q('suS_'+s.id);if(!box){box=document.createElement('div');box.id='suS_'+s.id;var cp=q('cpS_'+s.id);if(cp&&cp.parentNode)cp.parentNode.insertBefore(box,cp);else return}
     box.innerHTML=n<tot?'<div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:#fff8ec;border:1px solid #f3d9a8"><div style="font-size:12px;font-weight:800;color:#7a5a00;margin-bottom:3px">New staff setup '+n+'/'+tot+'</div>'
       +I.map(function(x){return '<div onclick="'+(x.ok?'':'event.stopPropagation();suGo(\''+x.k+'\','+s.id+')')+'" style="font-size:12px;padding:2px 0;'+(x.ok?'color:#1e7a34':'color:#b3261e;cursor:pointer;font-weight:700')+'">'+(x.ok?'✓ ':'✗ ')+esc(x.t)+(x.ok?'':' ›')+'</div>'}).join('')+'</div>':'';
@@ -7798,7 +7901,7 @@ function fbForm(){
   var st='';for(var i=1;i<=5;i++)st+='<button onclick="fbStar('+i+')" id="fbS'+i+'" style="font-size:38px;background:none;border:none;cursor:pointer;padding:2px 4px;color:#d0d7e0">★</button>';
   b.innerHTML=(brand?'<div style="font-size:13px;font-weight:800;letter-spacing:.6px;color:#2d5f99;text-transform:uppercase">'+esc(brand)+'</div>':'')
     +'<div style="font-size:22px;font-weight:800;color:#0a2540;margin:6px 0 4px">How did we do?</div>'
-    +'<div style="font-size:14px;color:#5b6776;margin-bottom:14px">'+esc(I.site||'')+(I.date?' · '+esc(fmtDate(I.date)):'')+(I.visit?' · '+esc(I.visit):'')+'</div>'
+    +'<div style="font-size:14px;color:#5b6776;margin-bottom:14px">'+(fqPerm(I.visit,I.date)?(I.site==='General'?'':esc(I.site||'')):esc(I.site||'')+(I.date?' · '+esc(fmtDate(I.date)):'')+(I.visit?' · '+esc(I.visit):''))+'</div>'
     +'<div style="text-align:center;margin-bottom:12px">'+st+'</div>'
     +'<textarea id="fbCm" rows="4" maxlength="1000" placeholder="Comments (optional)" style="width:100%;box-sizing:border-box;border:1.5px solid #d0d7e0;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;margin-bottom:10px"></textarea>'
     +'<input id="fbNm" type="text" maxlength="80" placeholder="Your name (optional)" style="width:100%;box-sizing:border-box;border:1.5px solid #d0d7e0;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;margin-bottom:12px">'
@@ -7810,7 +7913,7 @@ async function fbSend(){
   if(!FB.stars){q('fbErr').textContent='Please tap the stars to choose a rating.';return}
   var b=q('fbGo');b.disabled=true;b.textContent='Sending…';
   try{var r=await db.rpc('rpc_feedback_submit',{p_token:FB.tk,p_rating:FB.stars,p_comment:q('fbCm').value.trim()||null,p_name:q('fbNm').value.trim()||null});
-    if(r.error||r.data!=='ok'){b.disabled=false;b.textContent='Send feedback';q('fbErr').textContent=(r.data==='limit')?'Thank you, feedback for this visit has already been received.':'Could not send. Please try again.';return}
+    if(r.error||r.data!=='ok'){b.disabled=false;b.textContent='Send feedback';q('fbErr').textContent=(r.data==='limit')?(fqPerm(FB.info&&FB.info.visit,FB.info&&FB.info.date)?'Thank you, we have received a lot of feedback today. Please try again tomorrow.':'Thank you, feedback for this visit has already been received.'):'Could not send. Please try again.';return}
     q('fbBody').innerHTML='<div style="text-align:center;padding:20px 0"><div style="font-size:44px">🙏</div><div style="font-size:20px;font-weight:800;color:#0a2540;margin-top:8px">Thank you!</div><div style="font-size:14px;color:#5b6776;margin-top:6px">Your feedback has been sent.</div></div>';
   }catch(e){b.disabled=false;b.textContent='Send feedback';q('fbErr').textContent='Could not send. Please check your internet.'}
 }
@@ -7820,14 +7923,14 @@ async function fbAdmin(){
   openM('FbAM');var el=q('fbAL');el.innerHTML='<div class="cs">Loading…</div>';
   try{var r=await db.from('rpc_feedback').select('*').order('created_at',{ascending:false}).limit(300);
     if(r.error){el.innerHTML='<div class="cs">Client feedback needs the v145 SQL.</div>';return}
-    var L=r.data||[];if(!L.length){el.innerHTML='<div class="cs">No feedback yet. Tick "⭐ Add a client feedback QR code" when you download a job photo report.</div>';return}
+    var L=r.data||[];if(!L.length){el.innerHTML='<div class="cs">No feedback yet. Tick "⭐ Add a client feedback QR code" when you download a job photo report, or send a 📱 Feedback QR code.</div>';return}
     var by={};L.forEach(function(f){(by[f.site||'?']=by[f.site||'?']||[]).push(f)});
     var all=L.reduce(function(a,f){return a+f.rating},0)/L.length;
     var stars=function(n){var t='';for(var i=1;i<=5;i++)t+=i<=n?'★':'☆';return t};
     var h='<div class="card" style="padding:10px 12px;margin-bottom:8px"><b>Overall: '+(Math.round(all*10)/10)+' / 5</b> <span class="cs">from '+L.length+' repl'+(L.length===1?'y':'ies')+'</span></div>';
     Object.keys(by).sort(azN).forEach(function(site){var F=by[site],av=F.reduce(function(a,f){return a+f.rating},0)/F.length;
       h+='<div class="sl" style="margin-top:8px">'+esc(site)+' · '+(Math.round(av*10)/10)+' / 5 ('+F.length+')</div><div class="card" style="padding:4px 12px">'
-        +F.map(function(f){return '<div style="padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px"><span style="color:#f5a623;font-size:15px">'+stars(f.rating)+'</span> <span class="cs">'+esc(fmtDate(String(f.created_at).slice(0,10)))+(f.visit_date?' · visit '+esc(fmtDate(f.visit_date)):'')+(f.client_name?' · '+esc(f.client_name):'')+'</span>'+(f.comment?'<div style="margin-top:2px">'+esc(f.comment)+'</div>':'')+'</div>'}).join('')+'</div>'});
+        +F.map(function(f){return '<div style="padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px"><span style="color:#f5a623;font-size:15px">'+stars(f.rating)+'</span> <span class="cs">'+esc(fmtDate(String(f.created_at).slice(0,10)))+fqKind(f)+(f.client_name?' · '+esc(f.client_name):'')+'</span>'+(f.comment?'<div style="margin-top:2px">'+esc(f.comment)+'</div>':'')+'</div>'}).join('')+'</div>'});
     el.innerHTML=h;
   }catch(e){el.innerHTML='<div class="cs">Could not load.</div>'}
 }
@@ -12320,4 +12423,6 @@ async function publishShift(id){
   <button class="btn sc" onclick="closeM('CplM')">Cancel</button>
 </div></div>
 </body>
+<!-- v159: staff list Setup tag hidden; checklist box inside kept -->
+<!-- v160: permanent Feedback QR code (General or per site) in Client feedback; Save picture / Copy link / Share; list labels Visit / Site QR / General (needs v160 SQL) -->
 </html>
