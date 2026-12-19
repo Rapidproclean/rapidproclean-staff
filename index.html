@@ -6,6 +6,22 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v145.0 — v144 + optional client feedback QR code in the job photo report (tick in PDF Report Options, off by default); client scans → simple feedback page (no login): 1–5 stars, comment, optional name; every reply rings the admin bell; Admin → Sites → ⭐ Client feedback list with averages (needs SQL: rpc_feedback_links, rpc_feedback, rpc_feedback_info, rpc_feedback_submit) -->
+<!-- v144.0 — v143 + tomorrow's van card on staff Home (driver: "Tomorrow you are driving … pick it up from …"; others: "… is bringing the van"); 6pm bell the night before is a database job (needs SQL: rpc_van_pickup, rpc_van_reminders, pg_cron) -->
+<!-- v143.0 — v142 + Monthly van report (Admin → Vans → 📊 Van report): per van trips, drivers, km, checks done / not done, problems, damage with photos, incident reports, rego/insurance/service dates; PDF and Excel (no SQL) -->
+<!-- v142.0 — v141 + status tags on each job in Jobs & Auto-Roster: Not planned / places empty / drafts to publish / all published / finished (no SQL) -->
+<!-- v141.0 — v140 + 💡 Ideas on empty places (review page): another day nearby with enough staff free, a start time up to 2 hours earlier/later, or fewer staff with longer hours (time-window jobs); tap Use to apply (no SQL) -->
+<!-- v140.0 — v139 + "hours within a window" jobs: Total work hours tick (split between staff; if not enough staff, fewer people do longer shifts), 30-min break built in for shifts over 5 hours, window preset buttons (needs SQL: rpc_jobs.total_hours, add_break) -->
+<!-- v139.0 — v138 + Open shift offers: 🙋 Offer on empty places (review page and Roster gaps) sends the shift to chosen staff who have the skills and are free; staff reply "I can do it" or "Not this time" on Home; admin chooses (creates a draft) from Roster → Shift offers or the Action centre; others told when filled (needs SQL: rpc_shift_offers, rpc_offer_replies) -->
+<!-- v138.0 — v137 + Action centre on Admin Home (late sign-ins, leave and availability requests, open safety reports, van checks / incident reports not sent, staff documents, vans due, drafts not published, empty places this week; tap to go there) (no SQL) -->
+<!-- v137.0 — v136 + van check: new question (accident / near miss / incident), damage or incident opens the Incident Report pre-filled (type, site, driver, van rego, damage, van photos), bell + Home reminder if not sent, linked in van history; check also on Travel to next site; skipped when the same driver has the same van later that day (needs the combined van-check SQL) -->
+<!-- v136.0 — v135 + Week check before publishing (Admin → Roster → Roster check): shifts and unpublished drafts, empty places, each staff member's hours (this week, last 2 weeks vs limit), staff with no shifts; buttons to Select drafts to publish and Roster gaps (no SQL) -->
+<!-- v135.0 — v134 + van check at sign-out (driver only: tyres, lights, fuel, inside clean, damage with photo, km, where the van is left, notes); admin bell for problems or a check not done; staff Home reminder until done; Vans tab shows last check, km, where the van is, and check history (needs SQL: table rpc_van_checks) -->
+<!-- v134.0 — v133 + Van week view in Admin → Vans (Mon–Sun grid: where each van is, when and who drives, or Free; drafts dashed, published solid; tap to open the shift; week arrows) (no SQL) -->
+<!-- v133.0 — v132 + Shuffle on the review page: tick sites to re-plan (others locked), the app tries many arrangements (staff between sites, start times inside time windows, flexible days, drivers/vans) and keeps the one with the fewest empty places, then fewest warnings, then fewest changes; changed shifts marked; Back to previous plan (10 steps). Fix: Edit job re-plan and flexible days now see vans already booked (no SQL) -->
+<!-- v132.0 — v131 + vans on jobs and shifts: pick vans and drivers needed on a job, Auto-Roster picks drivers (Has car/van + current licence) and pairs them with free vans (never one van at two places at once), van picker on the review page, Assign Shift and Edit Shift (warnings only), driver sees "You are driving", others see "with van" under Working with, van tag on the admin Roster (needs SQL: rpc_jobs.van_ids/drivers_needed, rpc_shifts.van_id/van_label/is_driver) -->
+<!-- v131.0 — v130 + Vans list (Admin → Vans tab: rego, insurance and service dates, colour tracker, Admin Home banner and bell 30 days before due; admins only; needs SQL: table rpc_vans). Fix: Staff Hub documents grid headings now follow the v130 order -->
+<!-- v130.0 — v129 + staff document tracker: Training & Assessment Form removed, Induction and Uniform moved after Emergency contact and before Passport/ID (no SQL) -->
 <!-- v129.0 — v128 + admin Photos: photos hidden under each date (Report, Delete and Visits list only), "Show photos" button to open the grid when something needs fixing (no SQL) -->
 <!-- v128.0 — v127 + staff see their team's photos (colleagues on the same site, date and overlapping times) view-only in the Before & After Photos sheet (needs SQL: function rpc_team_photos) -->
 <!-- v127.0 — v126 + Photos: each job date lists its Visits (same site, same date, overlapping shift times) with its own PDF report and delete (no SQL) -->
@@ -286,7 +302,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   </div>
 </div>
 <!-- PAGES -->
-<div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
+<div class="pg" id="p-home"><div id="HzBanH"></div><div id="CpMine"></div><div id="VnHome"></div><div id="VcMine"></div><div id="AcBox"></div><div id="OfMine"></div><div id="TvMine"></div><div id="PLBan"></div><div id="HC"><div class="loader"><div class="spin"></div>Loading...</div></div></div>
 <div class="pg" id="p-me"><div id="PfTop"></div><div id="AvMine"></div><div id="PfRost"></div><div id="SkMine"></div><div id="PfDocs"></div></div>
 <div class="pg" id="p-roster">
   <div class="sl">Roster</div>
@@ -451,6 +467,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <button class="btn sc" style="margin:0 0 12px" onclick="rvBack()">← Back to Jobs</button>
   <div class="sl" style="font-size:13px;letter-spacing:.5px">Review before saving</div>
   <div class="card" id="rvSum" style="padding:12px 14px;margin-bottom:10px"></div>
+  <div id="sfBar" style="display:flex;gap:6px;margin-bottom:10px"></div>
   <div id="rvBody"></div>
   <div id="rvGo" style="margin-top:6px">
     <button class="btn tl" id="rvB1" onclick="rvSave(false)">Save as drafts</button>
@@ -470,6 +487,74 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="cs" id="swS" style="margin-bottom:6px"></div>
   <div id="swL" style="max-height:52vh;overflow-y:auto;margin-bottom:10px"></div>
   <button class="btn sc" onclick="closeM('SwM')">Cancel</button>
+</div></div>
+<div class="mov" id="VpM"><div class="msh"><div class="mh"></div><div class="mt" id="vpT">Van</div>
+  <div class="cs" id="vpS" style="margin-bottom:6px"></div>
+  <div id="vpL" style="max-height:52vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('VpM')">Cancel</button>
+</div></div>
+<div class="mov" id="ShfM"><div class="msh"><div class="mh"></div><div class="mt">🔀 Shuffle to fill gaps</div>
+  <div class="cs" style="margin-bottom:8px;line-height:1.5">Tick the sites the app may change. Unticked sites stay exactly as they are (locked). The app tries many arrangements: moving staff between the ticked sites, moving start times of "hours within a window" jobs, picking other days on flexible-days jobs, and pairing drivers and vans again. It keeps the plan with the fewest empty places, then the fewest warnings, then the fewest changes. Fixed start/finish times are never changed. Changes you made by hand on ticked sites are replaced.</div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><button class="ebtn" onclick="sfAll(true)">Tick all</button><button class="ebtn" onclick="sfAll(false)">Untick all</button></div>
+  <div id="sfList" style="max-height:45vh;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px"></div>
+  <button class="btn tl" id="sfGo" onclick="sfRun()">🔀 Shuffle now</button>
+  <button class="btn sc" onclick="closeM('ShfM')">Cancel</button>
+</div></div>
+<div class="mov" id="VcM"><div class="msh"><div class="mh"></div><div class="mt">🚐 Van check</div>
+  <div class="cs" id="vcHead" style="margin-bottom:8px"></div>
+  <div class="mlbl">Tyres</div><select class="msel" id="vcTy"><option value="">Choose…</option><option value="ok">OK</option><option value="not_ok">Not OK</option></select>
+  <div class="mlbl">Lights</div><select class="msel" id="vcLi"><option value="">Choose…</option><option value="ok">OK</option><option value="not_ok">Not OK</option></select>
+  <div class="mlbl">Fuel</div><select class="msel" id="vcFu"><option value="">Choose…</option><option>Full</option><option>3/4</option><option>1/2</option><option>1/4</option><option>Low</option></select>
+  <div class="mlbl">Inside clean</div><select class="msel" id="vcCl"><option value="">Choose…</option><option value="ok">OK</option><option value="not_ok">Not OK</option></select>
+  <div class="mlbl">Any damage?</div><select class="msel" id="vcDm" onchange="vcDmUI()"><option value="">Choose…</option><option value="no">No</option><option value="yes">Yes</option></select>
+  <div id="vcDmBox" style="display:none">
+    <textarea class="mta" id="vcDmN" placeholder="What is damaged and where?" style="min-height:55px"></textarea>
+    <div class="cs">Photo of the damage (required)</div>
+    <input class="mi" id="vcPh" type="file" accept="image/*" multiple onchange="vcPhUI()">
+    <div class="cs" id="vcPhN" style="margin:-4px 0 8px"></div>
+  </div>
+  <div class="mlbl">Any accident, near miss or incident with the van today?</div><select class="msel" id="vcIn"><option value="">Choose…</option><option value="no">No</option><option value="yes">Yes</option></select>
+  <div class="mlbl">Km on the odometer</div><input class="mi" id="vcKm" type="number" inputmode="numeric" placeholder="e.g. 123456">
+  <div class="mlbl">Where is the van left?</div><select class="msel" id="vcLf" onchange="q('vcLfN').style.display=this.value==='other'?'':'none'"><option value="">Choose…</option><option value="office">Office</option><option value="home">Driver's home</option><option value="other">Other</option></select>
+  <input class="mi" id="vcLfN" type="text" placeholder="Where? e.g. Westfield School car park" style="display:none;font-size:16px">
+  <div class="mlbl">Notes (optional)</div><textarea class="mta" id="vcNt" placeholder="Anything the office should know" style="min-height:50px"></textarea>
+  <div id="vcErr" style="font-size:12px;color:var(--rd);font-weight:700;margin-bottom:8px"></div>
+  <button class="btn tl" id="vcGo" onclick="vcSubmit()">Save van check</button>
+  <button class="btn sc" onclick="vcLater()">Do it later</button>
+</div></div>
+<div class="mov" id="VhM"><div class="msh"><div class="mh"></div><div class="mt" id="vhT">Van checks</div>
+  <div id="vhL" style="max-height:60vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('VhM')">Close</button>
+</div></div>
+<div class="mov" id="WkM"><div class="msh"><div class="mh"></div><div class="mt">✅ Week check</div>
+  <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><div id="wkT" style="font-size:13px;font-weight:800;color:var(--nv);flex:1"></div><button class="ebtn" onclick="wkNav(-1)">◀</button><button class="ebtn" onclick="wkNav(0)">This week</button><button class="ebtn" onclick="wkNav(1)">▶</button></div>
+  <div id="wkB" style="max-height:62vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('WkM')">Close</button>
+</div></div>
+<div class="mov" id="OfM"><div class="msh"><div class="mh"></div><div class="mt">🙋 Offer this shift to staff</div>
+  <div class="cs" id="ofHead" style="margin-bottom:8px"></div>
+  <div class="mrow"><div style="flex:1"><div class="cs">Start</div><input class="mi" id="ofS" type="time"></div><div style="flex:1"><div class="cs">Finish</div><input class="mi" id="ofE" type="time"></div><div style="flex:.7"><div class="cs">Places</div><input class="mi" id="ofN" type="number" min="1"></div></div>
+  <div class="mlbl">Note for staff (optional)</div><input class="mi" id="ofNt" type="text" placeholder="e.g. Carpet steam clean, school holidays" style="font-size:16px">
+  <div class="mlbl">Send to</div>
+  <div class="cs" style="margin:-4px 0 6px">Ticked = has the skills and is free. "Possible" people are unticked; tick them if you want to ask them too. Staff cannot book themselves: you choose from the replies.</div>
+  <div id="ofL" style="max-height:38vh;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px"></div>
+  <button class="btn tl" id="ofGo" onclick="ofSend()">Send offer</button>
+  <button class="btn sc" onclick="closeM('OfM')">Cancel</button>
+</div></div>
+<div class="mov" id="OfAM"><div class="msh"><div class="mh"></div><div class="mt">🙋 Shift offers</div>
+  <div id="ofAL" style="max-height:64vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('OfAM')">Close</button>
+</div></div>
+<div class="mov" id="VrM"><div class="msh"><div class="mh"></div><div class="mt">📊 Monthly van report</div>
+  <div class="mlbl">Month</div><input class="mi" id="vrMo" type="month">
+  <div class="cs" id="vrMsg" style="margin-bottom:8px"></div>
+  <button class="btn tl" id="vrPdfB" onclick="vrRun('pdf')">Download PDF (with damage photos)</button>
+  <button class="btn nv" id="vrXlsB" onclick="vrRun('xls')">Download Excel</button>
+  <button class="btn sc" onclick="closeM('VrM')">Close</button>
+</div></div>
+<div class="mov" id="FbAM"><div class="msh"><div class="mh"></div><div class="mt">⭐ Client feedback</div>
+  <div id="fbAL" style="max-height:64vh;overflow-y:auto;margin-bottom:10px"></div>
+  <button class="btn sc" onclick="closeM('FbAM')">Close</button>
 </div></div>
 <div class="mov" id="QaM"><div class="msh"><div class="mh"></div><div class="mt">Quick add sites</div>
   <datalist id="qaSites"></datalist>
@@ -513,6 +598,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <button id="adT_trk" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('trk')">Staff Hub</button>
     <button id="adT_site" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('site')">Sites</button>
     <button id="adT_jt" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('jt')">Job Types</button>
+    <button id="adT_van" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('van')">Vans</button>
     <button id="adT_rost" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('rost')">Roster</button>
     <button id="adT_tools" style="flex:1 0 auto;white-space:nowrap;padding:10px 12px" onclick="adTab('tools')">Tools</button>
   </div>
@@ -523,9 +609,20 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div class="cs" id="adN_staff" style="margin-bottom:8px"></div>
     <div class="card" id="StaffList"></div>
   </div>
+  <div id="adP_van" style="display:none">
+    <div id="VnBan"></div>
+    <button class="btn tl" style="margin:0 0 8px" onclick="vnEdit(0)">+ Add Van</button>
+    <button class="btn nv" style="margin:0 0 8px" onclick="vrOpen()">📊 Van report (month)</button>
+    <div class="cs" id="VnSum" style="margin-bottom:8px"></div>
+    <div id="VwBox" style="margin-bottom:10px"></div>
+    <div class="card" id="VnList"><div class="cs" style="padding:10px">Loading…</div></div>
+    <div class="cs" style="margin:6px 2px 0">Colours: <b style="color:#1e7a34">green</b> OK · <b style="color:#7a5a00">yellow</b> due within 30 days · <b style="color:#a3221a">red</b> overdue · <b style="color:#7b8794">grey</b> not entered. Blank details are fine; fill them in when you have them.</div>
+    <div style="height:150px"></div>
+  </div>
   <div id="adP_site" style="display:none">
     <input class="mi" id="siSq" type="text" placeholder="🔍 Search sites…" oninput="adF('site')" style="margin-bottom:8px;font-size:16px">
     <button class="btn nv" style="margin:0 0 8px" onclick="openAddSite()">+ Add Job Site</button>
+    <button class="btn sc" style="margin:0 0 8px" onclick="fbAdmin()">⭐ Client feedback</button>
     <div class="cs" id="adN_site" style="margin-bottom:8px"></div>
     <div id="siMiss"></div>
     <div class="card" id="SiteList"></div>
@@ -542,6 +639,8 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
     <div class="sl" style="margin-top:18px">Jobs &amp; Auto-Roster</div>
     <button class="btn nv" onclick="openJobs()">📋 Jobs &amp; Auto-Roster</button>
     <div class="sl" style="margin-top:18px">Roster check</div>
+    <button class="btn nv" onclick="wkOpen()">✅ Week check before publishing</button>
+    <button class="btn nv" onclick="ofAdmin()">🙋 Shift offers</button>
     <button class="btn nv" onclick="openGaps()">🕳️ Roster gaps</button>
     <div class="sl" style="margin-top:18px">Holidays</div>
     <button class="btn nv" onclick="openPhol()">📅 Public holidays</button>
@@ -748,12 +847,20 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <select class="msel" id="jbTm" onchange="jbMode()"><option value="fixed">Start and finish times</option><option value="hours">Number of hours (within a window)</option></select>
   <div id="jbFix"><div class="mrow"><div style="flex:1"><div class="cs">Start</div><input class="mi" id="jbS" type="time" oninput="jxTimeAuto()"></div><div style="flex:1"><div class="cs">Finish</div><input class="mi" id="jbE" type="time" oninput="JXA.e=false"></div></div>
     <div style="display:flex;gap:4px;margin:-4px 0 8px"><button class="ebtn" onclick="jbPreset('am')">Morning 6–9am</button><button class="ebtn" onclick="jbPreset('pm')">Evening 5–9pm</button><span class="cs" style="align-self:center">(then change the times)</span></div></div>
-  <div id="jbHrs" style="display:none"><div class="cs">Hours needed</div><input class="mi" id="jbH" type="number" min="0.5" step="0.5" placeholder="e.g. 4" oninput="JXA.h=false"><div class="mrow"><div style="flex:1"><div class="cs">Earliest start</div><input class="mi" id="jbWS" type="time"></div><div style="flex:1"><div class="cs">Latest finish</div><input class="mi" id="jbWE" type="time"></div></div></div>
+  <div id="jbHrs" style="display:none"><div class="cs" id="twLab">Hours needed (each person)</div><input class="mi" id="jbH" type="number" min="0.5" step="0.5" placeholder="e.g. 4" oninput="JXA.h=false;twUI()">
+  <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:-4px 0 4px"><input type="checkbox" id="twTot" onchange="twUI()" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"> This is the TOTAL work for the job (split between the staff)</label>
+  <div class="cs" id="twInfo" style="margin:0 0 8px"></div><div class="mrow"><div style="flex:1"><div class="cs">Earliest start</div><input class="mi" id="jbWS" type="time"></div><div style="flex:1"><div class="cs">Latest finish</div><input class="mi" id="jbWE" type="time"></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 8px"><button class="ebtn" onclick="twWin('07:00','17:00')">School day 7–5</button><button class="ebtn" onclick="twWin('09:00','17:00')">Business 9–5</button><button class="ebtn" onclick="twWin('17:00','22:00')">After hours 5–10pm</button><button class="ebtn" onclick="twWin('08:00','18:00')">Weekend 8–6</button></div>
+  <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:0 0 10px"><input type="checkbox" id="twBrk" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"> Add a 30-min unpaid break to shifts over 5 hours (the shift is made 30 min longer)</label></div>
   <div class="mlbl">Staff needed</div><input class="mi" id="jbN" type="number" min="1" placeholder="1" oninput="JXA.n=false">
   <div class="cs" style="margin:-2px 0 4px">Different number on some days? Fill in only those days (empty = use the number above).</div>
   <div style="display:flex;gap:4px;margin-bottom:10px"><div style="flex:1;text-align:center"><div class="cs">Mon</div><input id="jbSD1" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Tue</div><input id="jbSD2" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Wed</div><input id="jbSD3" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Thu</div><input id="jbSD4" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Fri</div><input id="jbSD5" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sat</div><input id="jbSD6" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sun</div><input id="jbSD7" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div></div>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="jbLd" style="width:18px;height:18px;accent-color:var(--nv2)">Needs a team leader</label>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:12px"><input type="checkbox" id="jbSolo" style="width:18px;height:18px;accent-color:var(--nv2)">One-person site (only staff who can work alone)</label>
+  <div class="mlbl">🚐 Vans (optional) <span id="jvN" style="font-weight:400;color:var(--t3)"></span></div>
+  <div id="jvList" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:8px;max-height:170px;overflow-y:auto"></div>
+  <div class="cs">Drivers needed</div><input class="mi" id="jvDrv" type="number" min="0" placeholder="Same as the number of vans">
+  <div class="cs" style="margin:-4px 0 12px">Drivers must have Has car/van ticked and a current Driver's licence in the tracker. Auto-Roster gives each driver a free van and never books one van at two places at the same time.</div>
   <div class="mlbl">Type of work (optional) <span id="jxJtN" style="font-weight:400;color:var(--t3)"></span></div>
   <input class="mi" id="jxJtQ" type="text" placeholder="🔍 Search type of work…" oninput="jtRender('jx')" style="margin-bottom:6px;font-size:16px">
   <div class="msel" id="jxJt" style="height:150px;overflow-y:auto;padding:4px"></div>
@@ -830,6 +937,25 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <button class="btn sc" onclick="dkSet(null)">No skill (remove the link)</button>
   <button class="btn sc" onclick="closeM('DkM')">Cancel</button>
 </div></div>
+<div class="mov" id="VnM"><div class="msh"><div class="mh"></div><div class="mt" id="vnTitle">Van</div>
+  <div class="cs">Van name *</div><input class="mi" id="vnName" type="text" placeholder="e.g. White Hiace" style="font-size:16px">
+  <div class="cs">Rego (plate)</div><input class="mi" id="vnRego" type="text" placeholder="e.g. 1ABC234" style="font-size:16px;text-transform:uppercase">
+  <div class="cs">Make / model</div><input class="mi" id="vnMake" type="text" placeholder="e.g. Toyota Hiace 2019" style="font-size:16px">
+  <div class="cs">Rego expiry</div><input class="mi" id="vnRegoEx" type="date">
+  <div class="cs">Insured?</div><select class="mi" id="vnIns"><option value="">Not entered</option><option value="yes">Yes</option><option value="no">No</option></select>
+  <div class="cs">Insurer</div><input class="mi" id="vnInsurer" type="text" placeholder="e.g. company name" style="font-size:16px">
+  <div class="cs">Insurance expiry</div><input class="mi" id="vnInsEx" type="date">
+  <div class="cs">Last service</div><input class="mi" id="vnSvcLast" type="date">
+  <div class="cs">Next service due (date)</div><input class="mi" id="vnSvcNext" type="date">
+  <div class="cs">Next service due (km)</div><input class="mi" id="vnSvcKm" type="number" inputmode="numeric" placeholder="e.g. 120000">
+  <div class="cs">Notes</div><textarea class="mi" id="vnNotes" rows="2" placeholder="Tracker, keys, anything useful" style="font-size:16px"></textarea>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0 6px"><input type="checkbox" id="vnAct" style="width:18px;height:18px"> In use (untick for a van that is sold or off the road; it then gets no alerts)</label>
+  <div class="cs" style="margin-bottom:10px">Changing a date restarts its 30-day reminder.</div>
+  <button class="btn tl" onclick="vnSave()">Save</button>
+  <button class="btn sc" id="vcHistB" onclick="vcHist(VN.edit)">🗒️ Van check history</button>
+  <button class="btn sc" id="vnDelB" onclick="vnDel()" style="color:#b3261e">Delete van</button>
+  <button class="btn sc" onclick="closeM('VnM')">Cancel</button>
+</div></div>
 <div class="mov" id="JxSkM"><div class="msh"><div class="mh"></div><div class="mt">Link a skill</div>
   <div class="cs" style="margin-bottom:8px">Type of work: <b id="jxSkT"></b>. Pick one of your existing skills, or create a new one below. It is linked to this type of work and ticked on this job. Staff for existing skills are managed on the Skills page.</div>
   <input class="mi" id="jxSkQ" type="text" placeholder="🔍 Search skills…" oninput="jxSkDraw()" style="margin-bottom:6px;font-size:16px">
@@ -882,6 +1008,10 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px"><button class="ebtn" onclick="openRepeat('assign')">🔁 Repeat on more dates</button><span id="repSum" style="font-size:12px;color:var(--t2)"></span><button class="ebtn" id="repClr" style="display:none" onclick="clearRepeat()">Clear</button></div>
   <div class="mlbl">Shift Times</div>
   <div class="mrow"><input class="mi" id="shS" type="time"><input class="mi" id="shE" type="time"></div>
+  <div class="mlbl">🚐 Van (optional)</div>
+  <select class="msel" id="shVan" onchange="jvShWarn()"><option value="">No van</option></select>
+  <select class="msel" id="shDrv" onfocus="jvShDrvFill()" onchange="jvShWarn()"><option value="">Who drives? (pick from the staff ticked above)</option></select>
+  <div id="shVnW"></div>
   <div class="mlbl">Duties / Description</div><textarea class="mta" id="shDs" placeholder="Describe tasks..."></textarea>
   <div class="mlbl">Type of work (optional) <span id="shJtN" style="font-weight:400;color:var(--t3)"></span></div>
   <input class="mi" id="shJtQ" type="text" placeholder="🔍 Search type of work…" oninput="jtRender('sh')" style="margin-bottom:6px;font-size:16px">
@@ -991,6 +1121,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <textarea class="mta" id="rpJdT" style="display:none;margin-bottom:6px" placeholder="Job description for the client. You can edit this wording; the shift itself is not changed."></textarea>
   <label style="display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:14px;cursor:pointer"><input type="checkbox" id="rpMc" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"><span>Machines / Equipment <span id="rpMcN" style="font-size:11px;color:var(--t3)"></span></span></label>
   <label style="display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:14px;cursor:pointer"><input type="checkbox" id="rpCh" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"><span>Chemicals <span id="rpChN" style="font-size:11px;color:var(--t3)"></span></span></label>
+  <label id="rpFbL" style="display:flex;align-items:center;gap:10px;padding:6px 2px 10px;font-size:14px;cursor:pointer"><input type="checkbox" id="rpFb" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"><span>⭐ Add a client feedback QR code (last page)</span></label>
   <div class="mlbl">Overall comment (optional)</div>
   <textarea class="mta" id="rpOv" placeholder="Summary for the client, e.g. All areas completed. Carpet stain treated twice."></textarea>
   <button class="btn nv" onclick="runReport()">📄 Download PDF</button>
@@ -2027,7 +2158,7 @@ function mkShiftItem(sh,sm){
   const avEl=document.createElement('div');avEl.className='av';avEl.style.cssText='background:'+av.bg+';color:'+av.c+';margin:0';
   if(s&&s.profile_pic){const img=document.createElement('img');img.src=s.profile_pic;img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';avEl.appendChild(img)}else avEl.textContent=ini(s?s.name:'?');
   const body=document.createElement('div');body.className='ri-body';
-  if(CU.is_admin)body.innerHTML+='<div style="font-size:13px;font-weight:700;color:var(--tx)">'+esc(s?s.name:'Unknown')+'</div>';
+  if(CU.is_admin)body.innerHTML+='<div style="font-size:13px;font-weight:700;color:var(--tx)">'+esc(s?s.name:'Unknown')+((sh.van_label||sh.is_driver)?' <span style="font-size:10px;font-weight:800;color:var(--nv2);background:var(--nvl);border-radius:8px;padding:1px 6px">🚐 '+esc(sh.van_label?String(sh.van_label).split(' · ')[0]:'Driver')+'</span>':'')+'</div>';
   body.innerHTML+='<div style="font-size:12px;color:var(--nv2);font-weight:600">📍 '+esc(sh.site)+'</div><div style="font-family:var(--mn);font-size:11px;color:var(--t3)">'+(sh.start_time&&sh.end_time?fmt12(sh.start_time)+' – '+fmt12(sh.end_time):'TBC')+'</div>';
   const arr=document.createElement('span');arr.style.cssText='color:var(--t3);font-size:14px;flex-shrink:0';arr.textContent='▼';
   topRow.appendChild(avEl);topRow.appendChild(body);topRow.appendChild(arr);
@@ -2308,11 +2439,13 @@ async function saveShift(){
     if(pk||al||wo)inserts.forEach(function(r){r.parking=pk||null;r.alarm_info=al||null;r.watch_out=wo||null});   // only sent when filled in
     if(lb)inserts.forEach(function(r){r.lockbox=lb});
     if(jt||ppe)inserts.forEach(function(r){if(jt)r.job_types=jt;if(ppe)r.ppe=ppe});
+    jvShApply(inserts);
     if(_shPdf.length&&!(await sfReady())){toast('PDF attachments need the one-time database step (SQL) first');return}
     const {data:newShifts,error}=await db.from('rpc_shifts').insert(inserts).select();
     if(error&&(cn||cp)&&/site_contact/i.test(error.message||'')){toast('Site contact needs the one-time database step (SQL) first');return}
     if(error&&(jt||ppe)&&/job_types|ppe/i.test(error.message||'')){toast('Type of work and PPE need the one-time database step (SQL) first');return}
     if(error&&lb&&/lockbox/i.test(error.message||'')){toast('Access / lockbox needs the one-time database step (SQL) first');return}
+    if(error&&/van_id|van_label|is_driver/i.test(error.message||'')){toast('Vans on shifts need the v132 SQL first');return}
     if(error&&(pk||al||wo)&&/parking|alarm_info|watch_out/i.test(error.message||'')){toast('Parking, alarm and watch out need the one-time database step (SQL) first');return}
     if(error){toast((mach||chem)&&/machines|chemicals/i.test(error.message||'')?'Machines/chemicals need the one-time database step (SQL) first':'Error: '+error.message);return}
     for(const staffId of sel){const s=allStaff.find(x=>x.id===staffId);const others=sel.filter(id=>id!==staffId).map(id=>allStaff.find(x=>x.id===id)).filter(Boolean).map(x=>x.name);let msg='Shift: '+site+' on '+fmtDate(date)+(start?' at '+fmt12(start):'');if(others.length)msg+='. Also: '+others.join(', ');if(dayList.length>1)msg=rpNotifText(site,dayList.map(function(x){return x.date}),start);try{await db.from('rpc_notifications').insert({staff_id:staffId,title:'Shift Assigned',message:msg,icon:'📍',is_read:false})}catch{}}
@@ -3438,7 +3571,8 @@ async function getTeammates(sh){
   let c=teamCache[key];
   if(!c||Date.now()-c.t>15000){
     c={t:Date.now(),p:(async function(){
-      try{const {data}=await db.from('rpc_shifts').select('id,staff_id,start_time,end_time,status').eq('site',sh.site).eq('shift_date',sh.shift_date).eq('status','published');return data||[]}
+      try{var rv=await db.from('rpc_shifts').select('id,staff_id,start_time,end_time,status,van_label,is_driver').eq('site',sh.site).eq('shift_date',sh.shift_date).eq('status','published');if(!rv.error)return rv.data||[];   // v132: van columns; falls back if the SQL is not run yet
+        const {data}=await db.from('rpc_shifts').select('id,staff_id,start_time,end_time,status').eq('site',sh.site).eq('shift_date',sh.shift_date).eq('status','published');return data||[]}
       catch(e){return []}
     })()};
     teamCache[key]=c;
@@ -3454,7 +3588,7 @@ async function getTeammates(sh){
     const st=(allStaff||[]).find(function(x){return x.id===r.staff_id});
     if(!st||st.is_admin)return;
     if(out.some(function(o){return o.staffId===st.id}))return;
-    out.push({staffId:st.id,name:st.name,start:r.start_time,end:r.end_time});
+    out.push({staffId:st.id,name:st.name,start:r.start_time,end:r.end_time,van:(r.is_driver||r.van_label)?(r.van_label||''):''});
   });
   out.sort(function(a,b){return String(a.start||'').localeCompare(String(b.start||''))});
   return out;
@@ -3462,7 +3596,7 @@ async function getTeammates(sh){
 function teamHTML(list){
   if(!list||!list.length)return '';
   return '<div style="font-size:12px;font-weight:800;color:var(--nv2);margin-bottom:3px">👥 Working with</div>'+list.map(function(m){
-    return '<div style="font-size:12px;color:var(--t2);padding:1px 0">• <b>'+esc(m.name)+'</b> <span style="font-family:var(--mn);color:var(--t3)">'+(m.start&&m.end?fmt12(m.start)+' – '+fmt12(m.end):'time TBC')+'</span></div>';
+    return '<div style="font-size:12px;color:var(--t2);padding:1px 0">• <b>'+esc(m.name)+'</b> '+(m.van?'<span style="color:var(--nv2);font-weight:700">(with van '+esc(m.van)+')</span> ':'')+'<span style="font-family:var(--mn);color:var(--t3)">'+(m.start&&m.end?fmt12(m.start)+' – '+fmt12(m.end):'time TBC')+'</span></div>';
   }).join('');
 }
 // returns a box that fills itself in (and stays hidden when there is nobody to show)
@@ -3531,11 +3665,12 @@ async function downloadShiftPDF(sh){
     row('Time',timeTxt);
     const trv=[];if(sh.home_travel_pay)trv.push('Home to site');if(sh.home_return_travel_pay)trv.push('Site to home');
     if(trv.length)row('Paid travel',trv.join(' and '));
+    if(sh.van_label||sh.is_driver)row('Van',(staff&&CU&&CU.id===staff.id?'You are driving: ':'Driving: ')+(sh.van_label||'no van given'));
     y+=3;
 
     let sfiles=[];try{const fr=await db.from('rpc_shift_files').select('*').eq('shift_id',sh.id);if(!fr.error)sfiles=fr.data||[]}catch(e){}
     let any=false;
-    if(team.length){any=true;head('Working with');team.forEach(function(m){need(7);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(30,45,70);doc.text(phT(m.name),MG+2,y);doc.setFont('helvetica','normal');doc.setTextColor(90,110,130);doc.text((m.start&&m.end)?fmt12(m.start)+' - '+fmt12(m.end):'time TBC',MG+80,y);y+=6});y+=4}
+    if(team.length){any=true;head('Working with');team.forEach(function(m){need(7);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(30,45,70);doc.text(phT(m.name),MG+2,y);doc.setFont('helvetica','normal');doc.setTextColor(90,110,130);doc.text((m.start&&m.end)?fmt12(m.start)+' - '+fmt12(m.end):'time TBC',MG+80,y);if(m.van){doc.setFontSize(9.5);doc.text(phT('with van '+m.van),MG+2,y+4.8);doc.setFontSize(10.5);y+=4.8}y+=6});y+=4}
     if(sh.site_contact_name||sh.site_contact_phone){any=true;head('Site Contact');para((sh.site_contact_name||'')+(sh.site_contact_name&&sh.site_contact_phone?'\n':'')+(sh.site_contact_phone?'Phone: '+sh.site_contact_phone:''))}
     if(sh.watch_out){any=true;head('Watch Out For');para(sh.watch_out)}
     if(sh.description){any=true;head('Duties / Description');para(sh.description)}
@@ -4016,6 +4151,7 @@ async function downloadJobPDF(site,dateKey,photos,opts){
       await block('Other',g.other,[107,122,141]);
     }
 
+    if(opts.fbQR){try{fbPdfPage(doc,opts,PW,PH,MG,CW)}catch(e){}}   // v145: optional feedback QR page
     // footer + page numbers on every page
     const siteRec=(allSites||[]).find(function(s){return s.name===site});
     const addrTxt=siteRec&&siteRec.address?phT(siteRec.address):'';
@@ -4761,15 +4897,15 @@ async function openJobs(){
 function jbDaysText(j){var d=String(j.days||'').split(',').filter(Boolean).map(Number);if(!d.length)return '';var s=d.join(',');if(s==='1,2,3,4,5')return 'Mon–Fri';if(s==='1,2,3,4,5,6,7')return 'Every day';if(s==='6')return 'Saturday';if(s==='7')return 'Sunday';if(s==='6,7')return 'Sat–Sun';return d.map(function(x){return SK_DAYS[x].slice(0,3)}).join(' ')}
 function jbSumm(j){
   var when=j.kind==='once'?fmtDate(j.date_from):(j.flex_visits>0?'Flexible: '+j.flex_visits+' visit'+(j.flex_visits>1?'s':'')+' on '+jbDaysText(j)+(j.ph_mode==='only'?' (public holidays only)':'')+' · '+fmtDate(j.date_from)+' to '+fmtDate(j.date_to):jbDaysText(j)+(j.ph_mode==='only'?' (public holidays only)':'')+' · '+fmtDate(j.date_from)+' to '+fmtDate(j.date_to));
-  var tm=j.time_mode==='hours'?(j.hours+'h between '+skT(j.win_start)+' and '+skT(j.win_end)):(skT(j.start_time)+' – '+skT(j.end_time));
+  var tm=j.time_mode==='hours'?(twHrsTxt(j)+' between '+skT(j.win_start)+' and '+skT(j.win_end)):(skT(j.start_time)+' – '+skT(j.end_time));
   var sk=(j.skill_ids||[]).map(function(id){var s=SK.skills.find(function(x){return x.id===id});return s?s.name:''}).filter(Boolean);
-  return when+' · '+tm+' · '+jbNeedTxt(j)+(j.need_leader?' · team leader':'')+(j.solo?' · works alone':'')+(sk.length?' · Skills: '+sk.join(', '):'')+((j.staff_ids||[]).length?' · '+j.staff_ids.length+' chosen by you':'');
+  return when+' · '+tm+' · '+jbNeedTxt(j)+(j.need_leader?' · team leader':'')+(j.solo?' · works alone':'')+(sk.length?' · Skills: '+sk.join(', '):'')+((j.staff_ids||[]).length?' · '+j.staff_ids.length+' chosen by you':'')+jvSummTxt(j);
 }
 function jbRender(){
   var el=q('JbList');
   el.innerHTML=JB.jobs.map(function(j){
     var sh=JB.shifts.filter(function(s){return s.job_id===j.id}),dr=sh.filter(function(s){return s.status==='draft'}).length,pu=sh.length-dr;
-    return '<div class="cr" style="flex-direction:column;align-items:stretch;gap:8px"><div><div class="cl">'+esc(j.name||j.site)+(j.name?' <span style="font-weight:500;color:var(--t3)">· '+esc(j.site)+'</span>':'')+'</div><div class="cs">'+esc(jbSumm(j))+'</div>'+jxJobFlagLine(j)+jxFileLine(j)+'<div class="cs">'+(sh.length?('Roster: '+dr+' draft · '+pu+' published'):'No shifts created yet')+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn tl" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbGen('+j.id+')">⚡ Generate draft</button>'+(dr?'<button class="btn nv" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbPublish('+j.id+')">Publish '+dr+' draft'+(dr>1?'s':'')+'</button>':'')+'<button class="btn sc" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbOpen('+j.id+')">Edit</button><button class="dbtn" onclick="jbDel('+j.id+')">Delete</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No jobs yet. Tap + New job to type one in.</div></div>';
+    return '<div class="cr" style="flex-direction:column;align-items:stretch;gap:8px"><div><div class="cl">'+esc(j.name||j.site)+(j.name?' <span style="font-weight:500;color:var(--t3)">· '+esc(j.site)+'</span>':'')+'</div><div class="cs">'+esc(jbSumm(j))+'</div>'+jxJobFlagLine(j)+jxFileLine(j)+'<div class="cs">'+(sh.length?('Roster: '+dr+' draft · '+pu+' published'):'No shifts created yet')+'</div>'+jsTags(j,sh,dr)+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn tl" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbGen('+j.id+')">⚡ Generate draft</button>'+(dr?'<button class="btn nv" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbPublish('+j.id+')">Publish '+dr+' draft'+(dr>1?'s':'')+'</button>':'')+'<button class="btn sc" style="margin:0;width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px" onclick="jbOpen('+j.id+')">Edit</button><button class="dbtn" onclick="jbDel('+j.id+')">Delete</button></div></div>'}).join('')||'<div class="cr"><div class="cs">No jobs yet. Tap + New job to type one in.</div></div>';
   var t=todayStr();
   q('JbPh').innerHTML=JB.ph.filter(function(p){return p.hol_date>=t}).map(function(p){return '<div class="cr"><div><div class="cl">'+esc(p.name||'Public holiday')+'</div><div class="cs">'+esc(jbDayName(p.hol_date))+'</div></div><button class="dbtn" onclick="jbDelPh('+p.id+')">Remove</button></div>'}).join('')||'<div class="cr"><div class="cs">No upcoming public holidays saved. Tap "Add WA list" and check the dates.</div></div>';
 }
@@ -4827,6 +4963,7 @@ async function jbSave(){
   var row={name:q('jbNm').value.trim()||null,site:site,kind:once?'once':'recurring',time_mode:q('jbTm').value,staff_needed:parseInt(q('jbN').value)||0,need_leader:q('jbLd').checked,solo:q('jbSolo').checked,description:q('jbDs').value.trim()||null,
     skill_ids:Array.prototype.map.call(document.querySelectorAll('.jbSkC:checked'),function(c){return +c.value}),staff_ids:pkGet('jbPk')};
   if(row.staff_needed<1){toast('Number of staff must be at least 1');return}
+  if(!jvToRow(row))return;
   if(!(await jxAddToRow(row,site)))return;
   var fx=parseInt(q('jbFlex').value)||0;
   if(!once&&fx>0)row.flex_visits=fx;else if(JB.edit){var jjf=JB.jobs.find(function(x){return x.id===JB.edit});if(jjf&&('flex_visits' in jjf))row.flex_visits=null}
@@ -4841,10 +4978,13 @@ async function jbSave(){
     row.ph_mode=q('jbPh').value;if(!ds.length&&row.ph_mode!=='only'){toast('Tick at least one day');return}row.days=ds.join(',');
   }
   if(row.time_mode==='fixed'){row.start_time=q('jbS').value;row.end_time=q('jbE').value;if(!row.start_time||!row.end_time||row.end_time<=row.start_time){toast('The finish time must be after the start time');return}row.hours=null;row.win_start=row.win_end=null}
-  else{row.hours=parseFloat(q('jbH').value);row.win_start=q('jbWS').value;row.win_end=q('jbWE').value;
+  else{row.hours=parseFloat(q('jbH').value);if(q('twTot').checked&&row.hours>0)row.hours=Math.round(row.hours/Math.max(1,row.staff_needed)*100)/100;row.win_start=q('jbWS').value;row.win_end=q('jbWE').value;
     if(!(row.hours>0)||!row.win_start||!row.win_end||jbM(row.win_end)-jbM(row.win_start)<row.hours*60){toast('Check the hours and the earliest / latest times');return}row.start_time=row.end_time=null}
+  twToRow(row);
   if(jxFilesPending()&&!(await jxFilesReady())){toast('Run the v113 SQL in Supabase first (job photos and PDFs need a new table).');return}
   var r=JB.edit?await db.from('rpc_jobs').update(row).eq('id',JB.edit):await db.from('rpc_jobs').insert(row).select('id');
+  if(r.error&&/total_hours|add_break/.test(r.error.message||'')){toast('Run the v140 SQL in Supabase first (total hours and breaks need new columns).');return}
+  if(r.error&&/van_ids|drivers_needed/.test(r.error.message||'')){toast('Run the v132 SQL in Supabase first (vans on jobs need new columns).');return}
   if(r.error){toast(/job_types|machines|chemicals|ppe|lockbox|parking|alarm_info|watch_out|access_notes|site_contact|home_travel_pay|home_return_travel_pay/.test(r.error.message||'')?'Run the v112 SQL in Supabase first (job details need new columns).':/flex_visits/.test(r.error.message||'')?'Run the flexible-days SQL in Supabase first (it adds one column).':/staff_by_day/.test(r.error.message||'')?'Run the v89 SQL in Supabase first (staff by day needs a new column).':'Error: '+r.error.message);return}
   var jxId=JB.edit||(r.data&&r.data[0]&&r.data[0].id);if(jxId&&jxFilesPending()){toast('Saving photos and PDFs…');await jxFilesSave(jxId)}
   if(JB.fromRev!=null&&JB.rev){var rji=JB.fromRev;JB.fromRev=null;closeM('JbM');await jbLoad();await rvReplan(rji);return}
@@ -5081,7 +5221,7 @@ async function rvReplan(ji){
   job.date_from=orig.date_from<f?f:orig.date_from;job.date_to=orig.date_to>t?t:orig.date_to;
   if(orig.flex_visits>0){job.date_from=orig.date_from;job.date_to=orig.date_to}
   if(old.job._n)job._n=old.job._n;
-  var virt=[];R.jobs.forEach(function(J,k){if(k===ji)return;J.items.forEach(function(it){if(it.on!==false)virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:J.job.site,job_id:J.job.id,status:'draft'})})});
+  var virt=[];R.jobs.forEach(function(J,k){if(k===ji)return;J.items.forEach(function(it){if(it.on!==false)virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:J.job.site,job_id:J.job.id,status:'draft',van_id:it.van_id||null,is_driver:!!it.drv})})});
   try{
     var nj;if(job.date_from>job.date_to)nj={job:job,items:[],gaps:[],dates:0};
     else{var plan=jbPlan(job,{shifts:R.base.concat(virt),leave:R.leave,ph:JB.ph});nj={job:job,items:plan.items,gaps:plan.gaps,dates:plan.dates}}
@@ -5394,7 +5534,7 @@ function jbPlanFlex(job,D){
   var done=Object.keys(have).length,todo=Math.max(0,job.flex_visits-done);
   var items=[],gaps=[],cur=D.shifts.slice();
   function one(d,keep){var jd=Object.assign({},job,{kind:'once',date_from:d,date_to:d,flex_visits:0,_flexDay:true});return jbPlan(jd,{shifts:cur,leave:D.leave,ph:D.ph})}
-  function addCur(p){p.items.forEach(function(it){cur.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:job.site,job_id:job.id,status:'draft'})})}
+  function addCur(p){p.items.forEach(function(it){cur.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:job.site,job_id:job.id,status:'draft',van_id:it.van_id||null,is_driver:!!it.drv})})}
   // visits that already exist: top up any missing places
   Object.keys(have).sort().forEach(function(d){var p=one(d);items=items.concat(p.items);gaps=gaps.concat(p.gaps);addCur(p)});
   cand=cand.filter(function(d){return !have[d]});
@@ -5405,7 +5545,7 @@ function jbPlanFlex(job,D){
       var p=one(d),miss=0,wn=0;
       p.gaps.forEach(function(g){miss+=g.missing>0?g.missing:1});
       p.items.forEach(function(i){wn+=i.warns.length});
-      var load=cur.filter(function(x){return x.shift_date===d}).length,key=[miss,wn,load,ci];
+      var load=cur.filter(function(x){return x.shift_date===d}).length,key=[miss,wn,load,job._rnd?Math.random():ci];
       if(!best||cmp(key,best.key)<0)best={d:d,p:p,key:key}
     });
     if(!best){gaps.push({date:job.date_from,text:'No allowed day left in this date range for visit '+(done+v+1)+' of '+job.flex_visits,missing:1});break}
@@ -5451,7 +5591,10 @@ function jbPlan(job,D){
       var uv=skUnavAt(s.id,date),uWhole=uv.filter(skUnWhole),uWin=uv.filter(function(u){return !skUnWhole(u)}).map(function(u){return [jbM(u.start_time)||0,jbM(u.end_time)||1440]});
       if(uWhole.length&&!isManual){res.why='marked not available'+(uWhole[0].note?' ('+uWhole[0].note+')':'');return res}
       if(uWin.length)blocks=skSubtract(blocks,uWin);
-      if(job.time_mode==='hours'){for(var i=0;i<blocks.length&&!fit;i++){var b=blocks[i],a=Math.max(b[0],WS),e=a+H*60;if(e<=Math.min(b[1],WE)){S=a;E=e;fit=true}}}
+      if(job.time_mode==='hours'){
+        if(job._tpick){var opts=[];for(var i=0;i<blocks.length;i++){var b=blocks[i];for(var a=Math.max(b[0],WS);a+H*60<=Math.min(b[1],WE);a+=15)opts.push(a)}
+          if(opts.length){var pk=sfStart(opts,job._tpick,o.list,date,job.site,H*60);S=pk;E=pk+H*60;fit=true}}   // v133 shuffle: try other start times
+        else for(var i=0;i<blocks.length&&!fit;i++){var b=blocks[i],a=Math.max(b[0],WS),e=a+H*60;if(e<=Math.min(b[1],WE)){S=a;E=e;fit=true}}}
       else{for(var j=0;j<blocks.length&&!fit;j++)if(blocks[j][0]<=FS&&blocks[j][1]>=FE)fit=true;S=FS;E=FE}
       if(!fit){
         if(!isManual){res.why=any?'not available at that time':'no availability entered';return res}
@@ -5493,14 +5636,22 @@ function jbPlan(job,D){
     if(remaining>0){
       var cands=[];
       staff.forEach(function(s){if(exIds[s.id]||chosen.some(function(c){return c.staff.id===s.id})||manual.indexOf(s.id)>-1)return;var r=ev(byS[s.id],false);if(r.ok)cands.push({o:byS[s.id],r:r});else reasons[s.name]=r.why});
-      cands.sort(function(a,b){return (a.r.apart?1:0)-(b.r.apart?1:0)||(a.r.pend?1:0)-(b.r.pend?1:0)||(a.r.wkn?1:0)-(b.r.wkn?1:0)||(b.r.wkf||0)-(a.r.wkf||0)||(b.r.pref||0)-(a.r.pref||0)||(b.r.more||0)-(a.r.more||0)||(a.r.wkc||0)-(b.r.wkc||0)||a.r.score-b.r.score||a.o.s.name.localeCompare(b.o.s.name)});
+      var SFK=(job._keep&&job._keep[date])||[],SFR=job._rnd||null;   // v133 shuffle: keep current people first, then random order
+      if(SFR)cands.sort(function(a,b){return (SFK.indexOf(b.o.s.id)>-1?1:0)-(SFK.indexOf(a.o.s.id)>-1?1:0)||(a.r.apart?1:0)-(b.r.apart?1:0)||(a.r.pend?1:0)-(b.r.pend?1:0)||(SFR[a.o.s.id]||0)-(SFR[b.o.s.id]||0)});
+      else cands.sort(function(a,b){return (SFK.indexOf(b.o.s.id)>-1?1:0)-(SFK.indexOf(a.o.s.id)>-1?1:0)||(a.r.apart?1:0)-(b.r.apart?1:0)||(a.r.pend?1:0)-(b.r.pend?1:0)||(a.r.wkn?1:0)-(b.r.wkn?1:0)||(b.r.wkf||0)-(a.r.wkf||0)||(b.r.pref||0)-(a.r.pref||0)||(b.r.more||0)-(a.r.more||0)||(a.r.wkc||0)-(b.r.wkc||0)||a.r.score-b.r.score||a.o.s.name.localeCompare(b.o.s.name)});
       var haveLeader=chosen.some(function(c){return c.staff.team_leader})||exist.some(function(x){var s=byS[x.staff_id];return s&&s.s.team_leader});
       if(job.need_leader&&!haveLeader&&remaining>0){
         var li=cands.findIndex(function(c){return c.o.s.team_leader});
         if(li>-1){var c=cands.splice(li,1)[0];take(c.o,c.r);remaining--;haveLeader=true}
         else gaps.push({date:date,text:'No team leader available',leader:1})
       }
-      if(siteNeedsVan(job.site)){
+      var JVM=jvJobVans(job);
+      if(JVM){
+        var dNeed=jvDrvNeed(job,tgt)-exist.filter(function(x){return x.is_driver}).length;
+        var dHave=chosen.filter(function(c){return jvCanDrive(c.staff,date).ok}).length;
+        while(dHave<dNeed&&remaining>0){var dv=cands.findIndex(function(c){return jvCanDrive(c.o.s,date).ok});if(dv<0)break;var cd=cands.splice(dv,1)[0];take(cd.o,cd.r);remaining--;dHave++}
+      }
+      else if(siteNeedsVan(job.site)){
         var haveDrv=chosen.some(function(c){return c.staff.has_vehicle})||exist.some(function(x){var sv=byS[x.staff_id];return sv&&sv.s.has_vehicle});
         if(!haveDrv&&remaining>0){var vi=cands.findIndex(function(c){return c.o.s.has_vehicle});if(vi>-1){var cv=cands.splice(vi,1)[0];take(cv.o,cv.r);remaining--;haveDrv=true}}
         if(!haveDrv)gaps.push({date:date,text:'No driver (car/van) on this shift',van:1});
@@ -5540,9 +5691,10 @@ function jbPlan(job,D){
       });
       return out;
     }
+    try{jvAssign(job,date,tgt,chosen,exist,D.shifts,gaps)}catch(e){}
     chosen.forEach(function(c){
-      var w=c.r.warns.slice();var wkN=byS[c.staff.id].list.filter(function(x){return x.date!==date&&(jbDow(x.date)>=6||!!phMap[x.date])}).length,wkT=wkN?' ('+wkN+' other weekend/holiday shift'+(wkN===1?'':'s')+' within 2 weeks)':'';if(dw>=6)w.push((dw===6?'Saturday':'Sunday')+wkT);if(phMap[date])w.push('Public holiday: '+phMap[date]+(dw>=6?'':wkT));
-      items.push({date:date,staff_id:c.staff.id,name:c.staff.name,s:c.r.S,e:c.r.E,warns:w,on:true});
+      var w=c.r.warns.slice();if(c.jvW)w=w.concat(c.jvW);var wkN=byS[c.staff.id].list.filter(function(x){return x.date!==date&&(jbDow(x.date)>=6||!!phMap[x.date])}).length,wkT=wkN?' ('+wkN+' other weekend/holiday shift'+(wkN===1?'':'s')+' within 2 weeks)':'';if(dw>=6)w.push((dw===6?'Saturday':'Sunday')+wkT);if(phMap[date])w.push('Public holiday: '+phMap[date]+(dw>=6?'':wkT));
+      items.push({date:date,staff_id:c.staff.id,name:c.staff.name,s:c.r.S,e:c.r.E,warns:w,on:true,drv:!!c.drv,van_id:c.van||null});
     });
     if(missing>0){
       var names=Object.keys(reasons).slice(0,8).map(function(n){return n+' ('+reasons[n]+')'});
@@ -5575,7 +5727,7 @@ async function jbCreate(){
   if(!items.length){toast('Nothing ticked');return}
   var site=(allSites||[]).find(function(x){return x.name===job.site})||{};
   var rows=items.map(function(it){var r={staff_id:it.staff_id,site:job.site,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),status:'draft',job_id:job.id};
-    return Object.assign(r,jxShiftFields(job))});
+    Object.assign(r,jxShiftFields(job));jvRowVan(r,it);return r});
   var go=q('jbPGo');go.disabled=true;
   try{
     var made=[];for(var i=0;i<rows.length;i+=50){var r=await db.from('rpc_shifts').insert(rows.slice(i,i+50)).select('id,job_id,site');if(r.error)throw r.error;made=made.concat(r.data||[])}
@@ -5687,7 +5839,7 @@ function bkDraw(){
       list.sort(function(a,b){return String(a.start_time||'').localeCompare(String(b.start_time||''))}).forEach(function(s){
         var pub=s.status==='published',tm=s.start_time?skT(String(s.start_time).slice(0,5))+(s.end_time?'–'+skT(String(s.end_time).slice(0,5)):''):'No time';
         var sub=byS?s.site:((smap[s.staff_id]&&smap[s.staff_id].name)||'?');
-        inner+='<div onclick="bkEdit('+s.id+')" style="cursor:pointer;border-radius:4px;padding:3px 4px;margin-bottom:3px;text-align:left;'+(pub?'background:#d4f3e6;border-left:4px solid #0a9e7a':'background:#fff1de;border:1.5px dashed #e65100')+'"><div style="font-weight:800;color:#0a2540">'+esc(tm)+'</div><div style="font-size:10px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:'+(colW-14)+'px">'+esc(bkShort(sub,18))+'</div></div>'});
+        inner+='<div onclick="bkEdit('+s.id+')" style="cursor:pointer;border-radius:4px;padding:3px 4px;margin-bottom:3px;text-align:left;'+(pub?'background:#d4f3e6;border-left:4px solid #0a9e7a':'background:#fff1de;border:1.5px dashed #e65100')+'"><div style="font-weight:800;color:#0a2540">'+esc(tm)+((s.van_label||s.is_driver)?' 🚐':'')+'</div><div style="font-size:10px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:'+(colW-14)+'px">'+esc(bkShort(sub,18))+'</div></div>'});
       h+='<td onclick="'+(list.length||lv?'':'bkAdd(\''+String(r.key).replace(/'/g,"\\'")+'\',\''+d+'\')')+'" style="vertical-align:top;padding:3px;border-bottom:1px solid var(--bd);background:'+bg+';'+(list.length||lv?'':'cursor:pointer')+'">'+(inner||'<div style="min-height:34px"></div>')+'</td>';
     });
     var hr=(BLK.hm==='work'&&byS)?(BLK.worked[r.key]||0):(tot[r.key]||0),lim=null,over=false,near=false;
@@ -6300,6 +6452,7 @@ async function jbCompute(rows,f,t,excl){
   if(excl&&excl.length)base=base.filter(function(x){return excl.indexOf(x.id)<0});
   var lr=await db.from('rpc_leave').select('*').eq('status','approved').lte('start_date',bt).gte('end_date',bf);
   await skLoad();if(!RL.loaded)await rlLoad();
+  try{await vnLoad()}catch(e){}try{await cpLoad(false)}catch(e){}
   var leave=lr.data||[],virt=[],out=[];
   rows.forEach(function(r){
     var orig=JB.jobs.find(function(x){return x.id===r.id});if(!orig)return;
@@ -6310,7 +6463,7 @@ async function jbCompute(rows,f,t,excl){
     if(r.n>0)job._n=r.n;
     if(r.pref)job._prefByDate=r.pref;
     var plan=jbPlan(job,{shifts:base.concat(virt),leave:leave,ph:JB.ph});
-    plan.items.forEach(function(it){virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:job.site,job_id:job.id,status:'draft'})});
+    plan.items.forEach(function(it){virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:job.site,job_id:job.id,status:'draft',van_id:it.van_id||null,is_driver:!!it.drv})});
     out.push({job:job,items:plan.items,gaps:plan.gaps,dates:plan.dates});
   });
   return {from:f,to:t,jobs:out,base:base,leave:leave,open:{},sw:null};
@@ -6388,8 +6541,8 @@ function rvDraw(){
       dates.forEach(function(d){
         h+='<div style="border-top:1px solid var(--bd);padding:8px 0"><div style="font-size:12px;font-weight:800;color:var(--nv)">'+esc(jbDayName(d))+'</div>';
         by[d].items.forEach(function(it){
-          h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="rvOn('+ji+','+it._i+',this.checked)"><div style="flex:1;min-width:0"><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x)+'</div>'}).join('')+'</div><button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvSwap('+ji+','+it._i+')">Swap</button></div>'});
-        by[d].gaps.forEach(function(x){h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><div style="flex:1;font-size:12px;color:var(--rd)">⛔ '+esc(x.text)+'</div>'+(x.missing>0?'<button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvFill('+ji+','+x._i+')">+ Fill</button>':'')+'</div>'+jbSugHtml(x,function(k){return 'rvUse('+ji+','+x._i+','+k+')'})+(x.missing>0?jxNearHtml(ji,x):'')});
+          h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px"><input type="checkbox" '+(it.on?'checked ':'')+'style="width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--nv2)" onchange="rvOn('+ji+','+it._i+',this.checked)"><div style="flex:1;min-width:0"><div style="font-weight:600;color:var(--tx)">'+esc(it.name)+' <span style="font-weight:500;color:var(--t3)">'+jbT(it.s)+' – '+jbT(it.e)+'</span></div>'+it.warns.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x)+'</div>'}).join('')+(it.shf?'<div style="font-size:11px;font-weight:800;color:#6b3fa0">🔀 changed by Shuffle</div>':'')+jvRevLine(ji,it)+'</div><button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvSwap('+ji+','+it._i+')">Swap</button></div>'});
+        by[d].gaps.forEach(function(x){h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><div style="flex:1;font-size:12px;color:var(--rd)">⛔ '+esc(x.text)+'</div>'+(x.missing>0?'<button class="ebtn" style="padding:4px 10px;font-size:12px" onclick="rvFill('+ji+','+x._i+')">+ Fill</button><button class="ebtn" style="padding:4px 10px;font-size:12px;margin-left:4px" onclick="ofFromRev('+ji+','+x._i+')">🙋 Offer</button><button class="ebtn" style="padding:4px 10px;font-size:12px;margin-left:4px" onclick="cfIdeas('+ji+','+x._i+')">💡 Ideas</button>':'')+'</div>'+jbSugHtml(x,function(k){return 'rvUse('+ji+','+x._i+','+k+')'})+cfHtml(ji,x)+(x.missing>0?jxNearHtml(ji,x):'')});
         h+='</div>'});
       h+='</div>';
     }
@@ -6407,7 +6560,7 @@ function rvBack(){
 // ---- swap / fill ----
 function rvProbe(ji,date,excl){
   var R=JB.rev,J=R.jobs[ji],virt=[];
-  R.jobs.forEach(function(JJ,k){JJ.items.forEach(function(it,i){if(!it.on||(k===ji&&i===excl))return;virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:JJ.job.site,job_id:JJ.job.id,status:'draft'})})});
+  R.jobs.forEach(function(JJ,k){JJ.items.forEach(function(it,i){if(!it.on||(k===ji&&i===excl))return;virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:JJ.job.site,job_id:JJ.job.id,status:'draft',van_id:it.van_id||null,is_driver:!!it.drv})})});
   var job=Object.assign({},J.job,{kind:'once',date_from:date,date_to:date,staff_needed:1,staff_by_day:null,_n:1,staff_ids:[],need_leader:false});
   var D={shifts:R.base.concat(virt),leave:R.leave,ph:JB.ph,probe:true};
   jbPlan(job,D);return D.probeOut||[];
@@ -6450,7 +6603,7 @@ async function rvSave(publish){
     var site=(allSites||[]).find(function(x){return x.name===J.job.site})||{};
     J.items.filter(function(i){return i.on}).forEach(function(it){
       var r={staff_id:it.staff_id,site:J.job.site,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),status:publish?'published':'draft',job_id:J.job.id};
-      Object.assign(r,jxShiftFields(J.job));
+      Object.assign(r,jxShiftFields(J.job));jvRowVan(r,it);
       rows.push(r);staffSet[it.staff_id]=1});
   });
   if(!rows.length){toast('Nothing ticked');return}
@@ -6472,7 +6625,7 @@ async function rvSave(publish){
         var msg=l.length===1?('Your shift at '+l[0].site+' on '+fmtDate(l[0].shift_date)+' is now confirmed.'):(l.length+' shifts are now confirmed: '+fmtDate(l[0].shift_date)+' to '+fmtDate(l[l.length-1].shift_date)+'. Check your Roster.');
         try{await db.from('rpc_notifications').insert({staff_id:+sid,title:'Shifts Confirmed ✅',message:msg,icon:'📅',is_read:false})}catch(e2){}}
     }
-  }catch(e){b1.disabled=b2.disabled=false;toast(/job_id/i.test((e&&e.message)||'')?'Run the Jobs SQL first':'Error: '+((e&&e.message)||e));return}
+  }catch(e){b1.disabled=b2.disabled=false;if(/van_id|van_label|is_driver/i.test((e&&e.message)||'')){toast('Run the v132 SQL in Supabase first (vans on shifts need new columns).');return}toast(/job_id/i.test((e&&e.message)||'')?'Run the Jobs SQL first':'Error: '+((e&&e.message)||e));return}
   b1.disabled=b2.disabled=false;
   var f=R.from,t=R.to;JB.rev=null;await jbLoad();
   BLK.mode='range';BLK.from=f;BLK.to=jbD(t)-jbD(f)>30?jbS(jbD(f)+30):t;BLK.stat='both';
@@ -6613,7 +6766,7 @@ function gpDraw(){
    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><button class="ebtn" style="font-size:16px;padding:6px 14px" onclick="gpNav(-1)">◀</button><div style="flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--tx)">'+esc(lab)+'</div><button class="ebtn" style="font-size:16px;padding:6px 14px" onclick="gpNav(1)">▶</button></div>';
   // 1 empty places
   var gaps=jbGapList(JB.jobs,JB.ph,sh,f,t).filter(function(g){return g.date>=todayStr()}),nG=0;gaps.forEach(function(g){nG+=g.need});
-  h+='<div class="sl">Empty places ('+nG+')</div><div class="card">'+(gaps.length?gaps.map(function(g){return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+esc(jbDayName(g.date))+' · '+esc(g.job.name||g.job.site)+'</div><div class="cs">'+g.have+' of '+g.tgt+' filled · <span style="color:var(--rd);font-weight:700">short '+g.need+'</span></div></div></div>'}).join('')+'<div style="padding:10px 14px"><button class="btn tl" style="margin:0" onclick="gpPlan()">🗓️ Plan these dates</button></div>':'<div class="cr"><div class="cs">✅ Every job has its staff in these dates (past days are not counted).</div></div>')+'</div>';
+  h+='<div class="sl">Empty places ('+nG+')</div><div class="card">'+(gaps.length?gaps.map(function(g,gi){GP.gl=gaps;return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+esc(jbDayName(g.date))+' · '+esc(g.job.name||g.job.site)+'</div><div class="cs">'+g.have+' of '+g.tgt+' filled · <span style="color:var(--rd);font-weight:700">short '+g.need+'</span></div></div><button class="ebtn" style="padding:4px 10px;font-size:12px;flex:none" onclick="ofFromGap('+gi+')">🙋 Offer</button></div>'}).join('')+'<div style="padding:10px 14px"><button class="btn tl" style="margin:0" onclick="gpPlan()">🗓️ Plan these dates</button></div>':'<div class="cr"><div class="cs">✅ Every job has its staff in these dates (past days are not counted).</div></div>')+'</div>';
   // 2 drafts
   var dr=sh.filter(function(s){return s.status==='draft'}),byD={};dr.forEach(function(s){(byD[s.shift_date]=byD[s.shift_date]||[]).push(s)});
   h+='<div class="sl" style="margin-top:16px">Drafts not published ('+dr.length+')</div><div class="card">'+(dr.length?Object.keys(byD).sort().map(function(d){var sites=Array.from(new Set(byD[d].map(function(s){return s.site||'?'})));return '<div class="cr"><div style="flex:1;min-width:0"><div class="cl">'+esc(jbDayName(d))+' · '+byD[d].length+' draft'+(byD[d].length===1?'':'s')+'</div><div class="cs">'+esc(sites.slice(0,4).join(', ')+(sites.length>4?' +'+(sites.length-4)+' more':''))+'</div></div></div>'}).join('')+'<div style="padding:10px 14px"><button class="btn nv" style="margin:0" onclick="gpDrafts()">🧱 Show the drafts in Blocks</button></div>':'<div class="cr"><div class="cs">✅ Nothing waiting to be published.</div></div>')+'</div>';
@@ -6797,15 +6950,14 @@ var CP_ITEMS=[
  {k:'Super choice form',w:30,re:0,t:'d'},
  {k:'Bank details',w:30,re:0,t:'d'},
  {k:'Emergency contact form',w:30,re:0,t:'d'},
+ {k:'Induction & policies signed',w:30,re:12,t:'d'},
+ {k:'Uniform issued',w:30,re:0,t:'d'},
  {k:'Passport / photo ID',w:90,re:0,t:'e'},
  {k:'Visa / work rights',w:60,re:0,t:'e'},
  {k:'VEVO work-rights check',w:14,re:6,t:'d'},
  {k:'Police clearance',w:30,re:12,t:'e'},
  {k:'White Card',w:30,re:0,t:'d'},
- {k:"Driver's licence",w:30,re:0,t:'e'},
- {k:'Induction & policies signed',w:30,re:12,t:'d'},
- {k:'Training & Assessment Form',w:30,re:12,t:'d'},
- {k:'Uniform issued',w:30,re:0,t:'d'}
+ {k:"Driver's licence",w:30,re:0,t:'e'}
 ];
 function cpAddM(ds,m){var p=String(ds).split('-'),d=new Date(Date.UTC(+p[0],+p[1]-1+m,+p[2]));return d.toISOString().slice(0,10)}
 function cpRow(sid,k){return CP.rows.find(function(r){return r.staff_id===sid&&r.item===k})}
@@ -6954,6 +7106,1221 @@ async function cpHome(){
 }
 var _cpRH=renderHome;renderHome=function(){var r=_cpRH.apply(this,arguments);try{cpHome()}catch(e){}return r};
 var _cpRA=renderAdmin;renderAdmin=async function(){var r=await _cpRA.apply(this,arguments);try{cpAdminLoad()}catch(e){}return r};
+// ═══ v131: VANS LIST (admin only) ═══
+// Table rpc_vans, admin-only by RLS. Tracker colours per date; banner + bell 30 days before rego, insurance or service is due.
+var VN={list:[],err:false,loaded:false,notified:0,edit:0};
+var VN_ITEMS=[{k:'rego',f:'rego_expiry',l:'Rego'},{k:'ins',f:'insurance_expiry',l:'Insurance'},{k:'svc',f:'next_service_date',l:'Service'}];
+var VN_WARN=30;
+async function vnLoad(){
+  if(!CU||!CU.is_admin){VN.list=[];return}
+  try{var r=await db.from('rpc_vans').select('*');
+    if(r.error){VN.err=true;VN.list=[];VN.loaded=true;return}
+    VN.err=false;VN.list=(r.data||[]).slice().sort(function(a,b){return azN(a.name||'',b.name||'')});VN.loaded=true;
+  }catch(e){VN.err=true;VN.list=[];VN.loaded=true}
+}
+function vnDays(d,td){return Math.round((new Date(d+'T00:00:00')-new Date(td+'T00:00:00'))/864e5)}
+function vnCalc(v,it,td){
+  var d=v[it.f];if(!d)return {st:'none',d:null,days:null};
+  var n=vnDays(d,td);return {st:n<0?'exp':(n<=VN_WARN?'soon':'ok'),d:d,days:n};
+}
+function vnTxt(it,c){
+  if(c.st==='none')return it.l+' date not entered';
+  if(c.st==='exp')return it.l+' overdue since '+fmtDate(c.d);
+  if(c.st==='soon')return it.l+' due '+fmtDate(c.d)+(c.days===0?' (today)':' ('+c.days+' day'+(c.days===1?'':'s')+')');
+  return it.l+' OK until '+fmtDate(c.d);
+}
+function vnAlerts(){
+  var td=todayStr(),out=[];
+  VN.list.forEach(function(v){if(v.active===false)return;VN_ITEMS.forEach(function(it){var c=vnCalc(v,it,td);if(c.st==='exp'||c.st==='soon')out.push({v:v,it:it,c:c,st:c.st})})});
+  return out;
+}
+function vnBanHtml(al,click){
+  if(!al.length)return '';
+  var ex=al.filter(function(a){return a.st==='exp'}).length,so=al.length-ex;
+  return '<div'+(click?' onclick="vnGo()"':'')+' style="background:'+(ex?'#FDE8E8':'#FFF4C2')+';border:1px solid '+(ex?'#f2b8b5':'#f0d060')+';color:'+(ex?'#b3261e':'#7a5a00')+';border-radius:var(--rs);padding:9px 12px;margin:0 0 8px;font-size:13px;font-weight:700'+(click?';cursor:pointer':'')+'">🚐 Vans: '+(ex?ex+' overdue':'')+(ex&&so?' · ':'')+(so?so+' due within 30 days':'')+(click?' — tap to view':'')+'</div>';
+}
+function vnGo(){goPage('admin');setTimeout(function(){try{adTab('van')}catch(e){}},80)}
+var VN_COL={ok:['#d9f2e0','#1e7a34'],soon:['#ffe58a','#7a5a00'],exp:['#f7b8b4','#a3221a'],none:['#e6e9ed','#7b8794']};
+function vnChip(it,c){var k=VN_COL[c.st];return '<span style="display:inline-block;background:'+k[0]+';color:'+k[1]+';border-radius:7px;padding:3px 7px;margin:2px 4px 2px 0;font-size:11px;font-weight:800">'+esc(vnTxt(it,c))+'</span>'}
+async function vnDraw(){
+  var el=q('VnList');if(!el)return;
+  await vnLoad();
+  if(VN.err){el.innerHTML='<div class="cs" style="padding:10px;color:#b3261e">Vans list not set up yet. Run the v131 SQL in Supabase first.</div>';q('VnBan').innerHTML='';q('VnSum').textContent='';return}
+  var td=todayStr(),al=vnAlerts();
+  q('VnBan').innerHTML=vnBanHtml(al,false);
+  var act=VN.list.filter(function(v){return v.active!==false}).length;
+  q('VnSum').textContent=VN.list.length?(act+' van'+(act===1?'':'s')+' in use'+(VN.list.length>act?' · '+(VN.list.length-act)+' not in use':'')):'';
+  if(!VN.list.length){el.innerHTML='<div class="cs" style="padding:10px">No vans yet. Tap + Add Van.</div>';return}
+  try{await vcLoadAdmin()}catch(e){}
+  var rows=VN.list.slice().sort(function(a,b){
+    if((a.active===false)!==(b.active===false))return a.active===false?1:-1;
+    return 0});
+  el.innerHTML=rows.map(function(v){
+    var off=v.active===false;
+    var chips=VN_ITEMS.map(function(it){return vnChip(it,vnCalc(v,it,td))}).join('');
+    var insTag=v.insured===false?'<span style="display:inline-block;background:#f7b8b4;color:#a3221a;border-radius:7px;padding:3px 7px;margin:2px 4px 2px 0;font-size:11px;font-weight:800">Not insured</span>':'';
+    return '<div onclick="vnEdit('+v.id+')" style="padding:10px 4px;border-bottom:1px solid var(--bd);cursor:pointer'+(off?';opacity:.55':'')+'">'
+      +'<div style="font-weight:800;font-size:14px">🚐 '+esc(v.name||'(no name)')+(v.rego?' <span style="font-weight:700;color:var(--t2)">· '+esc(v.rego)+'</span>':'')+(off?' <span class="cs">(not in use)</span>':'')+'</div>'
+      +(v.make_model?'<div class="cs">'+esc(v.make_model)+'</div>':'')
+      +'<div style="margin-top:4px">'+(off?'':chips+insTag)+'</div>'
+      +(v.next_service_km&&!off?'<div class="cs">Service also due at '+Number(v.next_service_km).toLocaleString('en-AU')+' km</div>':'')
+      +vcVanLine(v.id)
+      +'</div>';
+  }).join('');
+}
+function vnEdit(id){
+  var v=id?VN.list.find(function(x){return x.id===id}):null;
+  if(id&&!v)return;
+  VN.edit=id||0;if(q('vcHistB'))q('vcHistB').style.display=v?'':'none';
+  q('vnTitle').textContent=v?'Edit van':'Add van';
+  q('vnName').value=v?v.name||'':'';q('vnRego').value=v?v.rego||'':'';q('vnMake').value=v?v.make_model||'':'';
+  q('vnRegoEx').value=v?v.rego_expiry||'':'';q('vnIns').value=v?(v.insured===true?'yes':(v.insured===false?'no':'')):'';
+  q('vnInsurer').value=v?v.insurer||'':'';q('vnInsEx').value=v?v.insurance_expiry||'':'';
+  q('vnSvcLast').value=v?v.last_service||'':'';q('vnSvcNext').value=v?v.next_service_date||'':'';
+  q('vnSvcKm').value=v&&v.next_service_km!=null?v.next_service_km:'';q('vnNotes').value=v?v.notes||'':'';
+  q('vnAct').checked=v?v.active!==false:true;
+  q('vnDelB').style.display=v?'':'none';
+  openM('VnM');
+}
+async function vnSave(){
+  if(!CU||!CU.is_admin){toast('Admin only');return}
+  var name=q('vnName').value.trim();if(!name){toast('Please enter a van name');return}
+  var km=q('vnSvcKm').value.trim(),ins=q('vnIns').value;
+  var row={name:name,rego:q('vnRego').value.trim().toUpperCase()||null,make_model:q('vnMake').value.trim()||null,
+    rego_expiry:q('vnRegoEx').value||null,insured:ins==='yes'?true:(ins==='no'?false:null),insurer:q('vnInsurer').value.trim()||null,
+    insurance_expiry:q('vnInsEx').value||null,last_service:q('vnSvcLast').value||null,next_service_date:q('vnSvcNext').value||null,
+    next_service_km:km?parseInt(km,10):null,notes:q('vnNotes').value.trim()||null,active:q('vnAct').checked,
+    updated_by:CU.name||'Admin',updated_at:new Date().toISOString()};
+  if(row.next_service_km!==null&&isNaN(row.next_service_km))row.next_service_km=null;
+  var old=VN.edit?VN.list.find(function(x){return x.id===VN.edit}):null;
+  if(old){VN_ITEMS.forEach(function(it){if((old[it.f]||null)!==row[it.f]){row[it.k+'_warn']=null;row[it.k+'_exp']=null}})}
+  try{
+    var r=VN.edit?await db.from('rpc_vans').update(row).eq('id',VN.edit).select():await db.from('rpc_vans').insert(row).select();
+    if(r.error||!r.data||!r.data.length){toast('Could not save. Has the v131 SQL been run?');return}
+    closeM('VnM');toast('Van saved ✅');VN.notified=0;await vnDraw();vnNotify();try{vnHome()}catch(e){}
+  }catch(e){toast('Could not save')}
+}
+async function vnDel(){
+  if(!CU||!CU.is_admin||!VN.edit)return;
+  var v=VN.list.find(function(x){return x.id===VN.edit});
+  if(!confirm('Delete '+(v&&v.name||'this van')+'? This cannot be undone. (To keep its history, untick "In use" instead.)'))return;
+  try{var r=await db.from('rpc_vans').delete().eq('id',VN.edit).select();
+    if(r.error||!r.data||!r.data.length){toast('Could not delete');return}
+    closeM('VnM');toast('Van deleted');await vnDraw();try{vnHome()}catch(e){}
+  }catch(e){toast('Could not delete')}
+}
+// bell: each warning and each overdue sent to admins once (reset when the date changes)
+async function vnNotify(){
+  if(!CU||!CU.is_admin||VN.err||VN.notified&&Date.now()-VN.notified<600000)return;
+  VN.notified=Date.now();
+  var td=todayStr(),al=vnAlerts();
+  for(var k=0;k<al.length;k++){
+    var a=al[k],f=a.it.k,patch=null;
+    if(a.st==='exp'&&!a.v[f+'_exp']){patch={};patch[f+'_exp']=td;patch[f+'_warn']=a.v[f+'_warn']||td}
+    else if(a.st==='soon'&&!a.v[f+'_warn']&&!a.v[f+'_exp']){patch={};patch[f+'_warn']=td}
+    if(!patch)continue;
+    try{
+      var r=await db.from('rpc_vans').update(patch).eq('id',a.v.id).select();
+      if(r.error||!r.data||!r.data.length)continue;
+      Object.assign(a.v,patch);
+      await notifyAdmins(a.st==='exp'?'⛔ Van overdue':'⚠️ Van due soon',(a.v.name||'Van')+(a.v.rego?' ('+a.v.rego+')':'')+' – '+vnTxt(a.it,a.c),a.st==='exp'?'⛔':'⚠️');
+    }catch(e){}
+  }
+}
+async function vnHome(){
+  var el=q('VnHome');if(!el)return;
+  if(!CU||!CU.is_admin){el.innerHTML='';return}
+  try{await vnLoad();if(VN.err){el.innerHTML='';return}el.innerHTML=vnBanHtml(vnAlerts(),true);vnNotify()}catch(e){el.innerHTML=''}
+}
+var _vnRH=renderHome;renderHome=function(){var r=_vnRH.apply(this,arguments);try{vnHome()}catch(e){}return r};
+// ═══ v145: CLIENT FEEDBACK QR (optional, job photo report only) ═══
+// Each report with the tick gets its own link (rpc_feedback_links). The page ?fb=<code> works without login and only
+// talks to two database functions (rpc_feedback_info / rpc_feedback_submit). Every reply rings the admin bell.
+function fbToken(){var a=new Uint8Array(18);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(b){return ('0'+b.toString(16)).slice(-2)}).join('')}
+function fbLoadQR(){if(window.qrcode)return Promise.resolve(true);return new Promise(function(res){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=function(){res(!!window.qrcode)};s.onerror=function(){res(false)};document.head.appendChild(s)})}
+async function fbPrep(o,r){
+  try{
+    if(!(await fbLoadQR())){toast('Could not load the QR maker (check internet). Report made without QR.');return}
+    var tk=fbToken(),hasDate=r.dk&&r.dk!=='none';
+    var ins=await db.from('rpc_feedback_links').insert({token:tk,site:r.site,visit_date:hasDate?r.dk:null,visit_label:r.visit||null,plain:!!o.plain,company:o.company||null,created_by:CU.name||'Admin'});
+    if(ins.error){toast(/rpc_feedback_links|relation/i.test(ins.error.message||'')?'Run the v145 SQL first. Report made without QR.':'Feedback link error. Report made without QR.');return}
+    var url=location.origin+location.pathname+'?fb='+tk,qr=qrcode(0,'M');qr.addData(url);qr.make();
+    o.fbQR={url:url,qr:qr};
+  }catch(e){toast('Report made without QR ('+(e.message||e)+')')}
+}
+function fbPdfPage(doc,opts,PW,PH,MG,CW){
+  var Q=opts.fbQR,n=Q.qr.getModuleCount(),size=80,cell=size/n,x0=(PW-size)/2,y0=78;
+  doc.addPage();
+  doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(10,37,64);doc.text('How did we do?',PW/2,40,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(60,80,100);
+  doc.text('Scan the code with your phone camera to rate this clean.',PW/2,52,{align:'center'});
+  doc.text('It takes less than a minute. Thank you!',PW/2,59,{align:'center'});
+  doc.setFillColor(255,255,255);doc.rect(x0-4,y0-4,size+8,size+8,'F');
+  doc.setFillColor(0,0,0);
+  for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(Q.qr.isDark(r,c))doc.rect(x0+c*cell,y0+r*cell,cell+0.02,cell+0.02,'F');
+  doc.setFontSize(8);doc.setTextColor(120,135,150);doc.text(Q.url,PW/2,y0+size+12,{align:'center'});
+}
+// ---- public page (no login) ----
+var FB={tk:null,info:null,stars:0};
+function fbBoot(){
+  try{var m=/[?&]fb=([a-f0-9]{16,64})/i.exec(location.search);if(!m)return;FB.tk=m[1].toLowerCase();
+    var o=document.createElement('div');o.id='FbPage';o.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f7fb;overflow-y:auto;font-family:var(--fn),system-ui,sans-serif;padding:24px 18px';
+    o.innerHTML='<div style="max-width:440px;margin:0 auto"><div id="fbBody" style="background:#fff;border-radius:16px;padding:22px 18px;box-shadow:0 4px 18px rgba(10,37,64,.08)"><div style="color:#5b6776">Loading…</div></div></div>';
+    document.body.appendChild(o);fbInfo();
+  }catch(e){}
+}
+async function fbInfo(){
+  var b=q('fbBody');
+  try{var r=await db.rpc('rpc_feedback_info',{p_token:FB.tk});
+    if(r.error||!r.data){b.innerHTML='<div style="font-size:16px;font-weight:700;color:#0a2540">This feedback link is not valid.</div>';return}
+    FB.info=r.data;fbForm();
+  }catch(e){b.innerHTML='<div>Could not load. Please check your internet and try again.</div>'}
+}
+function fbForm(){
+  var I=FB.info,b=q('fbBody'),brand=I.plain?(I.company||''):'Rapid Pro Clean';
+  var st='';for(var i=1;i<=5;i++)st+='<button onclick="fbStar('+i+')" id="fbS'+i+'" style="font-size:38px;background:none;border:none;cursor:pointer;padding:2px 4px;color:#d0d7e0">★</button>';
+  b.innerHTML=(brand?'<div style="font-size:13px;font-weight:800;letter-spacing:.6px;color:#2d5f99;text-transform:uppercase">'+esc(brand)+'</div>':'')
+    +'<div style="font-size:22px;font-weight:800;color:#0a2540;margin:6px 0 4px">How did we do?</div>'
+    +'<div style="font-size:14px;color:#5b6776;margin-bottom:14px">'+esc(I.site||'')+(I.date?' · '+esc(fmtDate(I.date)):'')+(I.visit?' · '+esc(I.visit):'')+'</div>'
+    +'<div style="text-align:center;margin-bottom:12px">'+st+'</div>'
+    +'<textarea id="fbCm" rows="4" maxlength="1000" placeholder="Comments (optional)" style="width:100%;box-sizing:border-box;border:1.5px solid #d0d7e0;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;margin-bottom:10px"></textarea>'
+    +'<input id="fbNm" type="text" maxlength="80" placeholder="Your name (optional)" style="width:100%;box-sizing:border-box;border:1.5px solid #d0d7e0;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;margin-bottom:12px">'
+    +'<div id="fbErr" style="color:#b3261e;font-size:13px;font-weight:700;min-height:18px;margin-bottom:6px"></div>'
+    +'<button id="fbGo" onclick="fbSend()" style="width:100%;border:none;border-radius:12px;background:#0a9e7a;color:#fff;font-size:16px;font-weight:800;padding:14px;font-family:inherit;cursor:pointer">Send feedback</button>';
+}
+function fbStar(n){FB.stars=n;for(var i=1;i<=5;i++){var e=q('fbS'+i);if(e)e.style.color=i<=n?'#f5a623':'#d0d7e0'}}
+async function fbSend(){
+  if(!FB.stars){q('fbErr').textContent='Please tap the stars to choose a rating.';return}
+  var b=q('fbGo');b.disabled=true;b.textContent='Sending…';
+  try{var r=await db.rpc('rpc_feedback_submit',{p_token:FB.tk,p_rating:FB.stars,p_comment:q('fbCm').value.trim()||null,p_name:q('fbNm').value.trim()||null});
+    if(r.error||r.data!=='ok'){b.disabled=false;b.textContent='Send feedback';q('fbErr').textContent=(r.data==='limit')?'Thank you, feedback for this visit has already been received.':'Could not send. Please try again.';return}
+    q('fbBody').innerHTML='<div style="text-align:center;padding:20px 0"><div style="font-size:44px">🙏</div><div style="font-size:20px;font-weight:800;color:#0a2540;margin-top:8px">Thank you!</div><div style="font-size:14px;color:#5b6776;margin-top:6px">Your feedback has been sent.</div></div>';
+  }catch(e){b.disabled=false;b.textContent='Send feedback';q('fbErr').textContent='Could not send. Please check your internet.'}
+}
+document.addEventListener('DOMContentLoaded',fbBoot);
+// ---- admin list ----
+async function fbAdmin(){
+  openM('FbAM');var el=q('fbAL');el.innerHTML='<div class="cs">Loading…</div>';
+  try{var r=await db.from('rpc_feedback').select('*').order('created_at',{ascending:false}).limit(300);
+    if(r.error){el.innerHTML='<div class="cs">Client feedback needs the v145 SQL.</div>';return}
+    var L=r.data||[];if(!L.length){el.innerHTML='<div class="cs">No feedback yet. Tick "⭐ Add a client feedback QR code" when you download a job photo report.</div>';return}
+    var by={};L.forEach(function(f){(by[f.site||'?']=by[f.site||'?']||[]).push(f)});
+    var all=L.reduce(function(a,f){return a+f.rating},0)/L.length;
+    var stars=function(n){var t='';for(var i=1;i<=5;i++)t+=i<=n?'★':'☆';return t};
+    var h='<div class="card" style="padding:10px 12px;margin-bottom:8px"><b>Overall: '+(Math.round(all*10)/10)+' / 5</b> <span class="cs">from '+L.length+' repl'+(L.length===1?'y':'ies')+'</span></div>';
+    Object.keys(by).sort(azN).forEach(function(site){var F=by[site],av=F.reduce(function(a,f){return a+f.rating},0)/F.length;
+      h+='<div class="sl" style="margin-top:8px">'+esc(site)+' · '+(Math.round(av*10)/10)+' / 5 ('+F.length+')</div><div class="card" style="padding:4px 12px">'
+        +F.map(function(f){return '<div style="padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px"><span style="color:#f5a623;font-size:15px">'+stars(f.rating)+'</span> <span class="cs">'+esc(fmtDate(String(f.created_at).slice(0,10)))+(f.visit_date?' · visit '+esc(fmtDate(f.visit_date)):'')+(f.client_name?' · '+esc(f.client_name):'')+'</span>'+(f.comment?'<div style="margin-top:2px">'+esc(f.comment)+'</div>':'')+'</div>'}).join('')+'</div>'});
+    el.innerHTML=h;
+  }catch(e){el.innerHTML='<div class="cs">Could not load.</div>'}
+}
+// ═══ v144: TOMORROW'S VAN CARD (staff Home) ═══
+// Pick-up place = where the van was left at its last van check (read through rpc_van_pickup, only for staff booked on that van).
+async function tvHome(){
+  var el=q('TvMine');if(!el)return;
+  if(!CU||CU.is_admin){el.innerHTML='';return}
+  try{
+    var tm=jbS(jbD(todayStr())+1);
+    var r=await db.from('rpc_shifts').select('*').eq('staff_id',CU.id).eq('shift_date',tm).eq('status','published');
+    if(r.error||!(r.data||[]).length){el.innerHTML='';return}
+    var lines=[];
+    for(var i=0;i<r.data.length;i++){var sh=r.data[i];
+      if(sh.van_id&&sh.is_driver){
+        var at='';try{var pk=await db.rpc('rpc_van_pickup',{p_van:sh.van_id});if(!pk.error&&pk.data)at=pk.data}catch(e){}
+        lines.push('🚐 Tomorrow you are driving <b>'+esc(sh.van_label||'the van')+'</b> to '+esc(sh.site)+(sh.start_time?' ('+skT(String(sh.start_time).slice(0,5))+')':'')+'.<br>Pick it up from: <b>'+esc(at||'ask the office')+'</b>');
+      }else{
+        try{var tmates=await getTeammates(sh);tmates.filter(function(m){return m.van}).forEach(function(m){lines.push('🚐 '+esc(m.name)+' is bringing <b>'+esc(m.van)+'</b> to '+esc(sh.site)+' tomorrow.')})}catch(e){}
+      }
+    }
+    el.innerHTML=lines.length?'<div style="background:#eef6ff;border:1px solid #bcd7f5;color:var(--nv);border-radius:var(--rs);padding:9px 12px;margin:0 0 8px;font-size:13px;line-height:1.5">'+lines.join('<div style="height:6px"></div>')+'</div>':'';
+  }catch(e){el.innerHTML=''}
+}
+var _tvRH=renderHome;renderHome=function(){var r=_tvRH.apply(this,arguments);try{tvHome()}catch(e){}return r};
+// ═══ v143: MONTHLY VAN REPORT ═══
+function vrOpen(){var t=todayStr();q('vrMo').value=t.slice(0,7);q('vrMsg').textContent='';openM('VrM')}
+function vrRange(m){var f=m+'-01',y=+m.slice(0,4),mo=+m.slice(5,7),last=new Date(Date.UTC(y,mo,0)).getUTCDate();return [f,m+'-'+(last<10?'0':'')+last]}
+async function vrData(m){
+  var rg=vrRange(m),f=rg[0],t=rg[1];
+  await vnLoad();
+  var c=await db.from('rpc_van_checks').select('*').gte('check_date',f).lte('check_date',t).order('check_date');
+  var chk=c.error?[]:(c.data||[]);
+  var sh=[];try{var r=await db.from('rpc_shifts').select('*').not('van_id','is',null).gte('shift_date',f).lte('shift_date',t);if(!r.error)sh=r.data||[]}catch(e){}
+  var vans=(VN.list||[]).slice();
+  sh.concat(chk).forEach(function(x){if(x.van_id&&!vans.some(function(v){return v.id===+x.van_id}))vans.push({id:+x.van_id,name:(x.van_label||'Deleted van').split(' · ')[0],_gone:true})});
+  var nm=function(id){var s=(allStaff||[]).find(function(z){return z.id===id});return s?s.name:'?'};
+  var out=vans.map(function(v){
+    var vs=sh.filter(function(x){return +x.van_id===v.id&&x.status==='published'&&x.is_driver}),vc=chk.filter(function(x){return +x.van_id===v.id});
+    var done=vc.filter(function(x){return x.status==='done'}),km=done.map(function(x){return +x.km}).filter(function(n){return n>0});
+    var kmMin=km.length?Math.min.apply(null,km):null,kmMax=km.length?Math.max.apply(null,km):null;
+    var drivers=Array.from(new Set(vs.map(function(x){return nm(x.staff_id)})));
+    var probs=done.filter(function(x){return vcIssues(x).length||x.incident_q});
+    return {v:v,trips:vs.length,drivers:drivers,kmMin:kmMin,kmMax:kmMax,kmDrv:(km.length>1?kmMax-kmMin:null),done:done.length,notDone:vc.length-done.length,
+      probs:probs,dmg:done.filter(function(x){return x.damage}),incNeed:done.filter(function(x){return x.incident_needed}).length,incSent:done.filter(function(x){return x.incident_needed&&x.incident_done}).length,checks:vc};
+  }).filter(function(x){return !x.v._gone||x.trips||x.checks.length});
+  return {f:f,t:t,vans:out};
+}
+function vrIss(x){var a=vcIssues(x);if(x.incident_q)a.push('accident / near miss');return a}
+async function vrRun(kind){
+  var m=q('vrMo').value,msg=q('vrMsg');if(!m){msg.textContent='Choose a month';return}
+  var b1=q('vrPdfB'),b2=q('vrXlsB');b1.disabled=b2.disabled=true;msg.textContent='Preparing… please wait';
+  try{
+    var D=await vrData(m),lab=new Date(m+'-01T00:00:00').toLocaleDateString('en-AU',{month:'long',year:'numeric'});
+    if(!D.vans.length){msg.textContent='No vans or van checks for that month.';return}
+    if(kind==='xls'){
+      var H=function(a){return a.map(function(t){return {t:t,s:1}})},C=function(t,s){return {t:String(t==null?'':t),s:s||2}};
+      var sm=[H(['Van','Rego','Trips (published)','Drivers','Km start','Km end','Km driven','Checks done','Checks not done','Problems','Damage','Incident reports needed','Incident reports sent','Rego expiry','Insurance expiry','Next service'])];
+      D.vans.forEach(function(x){var v=x.v;sm.push([C(v.name),C(v.rego||''),C(x.trips,3),C(x.drivers.join(', ')),C(x.kmMin==null?'':x.kmMin,3),C(x.kmMax==null?'':x.kmMax,3),C(x.kmDrv==null?'':x.kmDrv,3),C(x.done,3),C(x.notDone,x.notDone?4:3),C(x.probs.length,x.probs.length?4:3),C(x.dmg.length,x.dmg.length?4:3),C(x.incNeed,3),C(x.incSent,x.incSent<x.incNeed?4:3),C(v.rego_expiry?fmtDate(v.rego_expiry):''),C(v.insurance_expiry?fmtDate(v.insurance_expiry):''),C(v.next_service_date?fmtDate(v.next_service_date):'')])});
+      var cr=[H(['Date','Van','Driver','Site','Status','Tyres','Lights','Fuel','Clean','Damage','Accident / near miss','Km','Left at','Incident report','Notes'])];
+      D.vans.forEach(function(x){x.checks.forEach(function(c){var ok=function(k){return k==='ok'?'OK':(k==='not_ok'?'Not OK':'')};
+        cr.push([C(fmtDate(c.check_date)),C(x.v.name),C(c.staff_name||''),C(c.site||''),C(c.status==='done'?'Done':'NOT DONE',c.status==='done'?3:4),C(ok(c.tyres),c.tyres==='not_ok'?4:2),C(ok(c.lights),c.lights==='not_ok'?4:2),C(c.fuel||'',c.fuel==='Low'?4:2),C(ok(c.clean),c.clean==='not_ok'?4:2),C(c.damage?'Yes: '+(c.damage_note||''):(c.status==='done'?'No':''),c.damage?4:2),C(c.incident_q?'Yes':(c.status==='done'?'No':''),c.incident_q?4:2),C(c.km||'',3),C(c.status==='done'?vcWhere(c):''),C(c.incident_needed?(c.incident_done?'Sent':'NOT sent'):'',c.incident_needed&&!c.incident_done?4:2),C(c.notes||'')])})});
+      rxSaveBlob(rxBook([{name:'Summary',rows:sm,w:[18,12,10,26,10,10,10,10,10,10,10,12,12,13,13,13]},{name:'All van checks',rows:cr,w:[12,16,18,22,11,9,9,8,9,26,12,10,20,13,28]}]),'RapidProClean_Van_Report_'+m+'.xlsx');
+      msg.textContent='Excel downloaded ✅';return;
+    }
+    if(!(await loadJsPDF()))throw new Error('Could not load the PDF library. Check your internet.');
+    var K=rxPdfKit('MONTHLY VAN REPORT',lab,D.vans.length+' van'+(D.vans.length===1?'':'s')),doc=K.doc,MG=K.MG,CW=K.CW;
+    for(var i=0;i<D.vans.length;i++){
+      var x=D.vans[i],v=x.v;
+      K.head((v.name||'Van')+(v.rego?'  -  '+v.rego:'')+(v.make_model?'  ('+v.make_model+')':''));
+      var row=function(l,t,red){K.need(6);var y=K.y();doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(90,110,130);doc.text(phT(l),MG+2,y);K.line(t,MG+48,CW-50,9.5,!!red,red?[179,38,30]:null)};
+      row('Trips (published)',x.trips+(x.drivers.length?'  -  drivers: '+x.drivers.join(', '):''));
+      row('Km',x.kmMin==null?'No km recorded':(Number(x.kmMin).toLocaleString('en-AU')+' to '+Number(x.kmMax).toLocaleString('en-AU')+(x.kmDrv!=null?'  ('+Number(x.kmDrv).toLocaleString('en-AU')+' km driven)':'')));
+      row('Van checks',x.done+' done'+(x.notDone?', '+x.notDone+' NOT done':''),x.notDone>0);
+      row('Incident reports',x.incNeed?(x.incSent+' of '+x.incNeed+' sent'):'None needed',x.incSent<x.incNeed);
+      row('Rego / insurance','Rego '+(v.rego_expiry?fmtDate(v.rego_expiry):'not entered')+'  -  Insurance '+(v.insured===false?'NOT insured':(v.insurance_expiry?fmtDate(v.insurance_expiry):'not entered')));
+      row('Service','Last '+(v.last_service?fmtDate(v.last_service):'not entered')+'  -  Next '+(v.next_service_date?fmtDate(v.next_service_date):'not entered'));
+      if(x.probs.length){K.setY(K.y()+1);row('Problems',x.probs.length+' check'+(x.probs.length===1?'':'s')+' with a problem',true);
+        x.probs.forEach(function(c){K.line('- '+fmtDate(c.check_date)+'  '+(c.staff_name||'')+': '+vrIss(c).join(', ')+(c.damage&&c.damage_note?' ('+c.damage_note+')':''),MG+6,CW-8,9,false,[179,38,30])})}
+      var phs=[];x.dmg.forEach(function(c){(c.photos||[]).forEach(function(p){if(phs.length<6)phs.push({u:p.url,t:fmtDate(c.check_date)+' '+(c.staff_name||'')})})});
+      if(phs.length){K.setY(K.y()+2);var col=0,y0=0;
+        for(var k=0;k<phs.length;k++){var im=await srImgData(phs[k].u);if(!im)continue;
+          var w=56,h=Math.min(56,w*im.h/im.w);if(col===0){K.need(h+10);y0=K.y()}
+          try{doc.addImage(im.d,im.f,MG+col*(w+5),y0,w,h)}catch(e){}
+          doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(90,110,130);doc.text(phT(phs[k].t),MG+col*(w+5),y0+h+3.5);
+          col++;if(col===3){col=0;K.setY(y0+60)}}
+        if(col)K.setY(y0+60);}
+      K.setY(K.y()+4);
+    }
+    rxFooter(doc,K.PW,K.PH,MG);rxSavePdf(doc,'RapidProClean_Van_Report_'+m+'.pdf');msg.textContent='PDF downloaded ✅';
+  }catch(e){msg.textContent='Error: '+(e.message||e)}
+  finally{b1.disabled=b2.disabled=false}
+}
+// ═══ v142: JOB STATUS TAGS (Jobs & Auto-Roster) ═══
+function jsChip(t,bg,fg){return '<span style="display:inline-block;background:'+bg+';color:'+fg+';border-radius:10px;padding:2px 8px;margin:4px 4px 0 0;font-size:11px;font-weight:800">'+t+'</span>'}
+function jsTags(j,sh,dr){
+  try{
+    var td=todayStr(),h='';
+    if(j.date_to&&j.date_to<td)return '<div>'+jsChip('✔ Finished','#e6e9ed','#5b6776')+'</div>';
+    if(!sh.length)h+=jsChip('○ Not planned yet','#e8f0fb','#2d5f99');
+    var from=j.date_from>td?j.date_from:td,gp=0;
+    try{gp=jbGapList([j],JB.ph||[],JB.shifts||[],from,j.date_to||from).reduce(function(a,g){return a+g.need},0)}catch(e){}
+    if(sh.length&&gp)h+=jsChip('⛔ '+gp+' place'+(gp===1?'':'s')+' empty','#fde8e8','#b3261e');
+    if(dr)h+=jsChip('📝 '+dr+' draft'+(dr===1?'':'s')+' to publish','#fff1de','#b34700');
+    if(sh.length&&!gp&&!dr)h+=jsChip('✅ All published','#d9f2e0','#1e7a34');
+    return h?'<div>'+h+'</div>':'';
+  }catch(e){return ''}
+}
+// ═══ v141: IDEAS TO FILL AN EMPTY PLACE (review page) ═══
+// Tap 💡 Ideas on an empty place: the app checks nearby days, start times up to 2 h earlier/later (fixed-time jobs),
+// and fewer staff with longer hours (time-window jobs). "Use" re-plans only that job on that day.
+function cfVirt(ji,date){var R=JB.rev,v=[];R.jobs.forEach(function(JJ,k){JJ.items.forEach(function(it){if(it.on===false||(k===ji&&it.date===date))return;v.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:JJ.job.site,job_id:JJ.job.id,status:'draft',van_id:it.van_id||null,is_driver:!!it.drv})})});return v}
+function cfFree(ji,oldDate,date,over){
+  var R=JB.rev,J=R.jobs[ji],job=Object.assign({},J.job,over||{},{kind:'once',date_from:date,date_to:date,staff_needed:1,staff_by_day:null,_n:1,staff_ids:[],need_leader:false});delete job._prefByDate;
+  var D={shifts:R.base.concat(cfVirt(ji,oldDate)),leave:R.leave,ph:JB.ph,probe:true};jbPlan(job,D);
+  return (D.probeOut||[]).filter(function(x){return x.a.ok}).length;
+}
+function cfIdeas(ji,gi){
+  var R=JB.rev,J=R&&R.jobs[ji],g=J&&J.gaps[gi];if(!g)return;
+  var job=J.job,d=g.date,tgt=jbNeedOn(job,jbDow(d)),out=[],td=todayStr(),used={};
+  J.items.forEach(function(it){used[it.date]=1});
+  try{
+    if(!(job.flex_visits>0)){
+      [1,-1,2,-2,3,-3].forEach(function(n){var d2=jbS(jbD(d)+n);if(d2<td||used[d2]||out.length>=2)return;var f=cfFree(ji,d,d2,null);
+        if(f>=tgt)out.push({kind:'day',date:d2,txt:'Move this day to '+jbDayName(d2)+': '+f+' staff free (need '+tgt+')'})});
+    }
+    if(job.time_mode!=='hours'){
+      var a=jbM(job.start_time),b=jbM(job.end_time);
+      if(a!==null&&b!==null)[60,-60,120,-120].forEach(function(m){var s2=a+m,e2=b+m;if(s2<300||e2>1380)return;
+        var f=cfFree(ji,d,d,{start_time:jbHM(s2),end_time:jbHM(e2)});
+        if(f>=tgt&&out.filter(function(o){return o.kind==='time'}).length<2)out.push({kind:'time',s:jbHM(s2),e:jbHM(e2),txt:'Start '+(m>0?m/60+'h later':(-m/60)+'h earlier')+' ('+jbT(s2)+'–'+jbT(e2)+'): '+f+' staff free'})});
+    }else{
+      var f0=cfFree(ji,d,d,null),H=+job.hours||0;
+      if(f0>=1&&f0<tgt){var per=Math.round(H*tgt/f0*4)/4,win=jbM(job.win_end)-jbM(job.win_start);
+        if(per<=12&&per*60<=win)out.push({kind:'fewer',k:f0,h:per,txt:f0+' staff × '+per+'h instead of '+tgt+' × '+H+'h (same total work)'})}
+    }
+  }catch(e){}
+  g._ideas=out.length?out:[{kind:'none',txt:'No easy fix found for this day. Try 🙋 Offer, Shuffle, or + Fill with a warning.'}];
+  rvDraw();
+}
+function cfHtml(ji,g){
+  if(!g._ideas)return '';
+  return '<div style="margin:4px 0 6px 10px;padding:6px 10px;border-left:3px solid #6b3fa0;background:#f6f0fc;border-radius:6px">'+g._ideas.map(function(o,k){
+    return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12px"><div style="flex:1;color:#4a2a75">💡 '+esc(o.txt)+'</div>'+(o.kind==='none'?'':'<button class="ebtn" style="padding:3px 10px;font-size:11px" onclick="cfUse('+ji+','+g._i+','+k+')">Use</button>')+'</div>'}).join('')+'</div>';
+}
+function cfUse(ji,gi,k){
+  var R=JB.rev,J=R.jobs[ji],g=J&&J.gaps[gi],o=g&&g._ideas&&g._ideas[k];if(!o)return;
+  var d=g.date,tgt=jbNeedOn(J.job,jbDow(d)),nd=o.kind==='day'?o.date:d;
+  var job=Object.assign({},J.job,{kind:'once',date_from:nd,date_to:nd,staff_by_day:null,_n:tgt,staff_ids:[]});delete job._prefByDate;
+  if(o.kind==='time'){job.start_time=o.s;job.end_time=o.e}
+  if(o.kind==='fewer'){job._n=o.k;job.hours=o.h;job.total_hours=null}
+  try{
+    R.hist=R.hist||[];R.hist.push(R.jobs.map(sfCopy));if(R.hist.length>10)R.hist.shift();
+    var P=jbPlan(job,{shifts:R.base.concat(cfVirt(ji,d)),leave:R.leave,ph:JB.ph});
+    var note=o.kind==='day'?'Moved from '+jbDayName(d):(o.kind==='time'?'Start time changed for this day':'Fewer staff, longer hours for this day');
+    P.items.forEach(function(it){it.warns.push(note);it.shf=true});
+    J.items=J.items.filter(function(it){return it.date!==d}).concat(P.items).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+    J.gaps=J.gaps.filter(function(x){return x.date!==d}).concat(P.gaps);
+    rvDraw();toast(P.gaps.some(function(x){return x.missing>0})?'Applied, but some places are still empty':'Applied ✅ (↩ Back to previous plan undoes it)');
+  }catch(e){toast('Error: '+(e.message||e))}
+}
+// ═══ v140: TOTAL WORK HOURS, BREAK BUILT IN, WINDOW PRESETS ═══
+// Saved as a normal "hours within a window" job: hours = hours each (total ÷ staff needed), total_hours keeps the total.
+// If a day cannot get all its staff, Auto-Roster tries fewer people with longer shifts (same total), never over 12 h.
+function twBrkH(job,h){return (job&&job.add_break&&h>5)?h+0.5:h}
+function twHrsTxt(j){var e=Math.round((+j.hours||0)*10)/10;return (+j.total_hours>0?j.total_hours+' work-hours total (≈'+e+'h each)':e+'h')+(j.add_break&&+j.hours>5?' + 30-min break':'')}
+function twWin(a,b){q('jbWS').value=a;q('jbWE').value=b}
+function twUI(){
+  var on=q('twTot').checked,h=parseFloat(q('jbH').value),n=parseInt(q('jbN').value)||1;
+  q('twLab').textContent=on?'Total work hours for the job':'Hours needed (each person)';
+  q('twInfo').textContent=on&&h>0?'≈ '+(Math.round(h/n*10)/10)+'h each for '+n+' staff. If fewer staff are free, Auto-Roster tries fewer people with longer shifts.':'';
+}
+function twToRow(row){
+  var had=JB.edit&&(JB.jobs.find(function(x){return x.id===JB.edit})||{}),hrs=row.time_mode==='hours';
+  var tot=hrs&&q('twTot').checked?parseFloat(q('jbH').value):null,brk=hrs&&q('twBrk').checked;
+  if(tot||brk||(had&&('total_hours' in had))){row.total_hours=tot>0?tot:null;row.add_break=!!brk}
+}
+var _twOpen=jbOpen;jbOpen=function(id){
+  var r=_twOpen.apply(this,arguments);
+  try{var j=id?JB.jobs.find(function(x){return x.id===id}):null;
+    q('twTot').checked=!!(j&&+j.total_hours>0);q('twBrk').checked=!!(j&&j.add_break);
+    if(j&&+j.total_hours>0)q('jbH').value=j.total_hours;
+    if(!q('jbN')._tw){q('jbN')._tw=1;q('jbN').addEventListener('input',twUI)}
+    twUI();
+  }catch(e){}
+  return r;
+};
+var _twPlan=jbPlan;jbPlan=function(job,D){
+  if(!job||job.time_mode!=='hours'||job._tw||(!(+job.total_hours>0)&&!job.add_break))return _twPlan.apply(this,arguments);
+  var T=+job.total_hours||0,orig=(JB.jobs||[]).find(function(x){return x.id===job.id})||job,N=Math.max(1,+orig.staff_needed||1);
+  var mk=function(h){var j=Object.assign({},job,{hours:twBrkH(job,h)});j._tw=1;return j};
+  var res=_twPlan.call(this,mk(T>0?T/N:+job.hours),D);
+  if(D.probe||!(T>0)||job.flex_visits>0||!res||!res.gaps)return res;
+  var days={};res.gaps.forEach(function(g){if(g.missing>0)days[g.date]=1});
+  Object.keys(days).forEach(function(d){
+    if((D.shifts||[]).some(function(x){return x.job_id===job.id&&x.shift_date===d}))return;   // already has shifts: leave it
+    for(var k=N-1;k>=1;k--){
+      var per=T/k;if(per>12)break;
+      var jd=mk(per);jd.kind='once';jd.date_from=jd.date_to=d;jd._n=k;jd.staff_by_day=null;
+      var r2=_twPlan.call(this,jd,D);
+      if(r2&&r2.items.length===k&&!r2.gaps.some(function(g){return g.missing>0})){
+        r2.items.forEach(function(it){it.warns.push('Split: '+k+' staff × '+(Math.round(per*10)/10)+'h (total '+T+' work-hours)')});
+        res.items=res.items.filter(function(i){return i.date!==d}).concat(r2.items);
+        res.gaps=res.gaps.filter(function(g){return g.date!==d}).concat(r2.gaps);
+        break;
+      }
+    }
+  });
+  res.items.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  return res;
+};
+// ═══ v139: OPEN SHIFT OFFERS ═══
+// rpc_shift_offers (admin makes; staff see only offers sent to them) + rpc_offer_replies (staff: interested / declined).
+// Choosing someone creates a DRAFT shift; the admin publishes it as usual. Staff can never book themselves.
+var OF={ctx:null,list:[],rep:[]};
+function ofProbe(job,date,base,leave){
+  var j=Object.assign({},job,{kind:'once',date_from:date,date_to:date,staff_needed:1,staff_by_day:null,_n:1,staff_ids:[],need_leader:false});delete j._prefByDate;
+  var D={shifts:base,leave:leave||[],ph:JB.ph||[],probe:true};jbPlan(j,D);return D.probeOut||[];
+}
+function ofTimes(job){if(job.time_mode==='hours'){var a=jbM(job.win_start),hh=twBrkH(job,+job.hours);return [job.win_start,a!==null&&hh?jbHM(a+Math.round(hh*60)):job.win_end]}return [job.start_time,job.end_time]}
+function ofOpen(job,date,need,list){
+  OF.ctx={job:job,date:date};
+  q('ofHead').innerHTML='<b>'+esc(job.name||job.site)+'</b>'+(job.name?' · '+esc(job.site):'')+'<br>'+esc(jbDayName(date))+(job.time_mode==='hours'?' · '+job.hours+'h between '+skT(job.win_start)+' and '+skT(job.win_end):'');
+  var t=ofTimes(job);q('ofS').value=String(t[0]||'').slice(0,5);q('ofE').value=String(t[1]||'').slice(0,5);q('ofN').value=need||1;q('ofNt').value=job.name||'';
+  var av=list.filter(function(x){return x.a.ok}),pw=list.filter(function(x){return !x.a.ok&&x.m.ok});
+  q('ofL').innerHTML=(av.map(function(x){return '<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px"><input type="checkbox" class="ofC" value="'+x.id+'" checked style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"><div><b>'+esc(x.name)+'</b>'+x.a.warns.map(function(w){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(w)+'</div>'}).join('')+'</div></label>'}).join('')
+    +pw.map(function(x){return '<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px;opacity:.85"><input type="checkbox" class="ofC" value="'+x.id+'" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"><div><b>'+esc(x.name)+'</b> <span class="cs">(possible)</span><div style="font-size:11px;color:#b34700">'+esc(x.a.why)+'</div></div></label>'}).join(''))
+    ||'<div class="cs" style="padding:8px 0">Nobody with the skills is free at that time.</div>';
+  openM('OfM');
+}
+function ofFromRev(ji,gi){
+  var R=JB.rev,J=R&&R.jobs[ji],g=J&&J.gaps[gi];if(!g)return;
+  ofOpen(J.job,g.date,g.missing,rvProbe(ji,g.date,-1));
+}
+async function ofFromGap(gi){
+  var g=GP.gl&&GP.gl[gi];if(!g)return;
+  try{if(!RL.loaded)await rlLoad();await cpLoad(false);await vnLoad()}catch(e){}
+  ofOpen(g.job,g.date,g.need,ofProbe(g.job,g.date,GP.data.shifts,GP.data.leave));
+}
+async function ofSend(){
+  var c=OF.ctx;if(!c)return;
+  var ids=Array.prototype.map.call(document.querySelectorAll('.ofC:checked'),function(x){return +x.value});
+  if(!ids.length){toast('Tick at least one person');return}
+  var S=q('ofS').value,E=q('ofE').value,n=parseInt(q('ofN').value,10)||1;
+  if(!S||!E||E<=S){toast('Check the start and finish times');return}
+  var b=q('ofGo');b.disabled=true;
+  try{
+    var r=await db.from('rpc_shift_offers').insert({job_id:c.job.id||null,site:c.job.site,shift_date:c.date,start_time:S,end_time:E,places:n,invited:ids,note:q('ofNt').value.trim()||null,status:'open',created_by:CU.name||'Admin'}).select();
+    if(r.error){toast(/rpc_shift_offers|relation/i.test(r.error.message||'')?'Run the v139 SQL in Supabase first (shift offers need new tables).':'Error: '+r.error.message);b.disabled=false;return}
+    var msg=c.job.site+' on '+fmtDate(c.date)+', '+skT(S)+'–'+skT(E)+'. Open the app to reply.';
+    try{await db.from('rpc_notifications').insert(ids.map(function(id){return {staff_id:id,title:'🙋 Extra shift available',message:msg,icon:'🙋',is_read:false}}))}catch(e){}
+    b.disabled=false;closeM('OfM');toast('Offer sent to '+ids.length+' staff ✅ You will get a bell when someone replies.');
+  }catch(e){b.disabled=false;toast('Error: '+(e.message||e))}
+}
+// ---- staff side ----
+async function ofMine(){
+  var el=q('OfMine');if(!el)return;
+  if(!CU||CU.is_admin){el.innerHTML='';return}
+  try{
+    var r=await db.from('rpc_shift_offers').select('*').eq('status','open').gte('shift_date',todayStr()).order('shift_date');
+    if(r.error||!(r.data||[]).length){el.innerHTML='';return}
+    var rr=await db.from('rpc_offer_replies').select('*').eq('staff_id',CU.id);var my=rr.error?[]:(rr.data||[]);
+    OF.mine=r.data;
+    el.innerHTML=r.data.map(function(o,i){var rp=my.find(function(x){return x.offer_id===o.id});
+      var tail=rp?(rp.status==='interested'?'<div style="font-weight:700;color:#1e7a34;margin-top:6px">✅ You said you can do it. The office will let you know.</div><button class="ebtn" style="margin-top:6px" onclick="ofReply('+i+',\'declined\')">Change to: not this time</button>':(rp.status==='declined'?'<div class="cs" style="margin-top:6px">You said not this time.</div><button class="ebtn" style="margin-top:6px" onclick="ofReply('+i+',\'interested\')">Change to: I can do it</button>':''))
+        :'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn tl" style="margin:0;flex:1" onclick="ofReply('+i+',\'interested\')">🙋 I can do it</button><button class="btn sc" style="margin:0;flex:1" onclick="ofReply('+i+',\'declined\')">Not this time</button></div>';
+      if(rp&&(rp.status==='chosen'||rp.status==='not_chosen'))return '';
+      return '<div style="background:#eef6ff;border:1px solid #bcd7f5;border-radius:var(--rs);padding:10px 12px;margin:0 0 8px;font-size:13px"><div style="font-weight:800;color:var(--nv)">🙋 Extra shift available</div><div style="margin-top:3px"><b>'+esc(o.site)+'</b> · '+esc(jbDayName(o.shift_date))+' · '+skT(String(o.start_time).slice(0,5))+'–'+skT(String(o.end_time).slice(0,5))+'</div>'+(o.note?'<div class="cs">'+esc(o.note)+'</div>':'')+tail+'</div>'}).join('');
+  }catch(e){el.innerHTML=''}
+}
+async function ofReply(i,st){
+  var o=OF.mine&&OF.mine[i];if(!o)return;
+  try{var r=await db.from('rpc_offer_replies').upsert({offer_id:o.id,staff_id:CU.id,staff_name:CU.name,status:st},{onConflict:'offer_id,staff_id'});
+    if(r.error){toast('Could not reply: '+r.error.message);return}
+    if(st==='interested'){try{await notifyAdmins('🙋 '+CU.name+' can do an extra shift',o.site+' on '+fmtDate(o.shift_date)+', '+skT(String(o.start_time).slice(0,5))+'–'+skT(String(o.end_time).slice(0,5))+'. Open Admin → Roster → Shift offers to choose.','🙋')}catch(e){}}
+    toast(st==='interested'?'Thanks! The office will let you know ✅':'Thanks for letting us know');ofMine();
+  }catch(e){toast('Could not reply')}
+}
+var _ofRH=renderHome;renderHome=function(){var r=_ofRH.apply(this,arguments);try{ofMine()}catch(e){}return r};
+// ---- admin side ----
+async function ofAdmin(){
+  openM('OfAM');q('ofAL').innerHTML='<div class="cs">Loading…</div>';
+  try{
+    var r=await db.from('rpc_shift_offers').select('*').order('shift_date',{ascending:false}).limit(60);
+    if(r.error){q('ofAL').innerHTML='<div class="cs">Shift offers need the v139 SQL.</div>';return}
+    OF.list=r.data||[];var ids=OF.list.map(function(o){return o.id});
+    var rr=ids.length?await db.from('rpc_offer_replies').select('*').in('offer_id',ids):{data:[]};OF.rep=rr.error?[]:(rr.data||[]);
+    ofADraw();
+  }catch(e){q('ofAL').innerHTML='<div class="cs">Could not load.</div>'}
+}
+function ofADraw(){
+  var td=todayStr(),L=OF.list.slice().sort(function(a,b){var ao=a.status==='open'&&a.shift_date>=td?0:1,bo=b.status==='open'&&b.shift_date>=td?0:1;return ao-bo||(ao?(a.shift_date<b.shift_date?1:-1):(a.shift_date<b.shift_date?-1:1))});
+  if(!L.length){q('ofAL').innerHTML='<div class="cs">No offers yet. Use 🙋 Offer on an empty place (review page or Roster gaps).</div>';return}
+  q('ofAL').innerHTML=L.map(function(o){
+    var reps=OF.rep.filter(function(x){return x.offer_id===o.id}),open=o.status==='open'&&o.shift_date>=td,ch=reps.filter(function(x){return x.status==='chosen'}).length;
+    var stTxt=o.status==='filled'?'✅ Filled':(o.status==='cancelled'?'Cancelled':(o.shift_date<td?'Past':'Open · '+ch+' of '+o.places+' chosen'));
+    var nm=function(x){return x.staff_name||((allStaff||[]).find(function(z){return z.id===x.staff_id})||{}).name||'?'};
+    var noReply=(o.invited||[]).filter(function(id){return !reps.some(function(x){return x.staff_id===id})}).map(function(id){var s=(allStaff||[]).find(function(z){return z.id===id});return s?s.name:'?'});
+    return '<div class="card" style="padding:10px 12px;margin-bottom:8px'+(open?'':';opacity:.7')+'"><div style="font-weight:800">'+esc(o.site)+' · '+esc(jbDayName(o.shift_date))+'</div><div class="cs">'+skT(String(o.start_time).slice(0,5))+'–'+skT(String(o.end_time).slice(0,5))+' · '+o.places+' place'+(o.places===1?'':'s')+' · <b>'+esc(stTxt)+'</b>'+(o.note?' · '+esc(o.note):'')+'</div>'
+      +reps.filter(function(x){return x.status!=='declined'}).map(function(x){return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--bd);font-size:13px"><div style="flex:1"><b>'+esc(nm(x))+'</b> <span class="cs">'+(x.status==='interested'?'🙋 can do it':x.status==='chosen'?'✅ chosen':x.status==='not_chosen'?'not chosen':esc(x.status))+'</span></div>'+(open&&x.status==='interested'?'<button class="btn tl" style="margin:0;width:auto;padding:6px 12px;font-size:12px" onclick="ofChoose('+x.id+')">Choose</button>':'')+'</div>'}).join('')
+      +(reps.some(function(x){return x.status==='declined'})?'<div class="cs" style="margin-top:4px">Not this time: '+esc(reps.filter(function(x){return x.status==='declined'}).map(nm).join(', '))+'</div>':'')
+      +(noReply.length&&open?'<div class="cs">No reply yet: '+esc(noReply.join(', '))+'</div>':'')
+      +(open?'<button class="ebtn" style="margin-top:6px;color:#b3261e" onclick="ofCancel('+o.id+')">Cancel this offer</button>':'')+'</div>'}).join('');
+}
+async function ofChoose(repId){
+  var x=OF.rep.find(function(r){return r.id===repId});if(!x)return;var o=OF.list.find(function(z){return z.id===x.offer_id});if(!o)return;
+  var nm=x.staff_name||'this person';
+  try{var ex=await db.from('rpc_shifts').select('site,start_time,end_time').eq('staff_id',x.staff_id).eq('shift_date',o.shift_date);
+    var S=jbM(o.start_time),E=jbM(o.end_time),cl=(ex.data||[]).filter(function(s){var a=jbM(s.start_time),b=jbM(s.end_time);return a===null||b===null||(a<E&&b>S)});
+    if(cl.length&&!confirm(nm+' already has a shift that day at '+cl.map(function(s){return s.site}).join(', ')+' that may clash. Choose anyway?'))return}catch(e){}
+  if(!confirm('Give this shift to '+nm+'?\n\nIt is made as a DRAFT. Publish it on the Roster as usual.'))return;
+  try{
+    if(!JB.jobs||!JB.jobs.length){try{await jbLoad()}catch(e){}}
+    var job=o.job_id&&(JB.jobs||[]).find(function(j){return j.id===o.job_id});
+    var row={staff_id:x.staff_id,site:o.site,shift_date:o.shift_date,start_time:String(o.start_time).slice(0,5),end_time:String(o.end_time).slice(0,5),status:'draft'};
+    if(job){row.job_id=job.id;Object.assign(row,jxShiftFields(job))}
+    var r=await db.from('rpc_shifts').insert(row).select('id,job_id,site');if(r.error){toast('Error: '+r.error.message);return}
+    if(job){try{await jxAttachFiles(r.data||[])}catch(e){}}
+    await db.from('rpc_offer_replies').update({status:'chosen'}).eq('id',x.id);x.status='chosen';
+    try{await db.from('rpc_notifications').insert({staff_id:x.staff_id,title:'🙋 You have the extra shift',message:o.site+' on '+fmtDate(o.shift_date)+', '+skT(String(o.start_time).slice(0,5))+'–'+skT(String(o.end_time).slice(0,5))+'. It will show on your roster once it is confirmed.',icon:'🙋',is_read:false})}catch(e){}
+    var ch=OF.rep.filter(function(z){return z.offer_id===o.id&&z.status==='chosen'}).length;
+    if(ch>=o.places){
+      await db.from('rpc_shift_offers').update({status:'filled'}).eq('id',o.id);o.status='filled';
+      var others=OF.rep.filter(function(z){return z.offer_id===o.id&&z.status==='interested'});
+      for(var i=0;i<others.length;i++){try{await db.from('rpc_offer_replies').update({status:'not_chosen'}).eq('id',others[i].id);others[i].status='not_chosen';
+        await db.from('rpc_notifications').insert({staff_id:others[i].staff_id,title:'Extra shift filled',message:'Thanks for offering. The shift at '+o.site+' on '+fmtDate(o.shift_date)+' has been filled.',icon:'🙋',is_read:false})}catch(e){}}
+    }
+    toast('Draft shift made for '+nm+' ✅ Publish it on the Roster.');ofADraw();AC.at=0;
+  }catch(e){toast('Error: '+(e.message||e))}
+}
+async function ofCancel(id){
+  var o=OF.list.find(function(z){return z.id===id});if(!o||!confirm('Cancel this offer? Staff who replied are told.'))return;
+  try{await db.from('rpc_shift_offers').update({status:'cancelled'}).eq('id',id);o.status='cancelled';
+    var reps=OF.rep.filter(function(z){return z.offer_id===id&&z.status==='interested'});
+    for(var i=0;i<reps.length;i++){try{await db.from('rpc_notifications').insert({staff_id:reps[i].staff_id,title:'Extra shift no longer needed',message:'The extra shift at '+o.site+' on '+fmtDate(o.shift_date)+' is no longer needed. Thank you.',icon:'🙋',is_read:false})}catch(e){}}
+    ofADraw();toast('Offer cancelled');
+  }catch(e){toast('Error')}
+}
+async function acExtra(add){
+  var r=await db.from('rpc_shift_offers').select('id').eq('status','open').gte('shift_date',todayStr());if(r.error||!(r.data||[]).length)return;
+  var rr=await db.from('rpc_offer_replies').select('id').eq('status','interested').in('offer_id',r.data.map(function(o){return o.id}));
+  if(!rr.error)add((rr.data||[]).length,'🙋','Staff replied "I can do it" to a shift offer','ofAdmin()','var(--nv2)');
+}
+// ═══ v138: ACTION CENTRE (Admin Home) ═══
+// Everything waiting for the admin in one card. Each line counts on its own; a line that cannot load is just left out.
+var AC={at:0,html:'',busy:false};
+function acSafe(p){return Promise.resolve(p).then(function(x){return x},function(){return null})}
+async function acLoad(force){
+  var el=q('AcBox');if(!el)return;
+  if(!CU||!CU.is_admin){el.innerHTML='';return}
+  if(!force&&AC.html&&Date.now()-AC.at<30000){el.innerHTML=AC.html;return}
+  if(AC.busy)return;AC.busy=true;
+  try{
+    var td=todayStr(),now=tdPerthMin(),mon=jbS(jbD(td)-(jbDow(td)-1)),sun=jbS(jbD(mon)+6),t14=jbS(jbD(td)+13);
+    var R=await Promise.all([
+      acSafe(db.from('rpc_shifts').select('id,staff_id,site,start_time,end_time,status').eq('shift_date',td).eq('status','published')),
+      acSafe(db.from('rpc_attendance').select('staff_id,shift_id,action').eq('shift_date',td).eq('action','Signed in')),
+      acSafe(db.from('rpc_leave').select('id',{count:'exact',head:true}).eq('status','pending')),
+      acSafe(db.from('rpc_avail_requests').select('id',{count:'exact',head:true}).eq('status','pending')),
+      acSafe(db.from('rpc_incidents').select('id,status')),
+      acSafe(db.from('rpc_hazards').select('id,status')),
+      acSafe(db.from('rpc_van_checks').select('id,status,incident_needed,incident_done').or('status.eq.pending,and(incident_needed.eq.true,incident_done.eq.false)')),
+      acSafe(db.from('rpc_shifts').select('id,status').gte('shift_date',td).lte('shift_date',t14).or('status.is.null,status.eq.draft')),
+      acSafe(bkFetchAll('rpc_shifts','id','shift_date',mon,sun)),
+      acSafe((async function(){TD.at=0;await tdJobs()})()),
+      acSafe(cpLoad(false)),
+      acSafe(vnLoad())
+    ]);
+    var rows=[];
+    var add=function(n,ico,txt,fn,col){if(n>0)rows.push('<div onclick="'+fn+'" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd);cursor:pointer"><div style="font-size:18px;width:24px;text-align:center">'+ico+'</div><div style="flex:1;font-size:13px;font-weight:700;color:'+(col||'var(--tx)')+'">'+txt+'</div><div style="min-width:26px;text-align:center;background:'+(col||'var(--nv2)')+';color:#fff;border-radius:12px;font-size:12px;font-weight:800;padding:2px 8px">'+n+'</div></div>')};
+    // late sign-in: started 15+ min ago, not finished, nobody signed in for it
+    var late=[];
+    if(R[0]&&!R[0].error&&R[1]&&!R[1].error){
+      var ins=R[1].data||[];
+      (R[0].data||[]).forEach(function(x){var a=jbM(x.start_time),b=jbM(x.end_time);if(a===null||now<a+15||(b!==null&&now>=b))return;
+        if(ins.some(function(i){return i.shift_id===x.id||(!i.shift_id&&i.staff_id===x.staff_id)}))return;
+        var st=(allStaff||[]).find(function(z){return z.id===x.staff_id});if(!st||st.is_admin)return;
+        late.push(st.name+' – '+x.site+' ('+jbT(a)+')')});
+    }
+    if(late.length)rows.push('<div style="padding:9px 0;border-top:1px solid var(--bd)"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:18px;width:24px;text-align:center">🕒</div><div style="flex:1;font-size:13px;font-weight:800;color:#b3261e">Not signed in yet (15+ min late)</div><div style="background:#b3261e;color:#fff;border-radius:12px;font-size:12px;font-weight:800;padding:2px 8px">'+late.length+'</div></div>'+late.slice(0,8).map(function(t){return '<div style="font-size:12px;color:var(--t2);margin-left:34px">• '+esc(t)+'</div>'}).join('')+(late.length>8?'<div class="cs" style="margin-left:34px">and '+(late.length-8)+' more</div>':'')+'</div>');
+    if(R[2]&&!R[2].error)add(R[2].count||0,'🌴','Leave requests waiting',"goPage('leave')",'#b34700');
+    if(R[3]&&!R[3].error)add(R[3].count||0,'📩','Availability requests waiting','openAvr()','#b34700');
+    var so=0;[R[4],R[5]].forEach(function(x){if(x&&!x.error)so+=(x.data||[]).filter(function(r){return srOpen(r)}).length});
+    add(so,'🚨','Safety reports still open (incidents / hazards)',"goPage('docs')",'#b3261e');
+    if(R[6]&&!R[6].error){var vc=R[6].data||[],vp=vc.filter(function(x){return x.status==='pending'}).length,vi=vc.filter(function(x){return x.status!=='pending'}).length;
+      add(vp,'🚐','Van checks not done','vnGo()','#b34700');add(vi,'🚨','Van incident reports not sent','vnGo()','#b3261e')}
+    try{if(!CP.err){var ca=cpAlerts();add(ca.length,'📄','Staff documents expired or expiring','tkGoDocs()',ca.some(function(a){return a.st==='exp'})?'#b3261e':'#b34700')}}catch(e){}
+    try{if(!VN.err){var va=vnAlerts();add(va.length,'🚐','Van rego / insurance / service due','vnGo()',va.some(function(a){return a.st==='exp'})?'#b3261e':'#b34700')}}catch(e){}
+    if(R[7]&&!R[7].error)add((R[7].data||[]).length,'📝','Draft shifts not published (next 14 days)','psOpen()','#e65100');
+    try{var wk=(R[8]||[]).filter?R[8]:[];var gp=jbGapList(TD.jobs||[],TD.ph||[],wk,mon,sun).filter(function(g){return g.date>=td});add(gp.reduce(function(a,g){return a+g.need},0),'🕳️','Empty places this week (your jobs)','openGaps()','#b3261e')}catch(e){}
+    try{if(typeof acExtra==='function')await acExtra(add)}catch(e){}
+    AC.html='<div class="card" style="padding:10px 14px;margin-bottom:10px"><div style="display:flex;align-items:center"><div style="font-size:14px;font-weight:800;color:var(--nv);flex:1">📌 Action centre</div><button class="ebtn" style="padding:3px 10px;font-size:11px" onclick="acLoad(true)">↻</button></div>'
+      +(rows.length?rows.join(''):'<div class="cs" style="padding:6px 0;color:#1e7a34;font-weight:700">✅ Nothing waiting for you right now.</div>')+'</div>';
+    AC.at=Date.now();el.innerHTML=AC.html;
+  }catch(e){}
+  finally{AC.busy=false}
+}
+var _acRH=renderHome;renderHome=function(){var r=_acRH.apply(this,arguments);try{acLoad(false)}catch(e){}return r};
+// ═══ v137: VAN CHECK → INCIDENT REPORT ═══
+// Damage or "accident / near miss" opens the Incident Report already filled in. If it is closed without sending,
+// admins get a bell and the driver keeps a red reminder on Home until it is sent.
+var VCI={active:false,sent:false,row:null,photos:[]};
+function viOpen(row){
+  VCI={active:true,sent:false,row:row,photos:(row.photos||[]).map(function(p){return p.url}).filter(Boolean)};
+  viWatch();openIncidentForm();
+  try{
+    var v=jvVan(row.van_id),rego=(v&&v.rego)||(String(row.van_label||'').split(' · ')[1]||'');
+    q('incType').value=row.damage?'Vehicle accident or damage':'Near Miss';srIncType();
+    if(row.site)q('incSite').value=row.site;
+    if(row.check_date)q('incDate').value=row.check_date;
+    if(q('incVDriver'))q('incVDriver').value=row.staff_name||CU.name||'';
+    q('incVehicleReg').value=rego;
+    if(row.damage)q('incCompDamage').value=row.damage_note||'';
+    q('incWhat').value='From van check ('+(row.van_label||'van')+'). '+(row.damage?'Damage: '+(row.damage_note||'')+'. ':'')+(row.incident_q?'Accident / near miss: ':'')+'Please describe what happened.';
+    if(VCI.photos.length)toast(VCI.photos.length+' van check photo'+(VCI.photos.length===1?' is':'s are')+' added to this report automatically');
+  }catch(e){}
+}
+function viOpenMine(i){var x=VC.incM&&VC.incM[i];if(x){x._told=true;viOpen(x)}}
+var _viUp=srUpPhotos;srUpPhotos=async function(files,folder){
+  var out=await _viUp.apply(this,arguments);
+  try{if(folder==='incidents'&&VCI.active&&VCI.photos.length)out=VCI.photos.concat(out||[])}catch(e){}
+  return out;
+};
+var _viSubmit=submitIncident;submitIncident=async function(){
+  var r=await _viSubmit.apply(this,arguments);
+  try{
+    if(VCI.active&&!q('IncidentM').classList.contains('on')){
+      VCI.sent=true;var row=VCI.row,iid=null;
+      try{var li=await db.from('rpc_incidents').select('id').eq('reporter_id',CU.id).order('id',{ascending:false}).limit(1);iid=li.data&&li.data[0]&&li.data[0].id||null}catch(e){}
+      try{await db.from('rpc_van_checks').update({incident_done:true,incident_id:iid}).eq('id',row.id)}catch(e){}
+      VCI.active=false;try{vcHome()}catch(e){}
+    }
+  }catch(e){}
+  return r;
+};
+function viWatch(){
+  var m=q('IncidentM');if(!m||m._vi||typeof MutationObserver==='undefined')return;m._vi=1;
+  new MutationObserver(function(){
+    if(m.classList.contains('on')||!VCI.active)return;
+    var row=VCI.row;
+    setTimeout(async function(){
+      if(VCI.sent||!VCI.active||VCI.row!==row||m.classList.contains('on'))return;
+      VCI.active=false;
+      if(!row._told){row._told=true;try{await notifyAdmins('🚨 Incident report not sent – van',(row.van_label||'Van')+' – '+(row.staff_name||CU.name||'')+(row.site?' at '+row.site:'')+' ('+fmtDate(row.check_date)+')'+(row.damage?': damage':': accident / near miss'),'🚨')}catch(e){}}
+      toast('Please send the Incident Report soon. It stays on your Home page until it is sent.');
+      try{vcHome()}catch(e){}
+    },1500);
+  }).observe(m,{attributes:true,attributeFilter:['class']});
+}
+// van check also when using "Travel to next site" (that signs the driver out of this shift)
+var _viTrv=saveTrv;saveTrv=async function(){
+  var te=q('trvType'),tt=te?te.value:(pTrvType||'inter_site'),sid=pTrvShiftId,who=pTrvId,act=pTrvAct;
+  var r=await _viTrv.apply(this,arguments);
+  try{if(tt==='inter_site'&&act==='start'&&CU&&who===CU.id&&!CU.is_admin&&sid)await vcAfterSignOut(sid)}catch(e){}
+  return r;
+};
+// ═══ v136: WEEK CHECK BEFORE PUBLISHING ═══
+var WK={from:''};
+function wkOpen(){WK.from=jbS(jbD(todayStr())-(jbDow(todayStr())-1));openM('WkM');wkDraw()}
+function wkNav(d){WK.from=d===0?jbS(jbD(todayStr())-(jbDow(todayStr())-1)):jbS(jbD(WK.from)+7*d);wkDraw()}
+function wkPub(){var f=WK.from,t=jbS(jbD(f)+6);closeM('WkM');psOpen();q('psF').value=f;q('psT').value=t;psLoad()}
+async function wkDraw(){
+  var f=WK.from,t=jbS(jbD(f)+6),el=q('wkB');
+  q('wkT').textContent=fmtDate(f)+' – '+fmtDate(t);el.innerHTML='<div class="cs" style="padding:8px">Loading…</div>';
+  try{
+    if(!SK.loaded){try{await skLoad()}catch(e){}}
+    var sh=await bkFetchAll('rpc_shifts','id','shift_date',jbS(jbD(f)-7),t);
+    try{TD.at=0;await tdJobs()}catch(e){}
+    if(f!==WK.from)return;
+    var wk=sh.filter(function(x){return x.shift_date>=f&&x.shift_date<=t}),dr=wk.filter(function(x){return x.status!=='published'});
+    var gaps=[];try{gaps=jbGapList((TD.jobs||[]),TD.ph||[],wk,f,t)}catch(e){}
+    var empty=gaps.reduce(function(a,g){return a+g.need},0);
+    var days=[];for(var i=0;i<7;i++)days.push(jbS(jbD(f)+i));
+    var hrs=function(list){return list.reduce(function(a,x){return a+bkHrs(x)},0)};
+    var r1=function(n){return Math.round(n*10)/10};
+    var staff=(allStaff||[]).filter(function(s){return !s.is_admin}).slice().sort(function(a,b){return azN(a.name,b.name)});
+    var rows=staff.map(function(s){var mine=wk.filter(function(x){return x.staff_id===s.id}),two=sh.filter(function(x){return x.staff_id===s.id});
+      var lim=bkLimit(s,days),h1=hrs(mine),h2=hrs(two),over=lim&&h2>lim+1e-9,near=lim&&!over&&h2>=lim*0.9;
+      return {s:s,n:mine.length,d:mine.filter(function(x){return x.status!=='published'}).length,h1:h1,h2:h2,lim:lim,over:over,near:near}});
+    var none=rows.filter(function(r){return !r.n});
+    var box=function(n,lab,col){return '<div class="card" style="flex:1 0 80px;margin:0;padding:8px;text-align:center"><div style="font-size:20px;font-weight:800;color:'+col+'">'+n+'</div><div class="cs">'+lab+'</div></div>'};
+    var h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+box(wk.length,'shifts','var(--nv)')+box(dr.length,'drafts not published',dr.length?'#e65100':'#1e7a34')+box(empty,'empty places',empty?'#b3261e':'#1e7a34')+box(rows.filter(function(r){return r.over}).length,'over hours limit','#b3261e')+'</div>';
+    if(dr.length)h+='<button class="btn tl" style="margin:0 0 8px" onclick="wkPub()">Select drafts to publish ('+dr.length+')</button>';
+    h+='<div class="sl" style="margin-top:6px">Empty places</div>';
+    h+=gaps.length?'<div class="card" style="padding:4px 10px">'+gaps.map(function(g){return '<div style="padding:6px 0;border-bottom:1px solid var(--bd);font-size:12px"><b>'+esc(jbDayName(g.date))+'</b> · '+esc(g.job.name||g.job.site)+(g.job.name?' <span class="cs">('+esc(g.job.site)+')</span>':'')+' — <span style="color:#b3261e;font-weight:700">short '+g.need+'</span></div>'}).join('')+'</div><button class="btn sc" style="margin:6px 0 8px" onclick="closeM(\'WkM\');openGaps()">🕳️ Open Roster gaps</button>':'<div class="cs" style="padding:4px 2px 8px;color:#1e7a34;font-weight:700">✅ No empty places for your jobs this week.</div>';
+    h+='<div class="sl" style="margin-top:6px">Staff hours</div><div class="cs" style="margin:-4px 0 6px">Drafts and published shifts. "2 weeks" = this week and last week, compared with the fortnight limit.</div>';
+    h+='<div class="card" style="padding:0;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f3f5f8"><th style="text-align:left;padding:6px">Staff</th><th style="padding:6px">This week</th><th style="padding:6px">2 weeks / limit</th></tr>'
+      +rows.filter(function(r){return r.n}).map(function(r){var col=r.over?'#b3261e':(r.near?'#b34700':'var(--tx)');
+        return '<tr style="border-top:1px solid var(--bd)"><td style="padding:6px;font-weight:700">'+esc(r.s.name)+(r.d?'<div style="font-size:10px;color:#e65100;font-weight:700">'+r.d+' draft'+(r.d===1?'':'s')+'</div>':'')+'</td><td style="padding:6px;text-align:center">'+r1(r.h1)+'h <span class="cs">('+r.n+')</span></td><td style="padding:6px;text-align:center;color:'+col+';font-weight:'+(r.over||r.near?'800':'500')+'">'+r1(r.h2)+'h / '+(r.lim?r.lim+'h':'no limit')+(r.over?' ⛔':(r.near?' ⚠':''))+'</td></tr>'}).join('')+'</table></div>';
+    h+='<div class="sl" style="margin-top:10px">No shifts this week ('+none.length+')</div>';
+    h+=none.length?'<div class="cs" style="line-height:1.6">'+none.map(function(r){return esc(r.s.name)}).join(', ')+'</div>':'<div class="cs" style="color:#1e7a34;font-weight:700">Everyone has at least one shift.</div>';
+    el.innerHTML=h;
+  }catch(e){el.innerHTML='<div class="cs" style="padding:8px">Could not load: '+esc(e.message||String(e))+'</div>'}
+}
+// ═══ v135: VAN CHECK AT SIGN-OUT (table rpc_van_checks) ═══
+// Only the driver of a shift with a van. Sign-out always goes through; the check is saved separately.
+// A 'pending' row is made at sign-out and becomes 'done' when the check is saved, so a missed check stays visible.
+var VC={row:null,files:[],adm:[],admErr:false};
+var VC_LEFT={office:'Office',home:"Driver's home",other:'Other'};
+function vcDmUI(){q('vcDmBox').style.display=q('vcDm').value==='yes'?'':'none'}
+function vcPhUI(){var f=q('vcPh').files;VC.files=[];for(var i=0;i<f.length;i++)VC.files.push(f[i]);q('vcPhN').textContent=VC.files.length?VC.files.length+' photo'+(VC.files.length===1?'':'s')+' chosen':''}
+function vcOpen(row){
+  VC.row=row;VC.files=[];
+  q('vcHead').innerHTML='<b>'+esc(row.van_label||'Van')+'</b>'+(row.site?' · '+esc(row.site):'')+' · '+esc(fmtDate(row.check_date))+'<br>Please check the van before you leave it. It only takes a minute.';
+  ['vcTy','vcLi','vcFu','vcCl','vcDm','vcLf','vcIn'].forEach(function(i){q(i).value=''});
+  ['vcDmN','vcKm','vcLfN','vcNt','vcPh'].forEach(function(i){q(i).value=''});
+  q('vcPhN').textContent='';q('vcErr').textContent='';q('vcLfN').style.display='none';vcDmUI();
+  openM('VcM');
+}
+async function vcAfterSignOut(shiftId){
+  if(!shiftId||!CU||CU.is_admin)return;
+  try{
+    var r=await db.from('rpc_shifts').select('id,site,shift_date,start_time,van_id,van_label,is_driver').eq('id',shiftId).limit(1);
+    var sh=r.data&&r.data[0];if(r.error||!sh||!sh.van_id||!sh.is_driver)return;
+    try{var lt=await db.from('rpc_shifts').select('id,start_time').eq('staff_id',CU.id).eq('shift_date',sh.shift_date).eq('van_id',sh.van_id);   // v137: same van later today → check at the last one
+      if(!lt.error&&(lt.data||[]).some(function(x){return x.id!==sh.id&&String(x.start_time||'')>String(sh.start_time||'')}))return}catch(e){}
+    var ex=await db.from('rpc_van_checks').select('*').eq('shift_id',sh.id).eq('staff_id',CU.id).limit(1);
+    if(ex.error)return;   // SQL not run yet
+    var row=ex.data&&ex.data[0];
+    if(row&&row.status==='done')return;
+    if(!row){var ins=await db.from('rpc_van_checks').insert({van_id:sh.van_id,van_label:sh.van_label||null,shift_id:sh.id,staff_id:CU.id,staff_name:CU.name,site:sh.site||null,check_date:todayStr(),status:'pending'}).select();
+      if(ins.error||!ins.data||!ins.data.length)return;row=ins.data[0]}
+    vcOpen(row);
+  }catch(e){}
+}
+async function vcSubmit(){
+  var row=VC.row,err=q('vcErr');if(!row)return;
+  var v={tyres:q('vcTy').value,lights:q('vcLi').value,fuel:q('vcFu').value,clean:q('vcCl').value,dm:q('vcDm').value,inc:q('vcIn').value,km:parseInt(q('vcKm').value,10),left:q('vcLf').value,leftN:q('vcLfN').value.trim()};
+  if(!v.tyres||!v.lights||!v.fuel||!v.clean||!v.dm||!v.inc||!v.left){err.textContent='Please answer every question.';return}
+  if(!(v.km>0)){err.textContent='Please type the km on the odometer.';return}
+  if(v.left==='other'&&!v.leftN){err.textContent='Please type where the van is left.';return}
+  if(v.dm==='yes'&&!q('vcDmN').value.trim()){err.textContent='Please say what is damaged.';return}
+  if(v.dm==='yes'&&!VC.files.length){err.textContent='Please add a photo of the damage.';return}
+  var b=q('vcGo');b.disabled=true;err.textContent='Saving…';
+  try{
+    var photos=[];
+    for(var i=0;i<VC.files.length;i++){
+      var comp=await compressImg(VC.files[i],1800,0.88);
+      var path='vanchecks/'+CU.id+'/'+row.id+'_'+Date.now()+'_'+i+'.jpg';
+      var up=await db.storage.from('rpc-photos').upload(path,comp,{contentType:'image/jpeg'});
+      if(up.error){err.textContent='Photo upload failed: '+up.error.message;b.disabled=false;return}
+      photos.push({url:db.storage.from('rpc-photos').getPublicUrl(path).data.publicUrl,path:path});
+    }
+    var upd={status:'done',tyres:v.tyres,lights:v.lights,fuel:v.fuel,clean:v.clean,damage:v.dm==='yes',damage_note:v.dm==='yes'?q('vcDmN').value.trim():null,photos:photos,km:v.km,left_at:v.left,left_note:v.left==='other'?v.leftN:null,notes:q('vcNt').value.trim()||null,done_at:new Date().toISOString(),incident_q:v.inc==='yes',incident_needed:(v.dm==='yes'||v.inc==='yes')};
+    var r=await db.from('rpc_van_checks').update(upd).eq('id',row.id).select();
+    if(r.error||!r.data||!r.data.length){err.textContent='Could not save: '+((r.error&&r.error.message)||'please try again');b.disabled=false;return}
+    var iss=[];if(v.tyres==='not_ok')iss.push('tyres');if(v.lights==='not_ok')iss.push('lights');if(v.clean==='not_ok')iss.push('not clean');if(v.fuel==='Low')iss.push('fuel low');if(v.dm==='yes')iss.push('damage: '+upd.damage_note);if(v.inc==='yes')iss.push('accident / near miss reported');
+    if(iss.length)await notifyAdmins('⚠️ Van check: problem',(row.van_label||'Van')+' – '+CU.name+': '+iss.join(', '),'🚐');
+    b.disabled=false;closeM('VcM');var done=Object.assign({},row,upd);VC.row=null;
+    if(upd.incident_needed){toast('Van check saved ✅ Now please fill in the Incident Report.');setTimeout(function(){viOpen(done)},400)}
+    else toast('Van check saved ✅ Thank you');
+    try{vcHome()}catch(e){}
+  }catch(e){b.disabled=false;err.textContent='Error: '+(e.message||e)}
+}
+async function vcLater(){
+  var row=VC.row;closeM('VcM');VC.row=null;if(!row)return;
+  if(!row._told){try{await notifyAdmins('⏳ Van check not done',(row.van_label||'Van')+' – '+(row.staff_name||'')+(row.site?' at '+row.site:'')+' ('+fmtDate(row.check_date)+')','🚐')}catch(e){}}
+  toast('Please do the van check soon. It stays on your Home page until it is done.');
+  try{vcHome()}catch(e){}
+}
+// staff Home: reminder until done
+async function vcHome(){
+  var el=q('VcMine');if(!el)return;
+  if(!CU||CU.is_admin){el.innerHTML='';return}
+  try{var r=await db.from('rpc_van_checks').select('*').eq('staff_id',CU.id).order('check_date').limit(200);
+    var rows=r.error?[]:(r.data||[]);
+    var inc=rows.filter(function(x){return x.status==='done'&&x.incident_needed&&!x.incident_done});VC.incM=inc;
+    rows=rows.filter(function(x){return x.status==='pending'});
+    var ih=inc.map(function(x,i){return '<div onclick="viOpenMine('+i+')" style="background:#FDE8E8;border:1px solid #f2b8b5;color:#b3261e;border-radius:var(--rs);padding:9px 12px;margin:0 0 8px;font-size:13px;font-weight:700;cursor:pointer">🚨 Incident report not sent: '+esc(x.van_label||'Van')+' ('+esc(fmtDate(x.check_date))+') — tap to fill it in</div>'}).join('');
+    if(!rows.length){el.innerHTML=ih;VC.mine=[];return}
+    VC.mine=rows;
+    el.innerHTML=ih+rows.map(function(x,i){return '<div onclick="vcOpenMine('+i+')" style="background:#FFF4C2;border:1px solid #f0d060;color:#7a5a00;border-radius:var(--rs);padding:9px 12px;margin:0 0 8px;font-size:13px;font-weight:700;cursor:pointer">🚐 Van check not done: '+esc(x.van_label||'Van')+' ('+esc(fmtDate(x.check_date))+') — tap to do it now</div>'}).join('');
+  }catch(e){el.innerHTML=''}
+}
+function vcOpenMine(i){var x=VC.mine&&VC.mine[i];if(x){x._told=true;vcOpen(x)}}
+var _vcRH=renderHome;renderHome=function(){var r=_vcRH.apply(this,arguments);try{vcHome()}catch(e){}return r};
+var _vcTog=doTog;doTog=async function(staffId,staffName,isIn,shiftId,site){
+  var r=await _vcTog.apply(this,arguments);
+  try{if(isIn&&CU&&staffId===CU.id&&!CU.is_admin)await vcAfterSignOut(shiftId)}catch(e){}
+  return r;
+};
+// admin: last check per van + history
+async function vcLoadAdmin(){
+  if(!CU||!CU.is_admin)return;
+  var r=await db.from('rpc_van_checks').select('*').order('created_at',{ascending:false}).limit(400);
+  VC.admErr=!!r.error;VC.adm=r.error?[]:(r.data||[]);
+}
+function vcIssues(x){var a=[];if(x.tyres==='not_ok')a.push('tyres');if(x.lights==='not_ok')a.push('lights');if(x.clean==='not_ok')a.push('not clean');if(x.fuel==='Low')a.push('fuel low');if(x.damage)a.push('damage');return a}
+function vcWhere(x){return x.left_at==='other'?(x.left_note||'Other'):(x.left_at==='home'?"Driver's home ("+(x.staff_name||'')+')':(VC_LEFT[x.left_at]||''))}
+function vcVanLine(vid){
+  if(VC.admErr)return '';
+  var mine=VC.adm.filter(function(x){return +x.van_id===vid}),done=mine.filter(function(x){return x.status==='done'}),pend=mine.filter(function(x){return x.status==='pending'});
+  var h='';
+  if(done.length){var x=done[0],iss=vcIssues(x);
+    h+='<div class="cs" style="margin-top:3px">Last check '+esc(fmtDate(x.check_date))+' by '+esc(x.staff_name||'?')+(x.km?' · '+Number(x.km).toLocaleString('en-AU')+' km':'')+'</div>'
+      +'<div class="cs">📍 Now at: <b>'+esc(vcWhere(x))+'</b></div>'
+      +(iss.length?'<div style="font-size:11px;font-weight:800;color:#b3261e">⚠ Last check: '+esc(iss.join(', '))+'</div>':'');
+  }
+  if(pend.length)h+='<div style="font-size:11px;font-weight:800;color:#7a5a00">⏳ '+pend.length+' check'+(pend.length===1?'':'s')+' not done</div>';
+  var noInc=done.filter(function(x){return x.incident_needed&&!x.incident_done}).length;
+  if(noInc)h+='<div style="font-size:11px;font-weight:800;color:#b3261e">🚨 '+noInc+' incident report'+(noInc===1?'':'s')+' not sent</div>';
+  return h;
+}
+async function vcHist(vid){
+  if(!vid)return;var v=jvVan(vid)||{};
+  q('vhT').textContent='Van checks · '+(v.name||'Van');q('vhL').innerHTML='<div class="cs">Loading…</div>';openM('VhM');
+  try{var r=await db.from('rpc_van_checks').select('*').eq('van_id',vid).order('created_at',{ascending:false}).limit(60);
+    if(r.error){q('vhL').innerHTML='<div class="cs">Van checks need the v135 SQL.</div>';return}
+    var L=r.data||[];if(!L.length){q('vhL').innerHTML='<div class="cs">No checks yet.</div>';return}
+    var w=function(k){return k==='ok'?'OK':(k==='not_ok'?'<b style="color:#b3261e">Not OK</b>':'–')};
+    q('vhL').innerHTML=L.map(function(x){
+      if(x.status!=='done')return '<div style="border-bottom:1px solid var(--bd);padding:8px 0"><div style="font-weight:800;color:#7a5a00">⏳ Not done · '+esc(fmtDate(x.check_date))+'</div><div class="cs">'+esc(x.staff_name||'')+(x.site?' · '+esc(x.site):'')+'</div></div>';
+      var ph=(x.photos||[]).map(function(p,i){return '<a href="'+esc(p.url)+'" target="_blank" rel="noopener" style="margin-right:8px;font-weight:700;color:var(--nv2)">📷 Photo '+(i+1)+'</a>'}).join('');
+      return '<div style="border-bottom:1px solid var(--bd);padding:8px 0;font-size:12px"><div style="font-weight:800">'+esc(fmtDate(x.check_date))+' · '+esc(x.staff_name||'')+(x.site?' <span class="cs">· '+esc(x.site)+'</span>':'')+'</div>'
+        +'<div>Tyres '+w(x.tyres)+' · Lights '+w(x.lights)+' · Clean '+w(x.clean)+' · Fuel '+(x.fuel==='Low'?'<b style="color:#b3261e">Low</b>':esc(x.fuel||'–'))+'</div>'
+        +'<div>'+(x.km?Number(x.km).toLocaleString('en-AU')+' km · ':'')+'Left at: '+esc(vcWhere(x))+'</div>'
+        +(x.damage?'<div style="color:#b3261e;font-weight:700">Damage: '+esc(x.damage_note||'')+'</div>':'')
+        +(x.incident_q?'<div style="color:#b3261e;font-weight:700">Accident / near miss reported</div>':'')
+        +(x.incident_needed?'<div style="font-weight:700;color:'+(x.incident_done?'#1e7a34':'#b3261e')+'">🚨 Incident report: '+(x.incident_done?'sent':'NOT sent')+'</div>':'')
+        +(x.notes?'<div class="cs">📝 '+esc(x.notes)+'</div>':'')+(ph?'<div style="margin-top:3px">'+ph+'</div>':'')+'</div>'}).join('');
+  }catch(e){q('vhL').innerHTML='<div class="cs">Could not load.</div>'}
+}
+// ═══ v134: VAN WEEK VIEW (Admin → Vans) ═══
+var VW={from:'',sh:[],err:false};
+function vwMon(ds){return jbS(jbD(ds)-(jbDow(ds)-1))}
+function vwNav(d){VW.from=d===0?vwMon(todayStr()):jbS(jbD(VW.from)+7*d);vwDraw()}
+async function vwDraw(){
+  var el=q('VwBox');if(!el||!CU||!CU.is_admin)return;
+  if(!VN.loaded){try{await vnLoad()}catch(e){}}
+  if(VN.err){el.innerHTML='';return}
+  if(!VW.from)VW.from=vwMon(todayStr());
+  var f=VW.from,t=jbS(jbD(f)+6),days=[];for(var i=0;i<7;i++)days.push(jbS(jbD(f)+i));
+  var head='<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><div style="font-size:13px;font-weight:800;color:var(--nv);flex:1">🗓️ Van week: '+fmtDate(f)+' – '+fmtDate(t)+'</div><button class="ebtn" onclick="vwNav(-1)">◀</button><button class="ebtn" onclick="vwNav(0)">This week</button><button class="ebtn" onclick="vwNav(1)">▶</button></div>';
+  el.innerHTML=head+'<div class="cs" style="padding:6px 2px">Loading…</div>';
+  try{var r=await db.from('rpc_shifts').select('*').not('van_id','is',null).gte('shift_date',f).lte('shift_date',t);
+    if(r.error){VW.err=true;el.innerHTML=head+'<div class="cs" style="padding:6px 2px">Van bookings need the v132 SQL.</div>';return}
+    VW.err=false;VW.sh=r.data||[];
+  }catch(e){el.innerHTML=head+'<div class="cs" style="padding:6px 2px">Could not load van bookings.</div>';return}
+  if(f!==VW.from)return;
+  var vans=(VN.list||[]).filter(function(v){return v.active!==false||VW.sh.some(function(x){return +x.van_id===v.id})});
+  VW.sh.forEach(function(x){if(!vans.some(function(v){return v.id===+x.van_id}))vans.push({id:+x.van_id,name:x.van_label?String(x.van_label).split(' · ')[0]:'Deleted van',active:false,_gone:true})});
+  if(!vans.length){el.innerHTML=head+'<div class="cs" style="padding:6px 2px">No vans yet.</div>';return}
+  var td=todayStr(),nm=function(id){var s=(allStaff||[]).find(function(z){return z.id===id});return s?s.name.split(' ')[0]:'?'};
+  var h='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--rs);background:#fff"><table style="border-collapse:separate;border-spacing:0;font-size:10.5px"><thead><tr><th style="position:sticky;left:0;z-index:2;background:#f3f5f8;min-width:84px;padding:5px;border-bottom:1px solid var(--bd);text-align:left">Van</th>';
+  days.forEach(function(d){h+='<th style="background:'+(d===td?'#dbeafe':'#f3f5f8')+';padding:5px 3px;border-bottom:1px solid var(--bd);min-width:86px;font-weight:800;color:var(--t2)">'+esc(SK_DAYS[jbDow(d)].slice(0,3))+' '+(+d.slice(8))+'</th>'});
+  h+='</tr></thead><tbody>';
+  vans.forEach(function(v){
+    h+='<tr><td style="position:sticky;left:0;z-index:1;background:#fff;padding:5px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);font-weight:800;max-width:84px;word-break:break-word">🚐 '+esc(v.name||'Van')+(v.rego?'<div style="font-size:9.5px;font-weight:600;color:var(--t3)">'+esc(v.rego)+'</div>':'')+'</td>';
+    days.forEach(function(d){
+      var list=VW.sh.filter(function(x){return +x.van_id===v.id&&x.shift_date===d}).sort(function(a,b){return String(a.start_time||'').localeCompare(String(b.start_time||''))});
+      var inner=list.map(function(x){var pub=x.status==='published',tm=x.start_time?skT(String(x.start_time).slice(0,5))+(x.end_time?'–'+skT(String(x.end_time).slice(0,5)):''):'No time';
+        return '<div onclick="vwOpen('+x.id+')" style="cursor:pointer;border-radius:4px;padding:3px 4px;margin-bottom:3px;text-align:left;'+(pub?'background:#d4f3e6;border-left:4px solid #0a9e7a':'background:#fff1de;border:1.5px dashed #e65100')+'"><div style="font-weight:800;color:#0a2540">'+esc(tm)+'</div><div style="color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px">'+esc(bkShort(x.site,16))+'</div><div style="color:#1d4ed8;font-weight:700">'+esc(nm(x.staff_id))+'</div></div>'}).join('');
+      var past=d<td;
+      h+='<td style="vertical-align:top;padding:3px;border-bottom:1px solid var(--bd);background:'+(d===td?'#f3f8ff':'transparent')+(past?';opacity:.6':'')+'">'+(inner||(v.active===false?'<div style="color:var(--t3);font-size:10px">—</div>':'<div style="color:#1e7a34;font-weight:700;font-size:10px">Free</div>'))+'</td>';
+    });
+    h+='</tr>';
+  });
+  h+='</tbody></table></div><div class="cs" style="margin-top:4px">Green = published · orange dashed = draft. Tap a booking to open the shift. Swipe sideways for all days.</div>';
+  el.innerHTML=head+h;
+}
+function vwOpen(id){var sh=VW.sh.find(function(x){return x.id===id});if(sh)openEditShift(sh)}
+var _vwAdTab=adTab;adTab=function(k){var r=_vwAdTab.apply(this,arguments);if(k==='van'){try{vwDraw()}catch(e){}}return r};
+var _vwSaveEdit=saveEditShift;saveEditShift=async function(){var r=await _vwSaveEdit.apply(this,arguments);try{var p=q('adP_van');if(p&&p.style.display!=='none'&&q('p-admin').classList.contains('on'))vwDraw()}catch(e){}return r};
+// ═══ v133: SHUFFLE ON THE REVIEW PAGE ═══
+// Only the shifts on this review page change. Locked (unticked) sites stay exactly as they are.
+// Score: fewest empty places, then fewest short drivers, then fewest warnings, then fewest changes.
+function sfStart(opts,mode,list,date,site,dur){
+  var o=opts.slice();
+  if(mode==='late')o.reverse();
+  else if(mode==='rand'){for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}}
+  for(var k=0;k<o.length;k++){var t0=o[k],e0=t0+dur,ok=true;
+    for(var m=0;m<list.length&&ok;m++){var x=list[m];if(x.date!==date||x.a===null||x.b===null)continue;
+      var nd=rlSN(x.site)!==rlSN(site)?rlTravel(x.site,site):0;if(x.a<e0+nd&&x.b+nd>t0)ok=false}
+    if(ok)return t0}
+  return opts[0];
+}
+function sfCopy(J){return JSON.parse(JSON.stringify({items:J.items,gaps:J.gaps,dates:J.dates}))}
+function sfScore(jobs,orig){
+  var e=0,d=0,w=0,c=0;
+  jobs.forEach(function(J,ji){
+    J.gaps.forEach(function(g){if(g.missing>0)e+=g.missing;else if(g.van)d++});
+    J.items.forEach(function(it){if(it.on===false)return;w+=it.warns.length;
+      if(orig&&!orig[ji].some(function(o){return o.staff_id===it.staff_id&&o.date===it.date&&o.s===it.s&&o.e===it.e&&(o.van_id||null)===(it.van_id||null)}))c++});
+  });
+  return [e,d,w,c];
+}
+function sfCmp(a,b){for(var i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}
+function sfBarDraw(){
+  var el=q('sfBar'),R=JB.rev;if(!el)return;
+  if(!R||!R.jobs.length){el.innerHTML='';return}
+  var n=(R.hist||[]).length;
+  el.innerHTML='<button class="btn nv" style="margin:0;flex:1" onclick="sfOpen()">🔀 Shuffle to fill gaps</button>'+(n?'<button class="btn sc" style="margin:0;flex:1" onclick="sfBack()">↩ Back to previous plan ('+n+')</button>':'');
+}
+var _sfRvDraw=rvDraw;rvDraw=function(){var r=_sfRvDraw.apply(this,arguments);try{sfBarDraw()}catch(e){}return r};
+function sfOpen(){
+  var R=JB.rev;if(!R)return;
+  R.sfTick=R.sfTick||{};
+  q('sfList').innerHTML=R.jobs.map(function(J,ji){var g=jbRevGaps(J),on=R.sfTick[ji]!==undefined?R.sfTick[ji]:true,fx=J.job.time_mode==='hours'?'time window':(J.job.flex_visits>0?'flexible days':'fixed times');
+    return '<label style="display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:13px"><input type="checkbox" class="sfC" value="'+ji+'" '+(on?'checked ':'')+'style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"><div><b>'+esc(J.job.name||J.job.site)+'</b>'+(J.job.name?' <span style="color:var(--t3)">· '+esc(J.job.site)+'</span>':'')+'<div class="cs">'+J.items.filter(function(x){return x.on!==false}).length+' shifts · '+fx+(g?' · <span style="color:var(--rd)">'+g+' empty</span>':'')+'</div></div></label>'}).join('');
+  openM('ShfM');
+}
+function sfAll(on){document.querySelectorAll('.sfC').forEach(function(c){c.checked=on})}
+function sfPlanOnce(R,tick,mode,keep){
+  // fixed shifts: everything saved + the locked sites on this page
+  var fixed=R.base.slice();
+  R.jobs.forEach(function(J,ji){if(tick.indexOf(ji)>-1)return;J.items.forEach(function(it){if(it.on!==false)fixed.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:J.job.site,job_id:J.job.id,status:'draft',van_id:it.van_id||null,is_driver:!!it.drv})})});
+  var order=tick.slice();
+  if(mode.shuffleOrder)for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=order[i];order[i]=order[j];order[j]=t}
+  var out={},virt=[];
+  order.forEach(function(ji){
+    var J=R.jobs[ji],job=Object.assign({},J.job);delete job._prefByDate;
+    if(job.date_from>job.date_to){out[ji]={items:[],gaps:[],dates:0};return}
+    if(mode.keep)job._keep=keep[ji];
+    if(mode.rnd){var rk={};(allStaff||[]).forEach(function(s){rk[s.id]=Math.random()});job._rnd=rk}
+    if(job.time_mode==='hours')job._tpick=mode.tpick;
+    var plan=jbPlan(job,{shifts:fixed.concat(virt),leave:R.leave,ph:JB.ph});
+    plan.items.forEach(function(it){virt.push({staff_id:it.staff_id,shift_date:it.date,start_time:jbHM(it.s),end_time:jbHM(it.e),site:job.site,job_id:job.id,status:'draft',van_id:it.van_id||null,is_driver:!!it.drv})});
+    out[ji]={items:plan.items,gaps:plan.gaps,dates:plan.dates};
+  });
+  return out;
+}
+async function sfRun(){
+  var R=JB.rev;if(!R)return;
+  var tick=[];document.querySelectorAll('.sfC').forEach(function(c){var ji=+c.value;R.sfTick[ji]=c.checked;if(c.checked)tick.push(ji)});
+  if(!tick.length){toast('Tick at least one site');return}
+  var b=q('sfGo');b.disabled=true;b.textContent='Shuffling…';
+  await new Promise(function(r){setTimeout(r,30)});
+  try{
+    var orig=R.jobs.map(function(J){return J.items.filter(function(x){return x.on!==false}).map(function(x){return {staff_id:x.staff_id,date:x.date,s:x.s,e:x.e,van_id:x.van_id||null}})});
+    var keep={};tick.forEach(function(ji){var k={};orig[ji].forEach(function(o){(k[o.date]=k[o.date]||[]).push(o.staff_id)});keep[ji]=k});
+    var cur=sfScore(R.jobs,orig),best=null,t0=Date.now(),tries=0;
+    var modes=[{keep:true,tpick:'early'},{keep:true,tpick:'late'},{keep:false,tpick:'early'},{keep:false,tpick:'late'}];
+    while(tries<120&&Date.now()-t0<4000){
+      var m=tries<modes.length?modes[tries]:{keep:Math.random()<0.5,rnd:true,shuffleOrder:true,tpick:['early','late','rand','rand'][Math.floor(Math.random()*4)]};
+      if(tries>=modes.length&&tries%2)m.shuffleOrder=true;
+      var res=sfPlanOnce(R,tick,m,keep);
+      var jobs=R.jobs.map(function(J,ji){return res[ji]?{job:J.job,items:res[ji].items,gaps:res[ji].gaps,dates:res[ji].dates}:J});
+      var sc=sfScore(jobs,orig);
+      if(!best||sfCmp(sc,best.sc)<0)best={sc:sc,res:res};
+      tries++;
+    }
+    if(!best||sfCmp(best.sc,cur)>=0){toast('No better plan found after '+tries+' tries. Your plan is kept.');closeM('ShfM');return}
+    R.hist=R.hist||[];R.hist.push(R.jobs.map(sfCopy));if(R.hist.length>10)R.hist.shift();
+    Object.keys(best.res).forEach(function(k){var ji=+k,J=R.jobs[ji],rr=best.res[k];
+      rr.items.forEach(function(it){it.shf=!orig[ji].some(function(o){return o.staff_id===it.staff_id&&o.date===it.date&&o.s===it.s&&o.e===it.e&&(o.van_id||null)===(it.van_id||null)})});
+      J.items=rr.items;J.gaps=rr.gaps;J.dates=rr.dates;R.open[ji]=true});
+    var filled=cur[0]-best.sc[0],chg=best.sc[3],msg=(filled>0?'Filled '+filled+' more place'+(filled===1?'':'s'):(cur[1]-best.sc[1]>0?'Found '+(cur[1]-best.sc[1])+' more driver'+(cur[1]-best.sc[1]===1?'':'s'):'Fewer warnings ('+best.sc[2]+' instead of '+cur[2]+')'))+' · '+chg+' shift'+(chg===1?'':'s')+' changed';
+    closeM('ShfM');rvDraw();toast('🔀 '+msg);
+  }catch(e){toast('Error: '+(e.message||e))}
+  finally{b.disabled=false;b.textContent='🔀 Shuffle now'}
+}
+function sfBack(){
+  var R=JB.rev;if(!R||!R.hist||!R.hist.length)return;
+  var prev=R.hist.pop();
+  prev.forEach(function(P,ji){if(R.jobs[ji]){R.jobs[ji].items=P.items;R.jobs[ji].gaps=P.gaps;R.jobs[ji].dates=P.dates}});
+  rvDraw();toast('↩ Previous plan back');
+}
+// ═══ v132: VANS ON JOBS AND SHIFTS ═══
+// rpc_jobs.van_ids / drivers_needed; rpc_shifts.van_id / van_label (name · rego copy for staff) / is_driver.
+// Vans and drivers are warnings only, never blocks. Auto-Roster never books one van at two places at overlapping times.
+function jvVan(id){return (VN.list||[]).find(function(v){return v.id===+id})||null}
+function jvLabel(id){var v=jvVan(id);return v?(v.name||'Van')+(v.rego?' · '+v.rego:''):''}
+function jvJobVans(job){var a=(job&&job.van_ids)||[];return a.length?a.map(Number):null}
+function jvDrvNeed(job,tgt){var a=jvJobVans(job)||[],n=(job.drivers_needed!=null&&job.drivers_needed!=='')?+job.drivers_needed:a.length;if(tgt===undefined)return n;return Math.max(0,Math.min(n,tgt||0))}
+function jvLic(sid,date){
+  if(typeof CP==='undefined'||CP.err||!CP.ok)return {ok:true};
+  var idx=CP_ITEMS.findIndex(function(x){return x.k==="Driver's licence"});if(idx<0)return {ok:true};
+  var c=cpCalc(sid,idx,date);
+  if(c.st==='exp')return {ok:false,why:'licence expired '+fmtDate(c.next)};
+  if(c.st==='missing'||c.st==='na'||c.st==='confirm')return {ok:false,why:'no licence recorded'};
+  if(c.st==='addexp')return {ok:true,warn:'licence expiry not entered'};
+  return {ok:true};
+}
+function jvCanDrive(st,date){
+  if(!st)return {ok:false,why:'unknown staff'};
+  if(!st.has_vehicle)return {ok:false,why:'not marked "Has car/van"'};
+  return jvLic(st.id,date);
+}
+function jvVanWarn(v,date){
+  var w=[];if(!v)return ['🚐 Van no longer in the Vans list'];
+  var nm=v.name||'Van';
+  if(v.active===false)w.push('🚐 '+nm+' is marked not in use');
+  if(v.rego_expiry&&v.rego_expiry<date)w.push('🚐 '+nm+': rego expired '+fmtDate(v.rego_expiry));
+  if(v.insured===false)w.push('🚐 '+nm+': marked not insured');
+  else if(v.insurance_expiry&&v.insurance_expiry<date)w.push('🚐 '+nm+': insurance expired '+fmtDate(v.insurance_expiry));
+  return w;
+}
+// shifts already holding this van that overlap (shifts with no times count as a clash)
+function jvClash(vid,date,S,E,shifts,skip){
+  return (shifts||[]).filter(function(x){
+    if(skip&&skip(x))return false;
+    if(+x.van_id!==+vid||x.shift_date!==date)return false;
+    var a=jbM(x.start_time),b=jbM(x.end_time);
+    if(a===null||b===null||S===null||E===null)return true;
+    return a<E&&b>S;
+  });
+}
+function jvClashTxt(x){var st=(allStaff||[]).find(function(z){return z.id===x.staff_id});return (x.site||'a site')+' '+(x.start_time?skT(String(x.start_time).slice(0,5))+'–'+skT(String(x.end_time||'').slice(0,5)):'(no time)')+(st?' with '+st.name:'')}
+// name the drivers and pair them with free vans (called once per date inside jbPlan)
+function jvAssign(job,date,tgt,chosen,exist,shifts,gaps){
+  var JVM=jvJobVans(job);if(!JVM)return;
+  var exD=exist.filter(function(x){return x.is_driver}).length,need=jvDrvNeed(job,tgt)-exD;
+  var used={};exist.forEach(function(x){if(x.van_id)used[+x.van_id]=1});
+  var drv=[];
+  chosen.forEach(function(c){
+    if(drv.length>=need)return;
+    var cd=jvCanDrive(c.staff,date);if(!cd.ok)return;
+    c.drv=true;c.jvW=cd.warn?['🚐 '+cd.warn]:[];drv.push(c);
+  });
+  drv.forEach(function(c){
+    var vid=null,why=[];
+    for(var i=0;i<JVM.length&&!vid;i++){
+      var v=JVM[i];if(used[v])continue;
+      var vv=jvVan(v);if(!vv){continue}
+      if(vv.active===false){why.push((vv.name||'Van')+' not in use');continue}
+      var cl=jvClash(v,date,c.r.S,c.r.E,shifts);
+      if(cl.length){why.push((vv.name||'Van')+' booked at '+jvClashTxt(cl[0]));continue}
+      vid=v;
+    }
+    if(vid){used[vid]=1;c.van=vid;c.jvW=(c.jvW||[]).concat(jvVanWarn(jvVan(vid),date))}
+    else c.jvW=(c.jvW||[]).concat(['🚐 No free van for this driver'+(why.length?' ('+why.join('; ')+')':'')]);
+  });
+  var short=need-drv.length;
+  if(short>0)gaps.push({date:date,text:'🚐 Short of '+short+' driver'+(short===1?'':'s')+' (needs "Has car/van" and a current licence)',van:1});
+}
+function jvRowVan(r,it){if(it&&(it.drv||it.van_id)){r.is_driver=!!(it.drv||it.van_id);r.van_id=it.van_id||null;r.van_label=it.van_id?jvLabel(it.van_id):null}return r}
+function jvSummTxt(j){var a=jvJobVans(j);if(!a)return '';var n=a.map(function(id){var v=jvVan(id);return v?v.name:''}).filter(Boolean);return ' · 🚐 '+(n.length?n.join(', '):a.length+' van'+(a.length===1?'':'s'))+' · '+jvDrvNeed(j)+' driver'+(jvDrvNeed(j)===1?'':'s')}
+var _jvJbLoad=jbLoad;jbLoad=async function(){var r=await _jvJbLoad.apply(this,arguments);try{await vnLoad()}catch(e){}return r};
+
+// ---- jobs form ----
+var JV={sel:[]};
+function jvDraw(){
+  var el=q('jvList');if(!el)return;
+  if(VN.err){el.innerHTML='<div class="cs" style="padding:8px 0">Vans list not set up yet (run the v131 SQL).</div>';q('jvN').textContent='';return}
+  var td=todayStr(),list=(VN.list||[]).filter(function(v){return v.active!==false||JV.sel.indexOf(v.id)>-1});
+  if(!list.length){el.innerHTML='<div class="cs" style="padding:8px 0">No vans yet. Add them in Admin → Vans.</div>';q('jvN').textContent='';return}
+  el.innerHTML=list.map(function(v){var on=JV.sel.indexOf(v.id)>-1,w=jvVanWarn(v,td);
+    return '<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px"><input type="checkbox" '+(on?'checked ':'')+'onchange="jvTog('+v.id+',this.checked)" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"><div><b>'+esc(v.name||'Van')+'</b>'+(v.rego?' <span style="color:var(--t3)">· '+esc(v.rego)+'</span>':'')+w.map(function(x){return '<div style="font-size:11px;color:#b3261e">'+esc(x.replace(/^🚐 /,''))+'</div>'}).join('')+'</div></label>'}).join('');
+  q('jvN').textContent=JV.sel.length?JV.sel.length+' picked':'';
+}
+function jvTog(id,on){var i=JV.sel.indexOf(id);if(on&&i<0)JV.sel.push(id);if(!on&&i>-1)JV.sel.splice(i,1);jvDraw()}
+async function jvJobOpen(j){
+  JV.sel=((j&&j.van_ids)||[]).map(Number);q('jvDrv').value=j&&j.drivers_needed!=null?j.drivers_needed:'';
+  q('jvList').innerHTML='<div class="cs" style="padding:8px 0">Loading…</div>';
+  try{await vnLoad()}catch(e){}jvDraw();
+}
+function jvToRow(row){
+  var dv=q('jvDrv').value.trim(),n=dv===''?null:parseInt(dv,10);
+  var had=JB.edit&&(JB.jobs.find(function(x){return x.id===JB.edit})||{});
+  if(n!==null&&(isNaN(n)||n<0)){toast('Drivers needed must be 0 or more');return false}
+  if(n!==null&&n>row.staff_needed){toast('Drivers needed cannot be more than staff needed');return false}
+  if(JV.sel.length||n!==null||(had&&('van_ids' in had))){row.van_ids=JV.sel.slice();row.drivers_needed=JV.sel.length?n:null}
+  return true;
+}
+var _jvJbOpen=jbOpen;jbOpen=function(id){var r=_jvJbOpen.apply(this,arguments);try{var j=id?JB.jobs.find(function(x){return x.id===id}):null;jvJobOpen(j)}catch(e){}return r};
+
+// ---- review page ----
+function jvRevLine(ji,it){
+  var J=JB.rev&&JB.rev.jobs[ji];if(!J)return '';
+  if(!it.drv&&!it.van_id&&!jvJobVans(J.job))return '';
+  var t=it.van_id?'🚐 Driving: '+jvLabel(it.van_id):(it.drv?'🚐 Driving, no van given':'');
+  return '<div style="display:flex;align-items:center;gap:6px;margin-top:3px">'+(t?'<span style="font-size:11px;font-weight:800;color:var(--nv2)">'+esc(t)+'</span>':'')+'<button class="ebtn" style="padding:2px 8px;font-size:11px" onclick="jvRevPick('+ji+','+it._i+')">'+(t?'Change':'🚐 Van')+'</button></div>';
+}
+var JVP=null;
+function jvRevPick(ji,i){
+  var R=JB.rev,J=R.jobs[ji],it=J.items[i];if(!it)return;
+  JVP={ji:ji,i:i};
+  var st=(allStaff||[]).find(function(z){return z.id===it.staff_id}),cd=jvCanDrive(st,it.date);
+  q('vpT').textContent='Van for '+it.name;
+  q('vpS').innerHTML=esc(jbDayName(it.date))+' · '+jbT(it.s)+' – '+jbT(it.e)+(cd.ok?'':'<div style="color:#b3261e;font-weight:700;margin-top:3px">⚠ '+esc(it.name)+' cannot normally drive: '+esc(cd.why)+'. You can still choose (warning only).</div>');
+  var others=R.base.slice();
+  R.jobs.forEach(function(JJ,k){JJ.items.forEach(function(x,n){if(!x.on||(k===ji&&n===i)||!x.van_id)return;others.push({staff_id:x.staff_id,shift_date:x.date,start_time:jbHM(x.s),end_time:jbHM(x.e),site:JJ.job.site,van_id:x.van_id})})});
+  var jv=jvJobVans(J.job)||[];
+  var list=(VN.list||[]).filter(function(v){return v.active!==false||v.id===it.van_id}).slice().sort(function(a,b){return (jv.indexOf(a.id)<0?1:0)-(jv.indexOf(b.id)<0?1:0)});
+  var h='<button class="btn sc" style="margin:0 0 6px" onclick="jvRevSet(0,false)">Not driving</button><button class="btn sc" style="margin:0 0 10px" onclick="jvRevSet(0,true)">Driving, no van (own car)</button>';
+  h+=list.map(function(v){
+    var cl=jvClash(v.id,it.date,it.s,it.e,others),w=jvVanWarn(v,it.date),cur=v.id===it.van_id;
+    return '<div style="display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid var(--bd);padding:8px 0"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700">🚐 '+esc(v.name||'Van')+(v.rego?' <span style="font-weight:500;color:var(--t3)">· '+esc(v.rego)+'</span>':'')+(jv.indexOf(v.id)>-1?' <span class="cs">(on this job)</span>':'')+(cur?' <span class="cs">(current)</span>':'')+'</div>'
+      +cl.map(function(x){return '<div style="font-size:11px;color:#b3261e">⛔ Already booked: '+esc(jvClashTxt(x))+'</div>'}).join('')
+      +w.map(function(x){return '<div style="font-size:11px;color:#b34700">⚠ '+esc(x.replace(/^🚐 /,''))+'</div>'}).join('')
+      +'</div><button class="btn '+(cl.length?'sc':'tl')+'" style="margin:0;width:auto;padding:7px 14px;font-size:13px" onclick="jvRevSet('+v.id+',true)">Choose</button></div>'}).join('')||'<div class="cs">No vans in the Vans list.</div>';
+  q('vpL').innerHTML=h;openM('VpM');
+}
+function jvRevSet(vid,drv){
+  if(!JVP||!JB.rev)return;var J=JB.rev.jobs[JVP.ji],it=J.items[JVP.i];if(!it)return;
+  it.van_id=vid||null;it.drv=!!(drv||vid);
+  it.warns=it.warns.filter(function(w){return String(w).indexOf('🚐')!==0});
+  if(it.drv){var st=(allStaff||[]).find(function(z){return z.id===it.staff_id}),cd=jvCanDrive(st,it.date);if(!cd.ok)it.warns.push('🚐 Not a listed driver: '+cd.why);else if(cd.warn)it.warns.push('🚐 '+cd.warn)}
+  if(vid){it.warns=it.warns.concat(jvVanWarn(jvVan(vid),it.date));
+    var others=JB.rev.base.slice();JB.rev.jobs.forEach(function(JJ,k){JJ.items.forEach(function(x,n){if(!x.on||(k===JVP.ji&&n===JVP.i)||!x.van_id)return;others.push({staff_id:x.staff_id,shift_date:x.date,start_time:jbHM(x.s),end_time:jbHM(x.e),site:JJ.job.site,van_id:x.van_id})})});
+    jvClash(vid,it.date,it.s,it.e,others).forEach(function(x){it.warns.push('🚐 Van also booked: '+jvClashTxt(x))})}
+  JVP=null;closeM('VpM');rvDraw();
+}
+// Swap / Fill keeps the van with the new person when they can drive
+var _jvRvChoose=rvChoose;rvChoose=function(k){
+  var R=JB.rev,S=R&&R.sw;if(!S)return _jvRvChoose.apply(this,arguments);
+  var J=R.jobs[S.ji],old=S.idx>-1?J.items[S.idx]:null,oldD=old&&(old.drv||old.van_id)?{drv:old.drv,van:old.van_id}:null;
+  var r=_jvRvChoose.apply(this,arguments);
+  try{
+    var it=S.idx>-1?J.items[S.idx]:J.items[J.items.length-1];
+    if(oldD&&it){
+      var st=(allStaff||[]).find(function(z){return z.id===it.staff_id}),cd=jvCanDrive(st,it.date);
+      if(cd.ok){it.drv=true;it.van_id=oldD.van||null;if(cd.warn)it.warns.push('🚐 '+cd.warn);if(it.van_id)it.warns=it.warns.concat(jvVanWarn(jvVan(it.van_id),it.date))}
+      else it.warns.push('🚐 '+it.name+' cannot drive ('+cd.why+'), so '+(oldD.van?jvLabel(oldD.van):'this driver place')+' has no driver. Tap Change to fix.');
+      rvDraw();
+    }
+  }catch(e){}
+  return r;
+};
+
+// ---- Assign Shift ----
+function jvVanOpts(sel,cur){
+  var el=q(sel);if(!el)return;
+  el.innerHTML='<option value="">No van</option>'+(VN.list||[]).filter(function(v){return v.active!==false||v.id===cur}).map(function(v){return '<option value="'+v.id+'"'+(v.id===cur?' selected':'')+'>'+esc(v.name||'Van')+(v.rego?' · '+esc(v.rego):'')+'</option>'}).join('');
+}
+function jvShSel(){return Array.from(q('shSt').querySelectorAll('input[type=checkbox]:checked')).map(function(o){return parseInt(o.value)})}
+function jvShDrvFill(){
+  var el=q('shDrv'),cur=parseInt(el.value)||0,sel=jvShSel();
+  el.innerHTML='<option value="">Who drives? (pick from the staff ticked above)</option>'+sel.map(function(id){var st=allStaff.find(function(z){return z.id===id});return st?'<option value="'+id+'"'+(id===cur?' selected':'')+'>'+esc(st.name)+'</option>':''}).join('');
+  if(sel.length===1&&q('shVan').value&&!cur)el.value=String(sel[0]);
+}
+async function jvShCheck(){
+  var vid=parseInt(q('shVan').value)||0,did=parseInt(q('shDrv').value)||0,w=[];
+  if(!vid&&!did)return w;
+  var date=q('shDt').value,S=jbM(q('shS').value),E=jbM(q('shE').value);
+  var dates=[date];if(typeof _repPlan!=='undefined'&&_repPlan&&_repPlan.dates)_repPlan.dates.forEach(function(d){if(dates.indexOf(d.date)<0)dates.push(d.date)});
+  if(did){var st=allStaff.find(function(z){return z.id===did}),cd=jvCanDrive(st,date);if(!cd.ok)w.push('🚐 '+(st?st.name:'Driver')+' is not a listed driver: '+cd.why);else if(cd.warn)w.push('🚐 '+(st?st.name:'Driver')+': '+cd.warn)}
+  if(vid){
+    w=w.concat(jvVanWarn(jvVan(vid),date));
+    try{var r=await db.from('rpc_shifts').select('id,staff_id,site,shift_date,start_time,end_time,van_id').eq('van_id',vid).in('shift_date',dates);
+      (r.data||[]).forEach(function(x){if(jvClash(vid,x.shift_date,S,E,[x]).length)w.push('🚐 '+jvLabel(vid)+' already booked on '+fmtDate(x.shift_date)+': '+jvClashTxt(x))})}catch(e){}
+  }
+  return w;
+}
+async function jvShWarn(){
+  var el=q('shVnW');if(!el)return;
+  if(q('shVan').value&&!q('shDrv').value)jvShDrvFill();
+  var w=await jvShCheck();
+  el.innerHTML=w.map(function(x){return '<div style="font-size:12px;color:#b34700;margin:-4px 0 8px">⚠ '+esc(x.replace(/^🚐 /,''))+'</div>'}).join('');
+}
+function jvShApply(inserts){
+  var vid=parseInt(q('shVan').value)||0,did=parseInt(q('shDrv').value)||0;if(!did)return;
+  inserts.forEach(function(r){if(r.staff_id===did){r.is_driver=true;r.van_id=vid||null;r.van_label=vid?jvLabel(vid):null}});
+}
+var _jvOpenAssign=openAssign;openAssign=function(){
+  var r=_jvOpenAssign.apply(this,arguments);
+  try{q('shVnW').innerHTML='';q('shDrv').innerHTML='<option value="">Who drives? (pick from the staff ticked above)</option>';jvVanOpts('shVan',0);
+    vnLoad().then(function(){jvVanOpts('shVan',0)}).catch(function(){});
+    if(!q('shSt')._jv){q('shSt')._jv=1;q('shSt').addEventListener('change',function(){jvShDrvFill();if(q('shVan').value||q('shDrv').value)jvShWarn()})}
+  }catch(e){}
+  return r;
+};
+var _jvSaveShift=saveShift;saveShift=async function(){
+  try{
+    var vid=parseInt(q('shVan').value)||0,did=parseInt(q('shDrv').value)||0;
+    if(did&&jvShSel().indexOf(did)<0){toast('The driver must be one of the staff ticked above');return}
+    if(vid&&!did){toast('Choose who drives the van');return}
+    var w=await jvShCheck();
+    if(w.length&&!confirm('Van check:\n\n'+w.map(function(x){return x.replace(/^🚐 /,'• ')}).join('\n')+'\n\nOK = assign anyway. Cancel = go back.'))return;
+  }catch(e){}
+  return _jvSaveShift.apply(this,arguments);
+};
+
+// ---- Edit Shift ----
+var JVE={sh:null};
+function jvEsOpen(sh){
+  JVE.sh=sh;var cur=sh.van_id?+sh.van_id:0;
+  jvVanOpts('esVan',cur);q('esDrv').checked=!!(sh.is_driver||sh.van_id);q('esVnW').innerHTML='';
+  vnLoad().then(function(){if(JVE.sh===sh){jvVanOpts('esVan',cur);if(cur&&!jvVan(cur)){var o=document.createElement('option');o.value=cur;o.textContent=sh.van_label||'Van (deleted)';o.selected=true;q('esVan').appendChild(o)}jvEsWarn()}}).catch(function(){});
+  if(!q('esPs')._jv){q('esPs')._jv=1;q('esPs').addEventListener('change',function(){jvEsWarn()});q('esDt').addEventListener('change',function(){jvEsWarn()})}
+}
+function jvEsChanged(sh){var vid=parseInt(q('esVan').value)||0,d=!!(q('esDrv').checked||vid);return vid!==(sh.van_id?+sh.van_id:0)||d!==!!(sh.is_driver||sh.van_id)}
+function jvEsApply(upd,sh){
+  var vid=parseInt(q('esVan').value)||0,d=!!(q('esDrv').checked||vid);
+  if(!('van_id' in sh)&&!vid&&!d)return;
+  upd.van_id=vid||null;upd.is_driver=d;
+  upd.van_label=vid?(jvVan(vid)?jvLabel(vid):(sh.van_label||null)):null;
+}
+async function jvEsCheck(){
+  var sh=JVE.sh;if(!sh)return [];
+  var vid=parseInt(q('esVan').value)||0,d=!!(q('esDrv').checked||vid),w=[];if(!d)return w;
+  var date=q('esDt').value||sh.shift_date,sid=parseInt(q('esPs').value)||sh.staff_id,S=jbM(q('esSt').value),E=jbM(q('esEt').value);
+  var st=allStaff.find(function(z){return z.id===sid}),cd=jvCanDrive(st,date);
+  if(!cd.ok)w.push('🚐 '+(st?st.name:'Driver')+' is not a listed driver: '+cd.why);else if(cd.warn)w.push('🚐 '+(st?st.name:'Driver')+': '+cd.warn);
+  if(vid){w=w.concat(jvVanWarn(jvVan(vid),date));
+    try{var r=await db.from('rpc_shifts').select('id,staff_id,site,shift_date,start_time,end_time,van_id').eq('van_id',vid).eq('shift_date',date);
+      (r.data||[]).filter(function(x){return x.id!==sh.id}).forEach(function(x){if(jvClash(vid,date,S,E,[x]).length)w.push('🚐 '+jvLabel(vid)+' already booked: '+jvClashTxt(x))})}catch(e){}}
+  return w;
+}
+async function jvEsWarn(){var el=q('esVnW');if(!el)return;var w=await jvEsCheck();el.innerHTML=w.map(function(x){return '<div style="font-size:12px;color:#b34700;margin:-4px 0 8px">⚠ '+esc(x.replace(/^🚐 /,''))+'</div>'}).join('')}
+var _jvOpenEdit=openEditShift;openEditShift=function(sh){var r=_jvOpenEdit.apply(this,arguments);try{jvEsOpen(sh)}catch(e){}return r};
+var _jvSaveEdit=saveEditShift;saveEditShift=async function(){
+  try{var sh=JVE.sh;
+    if(sh&&(jvEsChanged(sh)||((sh.van_id||sh.is_driver)&&(q('esDt').value!==sh.shift_date||q('esSt').value!==(sh.start_time||'')||q('esEt').value!==(sh.end_time||'')||(parseInt(q('esPs').value)||sh.staff_id)!==sh.staff_id)))){
+      var w=await jvEsCheck();
+      if(w.length&&!confirm('Van check:\n\n'+w.map(function(x){return x.replace(/^🚐 /,'• ')}).join('\n')+'\n\nOK = save anyway. Cancel = go back.'))return;
+    }
+  }catch(e){}
+  return _jvSaveEdit.apply(this,arguments);
+};
+
+// ---- staff shift card: driver line ----
+var _jvSX=shiftExtraHTML;shiftExtraHTML=function(sh,sz){
+  var h=_jvSX.apply(this,arguments);
+  try{if(sh&&(sh.van_label||sh.is_driver)){var me=CU&&!CU.is_admin&&CU.id===sh.staff_id;
+    h='<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:var(--nvl);color:var(--nv2);font-size:'+sz+'px;font-weight:800">🚐 '+(me?'You are driving: ':'Driving: ')+esc(sh.van_label||'no van given')+'</div>'+h}}catch(e){}
+  return h;
+};
+
+
 // roster: warn (never block) about expired documents
 function cpRosterWarn(sid,site,date){
   var out=[],td=todayStr();
@@ -6967,7 +8334,8 @@ function cpRosterWarn(sid,site,date){
 
 // ═══ v94: ADMIN TRACKER TAB (Documents grid; Skills & Availability grids come next) ═══
 var TK={sec:'',prob:false};
-var TK_SHORT=['Contract','TFN','Super','Bank','Emerg.','ID','Visa','VEVO','Police','White Card','Licence','Induct.','Training','Uniform'];
+// v131: headings follow CP_ITEMS order (v130 reordered the items)
+var TK_SHORT=(function(){var m={'Employment contract':'Contract','TFN declaration':'TFN','Super choice form':'Super','Bank details':'Bank','Emergency contact form':'Emerg.','Induction & policies signed':'Induct.','Uniform issued':'Uniform','Passport / photo ID':'ID','Visa / work rights':'Visa','VEVO work-rights check':'VEVO','Police clearance':'Police','White Card':'White Card',"Driver's licence":'Licence'};return CP_ITEMS.map(function(i){return m[i.k]||i.k})})();
 var TK_CELL={
   ok:{bg:'#d9f2e0',fg:'#1e7a34',s:'✓'},done:{bg:'#d9f2e0',fg:'#1e7a34',s:'✓'},
   soon:{bg:'#ffe58a',fg:'#7a5a00',s:'!'},exp:{bg:'#f7b8b4',fg:'#a3221a',s:'✕'},
@@ -7019,6 +8387,13 @@ adTab=function(k){
   _tkAdTab.apply(this,arguments);
   var p=q('adP_trk'),b=q('adT_trk');if(p)p.style.display=k==='trk'?'':'none';if(b)b.className=k==='trk'?'on':'';
   if(k==='trk')tkOpenSec('');
+};
+// v131: Vans tab
+var _vnAdTab=adTab;
+adTab=function(k){
+  _vnAdTab.apply(this,arguments);
+  var p=q('adP_van'),b=q('adT_van');if(p)p.style.display=k==='van'?'':'none';if(b)b.className=k==='van'?'on':'';
+  if(k==='van')vnDraw();
 };
 var _tkSave=cpSave;cpSave=async function(){var r=await _tkSave.apply(this,arguments);try{if(TK.sec==='doc'&&q('adP_trk')&&q('adP_trk').style.display!=='none')tkDraw()}catch(e){}return r};
 var _tkClr=cpClear;cpClear=async function(){var r=await _tkClr.apply(this,arguments);try{if(TK.sec==='doc'&&q('adP_trk')&&q('adP_trk').style.display!=='none')tkDraw()}catch(e){}return r};
@@ -7292,6 +8667,7 @@ function openReportOpts(site,dk,photos,cmts,extra){
   q('rpLh').value='with';q('rpNm').checked=false;q('rpOv').value='';q('rpPp').value='1';q('rpJd').checked=false;q('rpMc').checked=false;q('rpCh').checked=false;q('rpJdT').value='';q('rpJdT').style.display='none';['rpJdN','rpMcN','rpChN'].forEach(function(i){q(i).textContent='(loading…)'});q('rpCo').value='';try{q('rpCo').value=localStorage.getItem('rpc_rpt_co')||''}catch(e){}rpLhChg();
   const n=_rpt.cmts.filter(function(c){return c.comment}).length;
   q('rpCm').checked=n>0;q('rpCmN').textContent=n?'('+n+' written by staff)':'(none written yet)';
+  try{q('rpFb').checked=false;q('rpFbL').style.display=CU&&CU.is_admin?'flex':'none'}catch(e){}
   openM('RptM');rpLoadJob(_rpt);
 }
 function rpJdChg(){q('rpJdT').style.display=q('rpJd').checked?'':'none'}
@@ -7322,6 +8698,8 @@ function runReport(){
   const o={plain:q('rpLh').value!=='with',company:co,two:q('rpPp').value==='2',four:q('rpPp').value==='4',jd:q('rpJd').checked?q('rpJdT').value.trim():'',mc:q('rpMc').checked?(_rpt.mc||''):'',ch:q('rpCh').checked?(_rpt.ch||''):'',names:q('rpNm').checked,comments:q('rpCm').checked?_rpt.cmts:[],overall:q('rpOv').value.trim()};
   closeM('RptM');
   if(_rpt.visit)o.visit=_rpt.visit;
+  var _fbR=_rpt,_fbOn=q('rpFb')&&q('rpFb').checked;
+  if(_fbOn){fbPrep(o,_fbR).then(function(){downloadJobPDF(_fbR.site,_fbR.dk,_fbR.photos,o)});return}
   downloadJobPDF(_rpt.site,_rpt.dk,_rpt.photos,o);
 }
 
@@ -8158,7 +9536,8 @@ async function rxPdfStaff(rows,from,to){
     var y0=K.y();doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(10,37,64);doc.text(phT(rxTimes(s)),MG+2,y0);doc.text(phT(s.site||''),MG+44,y0);K.setY(y0+5.4);
     if(sr.address)K.line(sr.address,MG+44,CW-46,9,false,[80,100,120]);
     var add=function(label,txt){if(!txt)return;K.need(6);var y1=K.y();doc.setFont('helvetica','bold');doc.setFontSize(8.8);doc.setTextColor(90,110,130);doc.text(label,MG+2,y1);K.line(txt,MG+44,CW-46,9.3,false)};
-    if(team.length)add('Working with',team.map(function(m){return m.name+(m.start&&m.end?' ('+fmt12(m.start)+' - '+fmt12(m.end)+')':'')}).join(', '));
+    if(s.van_label||s.is_driver)add('Van','You are driving: '+(s.van_label||'no van given'));
+    if(team.length)add('Working with',team.map(function(m){return m.name+(m.van?' with van '+m.van:'')+(m.start&&m.end?' ('+fmt12(m.start)+' - '+fmt12(m.end)+')':'')}).join(', '));
     add('Site contact',[s.site_contact_name,s.site_contact_phone].filter(Boolean).join('  '));
     add('Duties',s.description&&String(s.description).replace(/\s+/g,' '));
     add('Type of work',s.job_types&&s.job_types.split(' | ').join(', '));
@@ -9983,7 +11362,7 @@ async function saveEditShift(){
     if(start!==oS||end!==oE)chg.push('Time: '+tt(oS,oE)+' → '+tt(start,end));
     if(site!==sh.site)chg.push('Site: '+sh.site+' → '+site);
     var homeT=q('esHT').value==='yes',homeR=q('esHR').value==='yes';
-    var other=(desc!==(sh.description||'')||access!==(sh.access_notes||'')||mach!==(sh.machines||'')||chem!==(sh.chemicals||'')||cn!==(sh.site_contact_name||'')||cp!==(sh.site_contact_phone||'')||jt!==(sh.job_types||'')||ppe!==(sh.ppe||'')||lb!==(sh.lockbox||'')||pk!==(sh.parking||'')||al!==(sh.alarm_info||'')||wo!==(sh.watch_out||'')||homeT!==!!sh.home_travel_pay||homeR!==!!sh.home_return_travel_pay);
+    var other=(desc!==(sh.description||'')||access!==(sh.access_notes||'')||mach!==(sh.machines||'')||chem!==(sh.chemicals||'')||cn!==(sh.site_contact_name||'')||cp!==(sh.site_contact_phone||'')||jt!==(sh.job_types||'')||ppe!==(sh.ppe||'')||lb!==(sh.lockbox||'')||pk!==(sh.parking||'')||al!==(sh.alarm_info||'')||wo!==(sh.watch_out||'')||homeT!==!!sh.home_travel_pay||homeR!==!!sh.home_return_travel_pay||jvEsChanged(sh));
     if(other)chg.push('Other details updated');
     var photoChg=_esPh.added.length>0||_esPh.existing.some(function(x){return x.del});
     if(photoChg)chg.push('Instruction photos updated');
@@ -10011,7 +11390,9 @@ async function saveEditShift(){
     if(lb||('lockbox' in sh))upd.lockbox=lb||null;
     if(jt||ppe||('job_types' in sh)){upd.job_types=jt||null;upd.ppe=ppe||null}
     if(pk||al||wo||('parking' in sh)){upd.parking=pk||null;upd.alarm_info=al||null;upd.watch_out=wo||null}   // only when the columns exist or something is typed
+    jvEsApply(upd,sh);
     var {error}=await db.from('rpc_shifts').update(upd).eq('id',sh.id);
+    if(error&&/van_id|van_label|is_driver/i.test(error.message||'')){err.textContent='Vans on shifts need the v132 SQL first';return;}
     if(error&&(cn||cp)&&/site_contact/i.test(error.message||'')){err.textContent='Site contact needs the one-time database step (SQL) first';return;}
     if(error&&(jt||ppe)&&/job_types|ppe/i.test(error.message||'')){err.textContent='Type of work and PPE need the one-time database step (SQL) first';return;}
     if(error&&lb&&/lockbox/i.test(error.message||'')){err.textContent='Access / lockbox needs the one-time database step (SQL) first';return;}
@@ -10221,6 +11602,10 @@ async function publishShift(id){
   <div class="mlbl">Shift Times</div>
   <div class="mrow"><input class="mi" id="esSt" type="time"><input class="mi" id="esEt" type="time"></div>
   <div id="esWarn"></div>
+  <div class="mlbl">🚐 Van</div>
+  <select class="msel" id="esVan" onchange="if(this.value)q('esDrv').checked=true;jvEsWarn()"><option value="">No van</option></select>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin:-4px 0 8px"><input type="checkbox" id="esDrv" onchange="jvEsWarn()" style="width:18px;height:18px;accent-color:var(--nv2)"> This person drives</label>
+  <div id="esVnW"></div>
   <div id="esJobBox" style="display:none;border:1.5px solid var(--bd);border-radius:var(--rs);padding:10px 12px;margin-bottom:12px">
     <div style="font-size:12px;font-weight:800;letter-spacing:.6px;color:var(--nv2);margin-bottom:2px">ALSO MOVE THESE PEOPLE ON THIS JOB?</div>
     <div style="font-size:11px;color:var(--t3);margin-bottom:6px">Ticked people get the same changes to date and time. Everything else on their shift stays as it is.</div>
