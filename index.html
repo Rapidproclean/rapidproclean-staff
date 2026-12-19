@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- v146.0 — v145 + Jobs form in simple words: One day / Several days, ⏰ Set times vs 🔀 Flexible times buttons with "= X hours", How many visits?, How many staff?, per-day staff numbers behind a link, shorter help, plain-words summary above Save (no SQL; wording/layout only) -->
 <!-- v145.0 — v144 + optional client feedback QR code in the job photo report (tick in PDF Report Options, off by default); client scans → simple feedback page (no login): 1–5 stars, comment, optional name; every reply rings the admin bell; Admin → Sites → ⭐ Client feedback list with averages (needs SQL: rpc_feedback_links, rpc_feedback, rpc_feedback_info, rpc_feedback_submit) -->
 <!-- v144.0 — v143 + tomorrow's van card on staff Home (driver: "Tomorrow you are driving … pick it up from …"; others: "… is bringing the van"); 6pm bell the night before is a database job (needs SQL: rpc_van_pickup, rpc_van_reminders, pg_cron) -->
 <!-- v143.0 — v142 + Monthly van report (Admin → Vans → 📊 Van report): per van trips, drivers, km, checks done / not done, problems, damage with photos, incident reports, rego/insurance/service dates; PDF and Excel (no SQL) -->
@@ -831,46 +832,50 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="mlbl">Job site</div><input class="mi" id="jbSiQ" type="text" placeholder="🔍 Search site…" oninput="fillSiteSel('jbSi','jbSiQ');jxSite()" style="margin-bottom:6px;font-size:16px"><select class="msel" id="jbSi" onchange="jxSite()"></select>
   <div id="jxFlag1"></div><div id="jxQuick"></div>
   <div class="mlbl">When</div>
-  <select class="msel" id="jbKind" onchange="jbMode()"><option value="recurring">Repeating (pick days)</option><option value="once">One date only</option></select>
+  <select class="msel" id="jbKind" onchange="jbMode()"><option value="once">One day</option><option value="recurring">Several days (pick the days of the week)</option></select>
   <div id="jbOnce" style="display:none"><div class="mlbl">Date</div><input class="mi" id="jbDt" type="date"></div>
   <div id="jbRec">
-    <div class="mrow"><div style="flex:1"><div class="cs">From</div><input class="mi" id="jbFr" type="date"></div><div style="flex:1"><div class="cs">To</div><input class="mi" id="jbTo" type="date"></div></div>
+    <div class="mrow"><div style="flex:1"><div class="cs">Start date</div><input class="mi" id="jbFr" type="date"></div><div style="flex:1"><div class="cs">End date</div><input class="mi" id="jbTo" type="date"></div></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px"><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD1" style="width:17px;height:17px;accent-color:var(--nv2)">Mon</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD2" style="width:17px;height:17px;accent-color:var(--nv2)">Tue</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD3" style="width:17px;height:17px;accent-color:var(--nv2)">Wed</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD4" style="width:17px;height:17px;accent-color:var(--nv2)">Thu</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD5" style="width:17px;height:17px;accent-color:var(--nv2)">Fri</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD6" style="width:17px;height:17px;accent-color:var(--nv2)">Sat</label><label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="jbD7" style="width:17px;height:17px;accent-color:var(--nv2)">Sun</label></div>
     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px"><button class="ebtn" onclick="jbPreset('wk')">Weekdays</button><button class="ebtn" onclick="jbPreset('sat')">Saturday</button><button class="ebtn" onclick="jbPreset('sun')">Sunday</button><button class="ebtn" onclick="jbPreset('all')">Every day</button><button class="ebtn" onclick="jbPreset('ph')">Public holidays only</button></div>
-    <div class="cs" style="margin-top:6px">Flexible days (optional)</div>
-    <input class="mi" id="jbFlex" type="number" min="1" placeholder="Visits needed in this date range, e.g. 2">
-    <div class="cs" style="margin:-4px 0 8px">Leave empty to roster every ticked day. With a number, Auto-Roster picks the best days between From and To, on the ticked weekdays.</div>
+    <div class="cs" style="margin-top:6px">How many visits? (optional)</div>
+    <input class="mi" id="jbFlex" type="number" min="1" placeholder="Empty = every ticked day">
+    <div class="cs" style="margin:-4px 0 8px">Leave empty = work every ticked day. Type a number (e.g. 2) = the app picks the best days for you.</div>
     <div class="cs">Public holidays</div>
-    <select class="msel" id="jbPh"><option value="normal">Treat like a normal day (flag them)</option><option value="skip">Skip public holidays</option><option value="only">Public holidays only</option></select>
+    <select class="msel" id="jbPh"><option value="normal">Work on public holidays (show a warning)</option><option value="skip">Don't work on public holidays</option><option value="only">Only work on public holidays</option></select>
   </div>
   <div class="mlbl">Time</div>
-  <select class="msel" id="jbTm" onchange="jbMode()"><option value="fixed">Start and finish times</option><option value="hours">Number of hours (within a window)</option></select>
-  <div id="jbFix"><div class="mrow"><div style="flex:1"><div class="cs">Start</div><input class="mi" id="jbS" type="time" oninput="jxTimeAuto()"></div><div style="flex:1"><div class="cs">Finish</div><input class="mi" id="jbE" type="time" oninput="JXA.e=false"></div></div>
-    <div style="display:flex;gap:4px;margin:-4px 0 8px"><button class="ebtn" onclick="jbPreset('am')">Morning 6–9am</button><button class="ebtn" onclick="jbPreset('pm')">Evening 5–9pm</button><span class="cs" style="align-self:center">(then change the times)</span></div></div>
-  <div id="jbHrs" style="display:none"><div class="cs" id="twLab">Hours needed (each person)</div><input class="mi" id="jbH" type="number" min="0.5" step="0.5" placeholder="e.g. 4" oninput="JXA.h=false;twUI()">
-  <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:-4px 0 4px"><input type="checkbox" id="twTot" onchange="twUI()" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"> This is the TOTAL work for the job (split between the staff)</label>
-  <div class="cs" id="twInfo" style="margin:0 0 8px"></div><div class="mrow"><div style="flex:1"><div class="cs">Earliest start</div><input class="mi" id="jbWS" type="time"></div><div style="flex:1"><div class="cs">Latest finish</div><input class="mi" id="jbWE" type="time"></div></div>
+  <select class="msel" id="jbTm" onchange="jbMode()" style="display:none"><option value="fixed">Set times</option><option value="hours">Flexible times</option></select>
+  <div style="display:flex;gap:6px;margin-bottom:10px"><button type="button" id="sjTF" onclick="sjTm('fixed')" style="flex:1;padding:10px 6px;border-radius:var(--rs);border:2px solid var(--bd);background:#fff;font-family:var(--fn);font-size:13px;font-weight:800;cursor:pointer">⏰ Set times<div style="font-size:11px;font-weight:500;color:var(--t3)">e.g. 7am to 3pm</div></button><button type="button" id="sjTH" onclick="sjTm('hours')" style="flex:1;padding:10px 6px;border-radius:var(--rs);border:2px solid var(--bd);background:#fff;font-family:var(--fn);font-size:13px;font-weight:800;cursor:pointer">🔀 Flexible times<div style="font-size:11px;font-weight:500;color:var(--t3)">e.g. 4 hours, any time 7am–3pm</div></button></div>
+  <div id="jbFix"><div class="mrow"><div style="flex:1"><div class="cs">Staff work from</div><input class="mi" id="jbS" type="time" oninput="jxTimeAuto()"></div><div style="flex:1"><div class="cs">to</div><input class="mi" id="jbE" type="time" oninput="JXA.e=false"></div></div>
+    <div id="sjFixH" style="font-size:13px;font-weight:800;color:var(--nv2);margin:-4px 0 6px"></div>
+    <div style="display:flex;gap:4px;margin:-4px 0 8px"><button class="ebtn" onclick="jbPreset('am')">Morning 6–9am</button><button class="ebtn" onclick="jbPreset('pm')">Evening 5–9pm</button><span class="cs" style="align-self:center">(quick fill)</span></div></div>
+  <div id="jbHrs" style="display:none"><div class="cs" id="twLab">Hours each person works</div><input class="mi" id="jbH" type="number" min="0.5" step="0.5" placeholder="e.g. 4" oninput="JXA.h=false;twUI()">
+  <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:-4px 0 4px"><input type="checkbox" id="twTot" onchange="twUI()" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"> These hours are for the whole job — share them between the staff</label>
+  <div class="cs" id="twInfo" style="margin:0 0 8px"></div><div class="mrow"><div style="flex:1"><div class="cs">Any time between</div><input class="mi" id="jbWS" type="time"></div><div style="flex:1"><div class="cs">and</div><input class="mi" id="jbWE" type="time"></div></div>
   <div style="display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 8px"><button class="ebtn" onclick="twWin('07:00','17:00')">School day 7–5</button><button class="ebtn" onclick="twWin('09:00','17:00')">Business 9–5</button><button class="ebtn" onclick="twWin('17:00','22:00')">After hours 5–10pm</button><button class="ebtn" onclick="twWin('08:00','18:00')">Weekend 8–6</button></div>
-  <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:0 0 10px"><input type="checkbox" id="twBrk" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"> Add a 30-min unpaid break to shifts over 5 hours (the shift is made 30 min longer)</label></div>
-  <div class="mlbl">Staff needed</div><input class="mi" id="jbN" type="number" min="1" placeholder="1" oninput="JXA.n=false">
-  <div class="cs" style="margin:-2px 0 4px">Different number on some days? Fill in only those days (empty = use the number above).</div>
-  <div style="display:flex;gap:4px;margin-bottom:10px"><div style="flex:1;text-align:center"><div class="cs">Mon</div><input id="jbSD1" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Tue</div><input id="jbSD2" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Wed</div><input id="jbSD3" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Thu</div><input id="jbSD4" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Fri</div><input id="jbSD5" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sat</div><input id="jbSD6" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sun</div><input id="jbSD7" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div></div>
-  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="jbLd" style="width:18px;height:18px;accent-color:var(--nv2)">Needs a team leader</label>
-  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:12px"><input type="checkbox" id="jbSolo" style="width:18px;height:18px;accent-color:var(--nv2)">One-person site (only staff who can work alone)</label>
+  <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:0 0 10px"><input type="checkbox" id="twBrk" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"> Add a 30-min unpaid break if the shift is over 5 hours</label></div>
+  <div class="mlbl">How many staff?</div><input class="mi" id="jbN" type="number" min="1" placeholder="1" oninput="JXA.n=false">
+  <details id="sjSD" style="margin:-4px 0 10px"><summary style="font-size:12px;font-weight:700;color:var(--nv2);cursor:pointer;padding:4px 0">Different number of staff on some days?</summary>
+  <div class="cs" style="margin:2px 0 4px">Fill in only those days. Empty = the number above.</div>
+  <div style="display:flex;gap:4px;margin-bottom:4px"><div style="flex:1;text-align:center"><div class="cs">Mon</div><input id="jbSD1" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Tue</div><input id="jbSD2" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Wed</div><input id="jbSD3" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Thu</div><input id="jbSD4" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Fri</div><input id="jbSD5" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sat</div><input id="jbSD6" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div><div style="flex:1;text-align:center"><div class="cs">Sun</div><input id="jbSD7" type="number" min="1" style="width:100%;box-sizing:border-box;padding:7px 2px;border:1.5px solid var(--bd);border-radius:8px;font-size:14px;text-align:center;font-family:var(--fn)"></div></div>
+  </details>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="jbLd" style="width:18px;height:18px;accent-color:var(--nv2)">Needs a team leader on site</label>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:12px"><input type="checkbox" id="jbSolo" style="width:18px;height:18px;accent-color:var(--nv2)">Only one person works here (staff who can work alone)</label>
   <div class="mlbl">🚐 Vans (optional) <span id="jvN" style="font-weight:400;color:var(--t3)"></span></div>
   <div id="jvList" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:8px;max-height:170px;overflow-y:auto"></div>
-  <div class="cs">Drivers needed</div><input class="mi" id="jvDrv" type="number" min="0" placeholder="Same as the number of vans">
-  <div class="cs" style="margin:-4px 0 12px">Drivers must have Has car/van ticked and a current Driver's licence in the tracker. Auto-Roster gives each driver a free van and never books one van at two places at the same time.</div>
+  <div class="cs">How many drivers?</div><input class="mi" id="jvDrv" type="number" min="0" placeholder="Empty = one per van">
+  <div class="cs" style="margin:-4px 0 12px">Drivers need "Has car/van" and a current licence. A van is never booked at two places at once.</div>
   <div class="mlbl">Type of work (optional) <span id="jxJtN" style="font-weight:400;color:var(--t3)"></span></div>
   <input class="mi" id="jxJtQ" type="text" placeholder="🔍 Search type of work…" oninput="jtRender('jx')" style="margin-bottom:6px;font-size:16px">
   <div class="msel" id="jxJt" style="height:150px;overflow-y:auto;padding:4px"></div>
-  <div style="font-size:11px;color:var(--t3);margin:-2px 0 10px">Ticking fills its machines, chemicals and PPE (in More options) and ticks its skills below. Add extra skills (e.g. Height) yourself.</div>
+  <div style="font-size:11px;color:var(--t3);margin:-2px 0 10px">Ticking one fills its machines, chemicals, PPE and skills for you.</div>
   <div id="jxUsual" class="cs" style="margin:-4px 0 8px"></div>
   <div id="jxSkFlag"></div>
-  <div class="mlbl">Skills needed</div>
+  <div class="mlbl">Skills the staff must have</div>
   <div id="jbSk" style="border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;margin-bottom:12px;max-height:200px;overflow-y:auto"></div>
-  <div class="mlbl">Choose specific staff (optional)</div>
-  <div class="cs" style="margin-bottom:6px">People ticked here are used first. The app fills any other places by skills.</div>
+  <div class="mlbl">Want particular staff? Tick them (optional)</div>
+  <div class="cs" style="margin-bottom:6px">They are used first. The app fills the rest.</div>
   <input class="mi" id="jbPkQ" type="text" placeholder="🔍 Search staff…" oninput="pkRender('jbPk','jbPkQ')" style="margin-bottom:6px;font-size:16px">
   <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ebtn" onclick="pkClear('jbPk','jbPkQ')">Clear</button><span id="jbPkN" style="font-size:11px;color:var(--t3);margin-left:auto">0 selected</span></div>
   <div id="jbPk" style="max-height:170px;overflow-y:auto;border:1px solid var(--bd);border-radius:var(--rs);padding:0 8px;margin-bottom:12px"></div>
@@ -903,6 +908,7 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div id="jxPdfList" style="margin-bottom:6px"></div>
   <div class="cs" style="margin-bottom:12px">Photos and PDFs are added to every shift this job creates from now on. Shifts already created keep what they have.</div>
   </details>
+  <div id="sjSum" style="background:#eef6ff;border:1px solid #bcd7f5;border-radius:var(--rs);padding:10px 12px;margin:4px 0 10px;font-size:13px;line-height:1.5;color:var(--nv)"></div>
   <button class="btn tl" onclick="jbSave()">Save job</button><button class="btn sc" onclick="closeM('JbM')">Cancel</button>
 </div></div>
 <div class="mov" id="RPM"><div class="msh"><div class="mh"></div><div class="mt">Reset PIN</div>
@@ -7233,6 +7239,53 @@ async function vnHome(){
   try{await vnLoad();if(VN.err){el.innerHTML='';return}el.innerHTML=vnBanHtml(vnAlerts(),true);vnNotify()}catch(e){el.innerHTML=''}
 }
 var _vnRH=renderHome;renderHome=function(){var r=_vnRH.apply(this,arguments);try{vnHome()}catch(e){}return r};
+// ═══ v146: JOBS FORM IN SIMPLE WORDS ═══
+// Wording/layout only. The hidden jbTm dropdown still holds 'fixed' / 'hours', so saving and Auto-Roster are unchanged.
+function sjTm(v){q('jbTm').value=v;jbMode()}
+function sjHrs(a,b){var x=jbM(a),y=jbM(b);if(x===null||y===null||y<=x)return null;return Math.round((y-x)/6)/10}
+function sjN(n){return n===1?'1 person':n+' people'}
+function sjSum(){
+  var el=q('sjSum');if(!el)return;
+  try{
+    var once=q('jbKind').value==='once',hrs=q('jbTm').value==='hours',n=parseInt(q('jbN').value)||1,parts=[];
+    var DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],days=[];for(var i=1;i<=7;i++)if(q('jbD'+i)&&q('jbD'+i).checked)days.push(DN[i-1]);
+    var wk=days.length===5&&days.indexOf('Sat')<0&&days.indexOf('Sun')<0;
+    var dl=days.length===7?'any day':(wk?'weekday':(days.length?days.join(' or '):'(tick the days)')),de=days.length===7?'day':(wk?'weekday':(days.length?days.join(', '):'(tick the days)'));
+    var when;
+    if(once)when=q('jbDt').value?'on '+jbDayName(q('jbDt').value):'(choose the date)';
+    else{var a=q('jbFr').value,b=q('jbTo').value,rg=(a&&b)?fmtDate(a)+' – '+fmtDate(b):'(choose start and end dates)',fv=parseInt(q('jbFlex').value)||0;
+      when=fv?fv+' visit'+(fv===1?'':'s')+', on the best '+dl+' between '+rg:'every '+de+', '+rg;
+      var ph=q('jbPh').value;if(ph==='skip')when+=' (not on public holidays)';if(ph==='only')when+=' (public holidays only)'}
+    var what;
+    if(!hrs){var h=sjHrs(q('jbS').value,q('jbE').value);what=sjN(n)+(h?', '+h+' hours ('+skT(q('jbS').value)+'–'+skT(q('jbE').value)+')':', (set the times)')}
+    else{var H=parseFloat(q('jbH').value),ws=q('jbWS').value,we=q('jbWE').value,win=(ws&&we)?'any time '+skT(ws)+'–'+skT(we):'(set the time window)';
+      if(!(H>0))what=sjN(n)+', (type the hours), '+win;
+      else if(q('twTot').checked)what=H+' hours of work shared by '+sjN(n)+' (about '+(Math.round(H/n*10)/10)+'h each), '+win;
+      else what=sjN(n)+' work'+(n===1?'s':'')+' '+H+' hours'+(n>1?' each':'')+', '+win;
+      if(q('twBrk').checked&&(q('twTot').checked?H/n:H)>5)what+=', plus a 30-min break'}
+    parts.push('<b>'+esc(when.charAt(0).toUpperCase()+when.slice(1))+'.</b>');
+    parts.push(esc(what.charAt(0).toUpperCase()+what.slice(1))+'.');
+    var ex=[];if(q('jbLd').checked)ex.push('Needs a team leader');if(q('jbSolo').checked)ex.push('One person only');
+    try{if(JV.sel.length)ex.push(JV.sel.length+' van'+(JV.sel.length===1?'':'s'))}catch(e){}
+    if(ex.length)parts.push(esc(ex.join(' · '))+'.');
+    el.innerHTML='📋 '+parts.join(' ');
+  }catch(e){el.textContent=''}
+}
+function sjFixH(){var e=q('sjFixH');if(!e)return;var h=sjHrs(q('jbS').value,q('jbE').value);e.textContent=h?'= '+h+' hours':''}
+var _sjMode=jbMode;jbMode=function(){
+  var r=_sjMode.apply(this,arguments);
+  try{var hrs=q('jbTm').value==='hours';
+    [['sjTF',!hrs],['sjTH',hrs]].forEach(function(x){var b=q(x[0]);if(!b)return;b.style.borderColor=x[1]?'var(--nv2)':'var(--bd)';b.style.background=x[1]?'#e8f0fb':'#fff';b.style.color=x[1]?'var(--nv)':'var(--t2)'});
+    sjFixH();sjSum()}catch(e){}
+  return r;
+};
+var _sjOpen=jbOpen;jbOpen=function(id){
+  var r=_sjOpen.apply(this,arguments);
+  try{var any=false;for(var i=1;i<=7;i++)if(q('jbSD'+i)&&q('jbSD'+i).value)any=true;q('sjSD').open=any;
+    var m=q('JbM');if(!m._sj){m._sj=1;var up=function(){setTimeout(function(){sjFixH();sjSum()},0)};m.addEventListener('input',up);m.addEventListener('change',up);m.addEventListener('click',up)}
+    jbMode()}catch(e){}
+  return r;
+};
 // ═══ v145: CLIENT FEEDBACK QR (optional, job photo report only) ═══
 // Each report with the tick gets its own link (rpc_feedback_links). The page ?fb=<code> works without login and only
 // talks to two database functions (rpc_feedback_info / rpc_feedback_submit). Every reply rings the admin bell.
@@ -7480,7 +7533,7 @@ function twHrsTxt(j){var e=Math.round((+j.hours||0)*10)/10;return (+j.total_hour
 function twWin(a,b){q('jbWS').value=a;q('jbWE').value=b}
 function twUI(){
   var on=q('twTot').checked,h=parseFloat(q('jbH').value),n=parseInt(q('jbN').value)||1;
-  q('twLab').textContent=on?'Total work hours for the job':'Hours needed (each person)';
+  q('twLab').textContent=on?'Hours of work for the whole job':'Hours each person works';
   q('twInfo').textContent=on&&h>0?'≈ '+(Math.round(h/n*10)/10)+'h each for '+n+' staff. If fewer staff are free, Auto-Roster tries fewer people with longer shifts.':'';
 }
 function twToRow(row){
