@@ -90,6 +90,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 .tabHide{display:none!important}
+/* v166: page never slides sideways (iPhone date/time boxes were wider than the screen) */
+html,body{overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}
+input[type=time],input[type=date],input[type=datetime-local],input[type=month]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none}
+.mrow>*{min-width:0}
+.msh{overflow-x:hidden}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
   --nv:#0a2540;--nv2:#1058a0;--nv3:#0d3a6e;--nvl:#e8f2fb;
@@ -568,7 +573,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <button class="btn sc" onclick="closeM('VhM')">Close</button>
 </div></div>
 <div class="mov" id="WkM"><div class="msh"><div class="mh"></div><div class="mt">✅ Week check</div>
-  <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><div id="wkT" style="font-size:13px;font-weight:800;color:var(--nv);flex:1"></div><button class="ebtn" onclick="wkNav(-1)">◀</button><button class="ebtn" onclick="wkNav(0)">This week</button><button class="ebtn" onclick="wkNav(1)">▶</button></div>
+  <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><div id="wkT" style="font-size:13px;font-weight:800;color:var(--nv);flex:1"></div><button class="ebtn" onclick="wkNav(-1)">◀</button><button class="ebtn" onclick="wkNav(1)">▶</button></div>
+  <div class="mrow" style="margin-bottom:0"><div style="flex:1"><div class="cs">From</div><input class="mi" id="wkF" type="date" onchange="wkSet()" style="margin-bottom:6px"></div><div style="flex:1"><div class="cs">To</div><input class="mi" id="wkTo" type="date" onchange="wkSet()" style="margin-bottom:6px"></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px"><button class="ebtn" onclick="wkQuick('tw')">This week</button><button class="ebtn" onclick="wkQuick('nw')">Next week</button><button class="ebtn" onclick="wkQuick('tf')">This fortnight</button><button class="ebtn" onclick="wkQuick('tm')">This month</button></div>
   <div id="wkB" style="max-height:62vh;overflow-y:auto;margin-bottom:10px"></div>
   <button class="btn sc" onclick="closeM('WkM')">Close</button>
 </div></div>
@@ -951,7 +958,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:-4px 0 4px"><input type="checkbox" id="twTot" onchange="twUI()" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"> These hours are for the whole job — share them between the staff</label>
   <div class="cs" id="twInfo" style="margin:0 0 8px"></div><div class="mrow"><div style="flex:1"><div class="cs">Any time between</div><input class="mi" id="jbWS" type="time"></div><div style="flex:1"><div class="cs">and</div><input class="mi" id="jbWE" type="time"></div></div>
   <div style="display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 8px"><button class="ebtn" onclick="twWin('07:00','17:00')">School day 7–5</button><button class="ebtn" onclick="twWin('09:00','17:00')">Business 9–5</button><button class="ebtn" onclick="twWin('17:00','22:00')">After hours 5–10pm</button><button class="ebtn" onclick="twWin('08:00','18:00')">Weekend 8–6</button></div>
-  <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:0 0 10px"><input type="checkbox" id="twBrk" style="width:18px;height:18px;flex:none;accent-color:var(--nv2)"> Add a 30-min unpaid break if the shift is over 5 hours</label></div>
+</div>
+  <label style="display:none"><input type="checkbox" id="twBrk"> Add a 30-min unpaid break if the shift is over 5 hours</label>
+  <div class="cs" style="margin:-2px 0 10px">☕ Work over 5 hours automatically gets a 30-min unpaid break (the shift ends 30 min later).</div>
   <div class="mlbl">How many staff?</div><input class="mi" id="jbN" type="number" min="1" placeholder="1" oninput="JXA.n=false">
   <details id="sjSD" style="margin:-4px 0 10px"><summary style="font-size:12px;font-weight:700;color:var(--nv2);cursor:pointer;padding:4px 0">Different number of staff on some days?</summary>
   <div class="cs" style="margin:2px 0 4px">Fill in only those days. Empty = the number above.</div>
@@ -1113,7 +1122,9 @@ body{font-family:var(--fn);background:var(--sf);color:var(--tx);min-height:100vh
   <div class="mlbl">Date</div><input class="mi" id="shDt" type="date">
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px"><button class="ebtn" onclick="openRepeat('assign')">🔁 Repeat on more dates</button><span id="repSum" style="font-size:12px;color:var(--t2)"></span><button class="ebtn" id="repClr" style="display:none" onclick="clearRepeat()">Clear</button></div>
   <div class="mlbl">Shift Times</div>
-  <div class="mrow"><input class="mi" id="shS" type="time"><input class="mi" id="shE" type="time"></div>
+  <div class="mrow"><input class="mi" id="shS" type="time" oninput="sbUI('sh')" onchange="sbUI('sh')"><input class="mi" id="shE" type="time" oninput="sbUI('sh')" onchange="sbUI('sh')"></div>
+  <div id="sbX_sh" style="margin:-4px 0 6px;font-size:13px"></div>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin:0 0 10px"><input type="checkbox" id="shNoBrk" onchange="sbUI('sh')" style="width:18px;height:18px;accent-color:var(--nv2)"> No break on this shift</label>
   <div class="mlbl">🚐 Van (optional)</div>
   <select class="msel" id="shVan" onchange="jvShWarn()"><option value="">No van</option></select>
   <select class="msel" id="shDrv" onfocus="jvShDrvFill()" onchange="jvShWarn()"><option value="">Who drives? (pick from the staff ticked above)</option></select>
@@ -2073,7 +2084,7 @@ async function doTog(staffId,staffName,isIn,shiftId,site){
       await db.from('rpc_status').upsert({staff_id:staffId,is_in:false,is_on_break:false,since:null,site:''},{onConflict:'staff_id'});
       const {error:attErr2}=await db.from('rpc_attendance').insert({staff_id:staffId,staff_name:staffName,action:'Signed out',site:curSite,lat:gps.lat,lng:gps.lng,address:gps.addr,gps_ok:gpsOk,shift_date:today,shift_id:shiftId||null,is_manual:false});
       if(attErr2){toast('⚠️ Sign out saved but attendance record failed: '+attErr2.message);console.error('Attendance insert error:',attErr2);}
-      try{const {data:attT}=await db.from('rpc_attendance').select('*').eq('staff_id',staffId).eq('shift_date',today).order('created_at');const {data:brksT}=await db.from('rpc_breaks').select('duration_min').eq('staff_id',staffId).eq('shift_date',today);let wm=0;(attT||[]).forEach((a,i)=>{if(a.action==='Signed in'){const out=(attT||[]).slice(i+1).find(x=>x.action==='Signed out');if(out)wm+=(new Date(out.created_at)-new Date(a.created_at))/60000}});const bm=(brksT||[]).reduce((a,b)=>a+(b.duration_min||0),0);if(wm>300&&bm<30)await db.from('rpc_breaks').insert({staff_id:staffId,staff_name:staffName,shift_date:today,shift_id:shiftId||null,duration_min:30,is_auto:true,note:'Auto 30min — shift >5hrs'});}catch{}
+      try{const {data:attT}=await db.from('rpc_attendance').select('*').eq('staff_id',staffId).eq('shift_date',today).order('created_at');const {data:brksT}=await db.from('rpc_breaks').select('duration_min').eq('staff_id',staffId).eq('shift_date',today);let wm=0;(attT||[]).forEach((a,i)=>{if(a.action==='Signed in'){const out=(attT||[]).slice(i+1).find(x=>x.action==='Signed out');if(out)wm+=(new Date(out.created_at)-new Date(a.created_at))/60000}});const bm=(brksT||[]).reduce((a,b)=>a+(b.duration_min||0),0);if(wm>300&&bm<30&&!(await nbShift(shiftId)))await db.from('rpc_breaks').insert({staff_id:staffId,staff_name:staffName,shift_date:today,shift_id:shiftId||null,duration_min:30,is_auto:true,note:'Auto 30min — shift >5hrs'});}catch{}
       const signOutTime=new Date().toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:true});
       notifyAdmins('🔴 '+staffName+' signed out',signOutTime+' from '+esc(curSite||'Unknown site'),'👋');
       toast('👋 Signed out at '+signOutTime+(gpsOk===false?' ⚠️ Not at site':''));
@@ -2548,9 +2559,10 @@ async function saveShift(){
     if(pk||al||wo)inserts.forEach(function(r){r.parking=pk||null;r.alarm_info=al||null;r.watch_out=wo||null});   // only sent when filled in
     if(lb)inserts.forEach(function(r){r.lockbox=lb});
     if(jt||ppe)inserts.forEach(function(r){if(jt)r.job_types=jt;if(ppe)r.ppe=ppe});
-    jvShApply(inserts);
+    jvShApply(inserts);if(q('shNoBrk')&&q('shNoBrk').checked)inserts.forEach(function(r){r.no_break=true});
     if(_shPdf.length&&!(await sfReady())){toast('PDF attachments need the one-time database step (SQL) first');return}
     const {data:newShifts,error}=await db.from('rpc_shifts').insert(inserts).select();
+    if(error&&/no_break/i.test(error.message||'')){toast('"No break on this shift" needs the v168 SQL first');return}
     if(error&&(cn||cp)&&/site_contact/i.test(error.message||'')){toast('Site contact needs the one-time database step (SQL) first');return}
     if(error&&(jt||ppe)&&/job_types|ppe/i.test(error.message||'')){toast('Type of work and PPE need the one-time database step (SQL) first');return}
     if(error&&lb&&/lockbox/i.test(error.message||'')){toast('Access / lockbox needs the one-time database step (SQL) first');return}
@@ -3740,7 +3752,7 @@ async function downloadShiftPDF(sh){
     const dataUrl=async function(url){try{const r=await fetch(url);const b=await r.blob();return await new Promise(function(res){const rd=new FileReader();rd.onload=function(){res(rd.result)};rd.onerror=function(){res(null)};rd.readAsDataURL(b)})}catch(e){return null}};
     const dims=function(u){return new Promise(function(res){const i=new Image();i.onload=function(){res({w:i.naturalWidth,h:i.naturalHeight})};i.onerror=function(){res({w:4,h:3})};i.src=u})};
     const dateLong=sh.shift_date?phLong(sh.shift_date):'Date TBC';
-    const timeTxt=(sh.start_time&&sh.end_time)?fmt12(sh.start_time)+' - '+fmt12(sh.end_time):'Time TBC';
+    const timeTxt=(sh.start_time&&sh.end_time)?fmt12(sh.start_time)+' - '+fmt12(sh.end_time)+(nbTxt(sh)?'  ('+nbTxt(sh)+')':''):'Time TBC';   // v168
 
     // letterhead
     doc.setFillColor(10,37,64);doc.rect(0,0,PW,52,'F');
@@ -5673,7 +5685,7 @@ function jbPlan(job,D){
   // staff data
   var staff=allStaff.filter(function(s){return !s.is_admin&&!s.archived});
   var byS={};staff.forEach(function(s){byS[s.id]={s:s,list:[],hrs:{},av:{term:{},holiday:{}}}});
-  D.shifts.forEach(function(x){var o=byS[x.staff_id];if(!o)return;var a=jbM(x.start_time),b=jbM(x.end_time);o.list.push({date:x.shift_date,a:a,b:b,site:x.site,job:x.job_id,id:x.id,status:x.status});if(a!==null&&b!==null&&b>a)o.hrs[x.shift_date]=(o.hrs[x.shift_date]||0)+(b-a)/60});
+  D.shifts.forEach(function(x){var o=byS[x.staff_id];if(!o)return;var a=jbM(x.start_time),b=jbM(x.end_time);o.list.push({date:x.shift_date,a:a,b:b,site:x.site,job:x.job_id,id:x.id,status:x.status});if(a!==null&&b!==null&&b>a)o.hrs[x.shift_date]=(o.hrs[x.shift_date]||0)+pdH(b-a,x.no_break)});
   var hasSk=function(sid,k){return SK.links.some(function(l){return l.staff_id===sid&&l.skill_id===k})};
   var req=job.skill_ids||[],manual0=(job.staff_ids||[]).filter(function(i){return byS[i]});
   var H=job.time_mode==='hours'?job.hours:0,FS=jbM(job.start_time),FE=jbM(job.end_time),WS=jbM(job.win_start),WE=jbM(job.win_end);
@@ -5722,7 +5734,7 @@ function jbPlan(job,D){
       }
       // hours limit
       var lim=mode==='holiday'?s.holiday_hours_fortnight:s.max_hours_fortnight;
-      if(lim){var tot=jbWinHours(o.hrs,date,(E-S)/60);
+      if(lim){var tot=jbWinHours(o.hrs,date,pdH(E-S));
         if(tot>lim+1e-9){if(s.hard_limit){res.why='would go over the hard limit of '+lim+'h per fortnight ('+(Math.round(tot*10)/10)+'h)';return res}
           res.warns.push('Over '+lim+'h per fortnight limit ('+(Math.round(tot*10)/10)+'h)')}}
       res.pref=rlPrefer(s.id,job.site)?1:0;
@@ -5735,7 +5747,7 @@ function jbPlan(job,D){
       res.score=jbWinHours(o.hrs,date,0);res.ok=true;return res;
     }
     function take(o,r){
-      chosen.push({staff:o.s,r:r});o.list.push({date:date,a:r.S,b:r.E,site:job.site,job:job.id});o.hrs[date]=(o.hrs[date]||0)+(r.E-r.S)/60;
+      chosen.push({staff:o.s,r:r});o.list.push({date:date,a:r.S,b:r.E,site:job.site,job:job.id});o.hrs[date]=(o.hrs[date]||0)+pdH(r.E-r.S);
     }
     if(D.probe){D.probeOut=staff.map(function(s){var a=ev(byS[s.id],false),m=a.ok?a:ev(byS[s.id],true);return {id:s.id,name:s.name,a:a,m:m}});return}
     // 1) people you picked yourself
@@ -5908,7 +5920,7 @@ function bkAvail(sid,date){
   if(skUnavWhole(sid,date))return false;
   return skBlocksAt(sid,date).blocks.length>0;
 }
-function bkHrs(s){var a=jbM(s.start_time),b=jbM(s.end_time);return (a!==null&&b!==null&&b>a)?(b-a)/60:0}
+function bkHrs(s){var a=jbM(s.start_time),b=jbM(s.end_time);return (a!==null&&b!==null&&b>a)?pdH(b-a,s.no_break):0}   // v168: paid hours
 function bkShort(n,k){n=String(n||'');return n.length>k?n.slice(0,k-1)+'…':n}
 function bkDraw(){
   var g=q('BkGrid');if(!g)return;
@@ -7343,6 +7355,79 @@ async function vnHome(){
   try{await vnLoad();if(VN.err){el.innerHTML='';return}el.innerHTML=vnBanHtml(vnAlerts(),true);vnNotify()}catch(e){el.innerHTML=''}
 }
 var _vnRH=renderHome;renderHome=function(){var r=_vnRH.apply(this,arguments);try{vnHome()}catch(e){}return r};
+// ═══ v168: AUTOMATIC 30-MIN UNPAID BREAK FOR WORK OVER 5 HOURS ═══
+// Assign Shift: the times typed are work time; over 5 h → the shift is saved 30 min longer (unless "No break on this shift").
+// Jobs (set + flexible), Auto-Roster and Plan jobs do the same. Edit Shift shows the whole shift and never adds it twice.
+// Paid hours = shift minus 30 min when the shift is over 5 h (matches payroll's automatic break at sign-out).
+function pdH(min,noBrk){return (!noBrk&&min>300)?(min-30)/60:min/60}
+async function nbShift(id){if(!id)return false;try{var r=await db.from('rpc_shifts').select('no_break').eq('id',id).limit(1);return !r.error&&!!(r.data&&r.data[0]&&r.data[0].no_break)}catch(e){return false}}
+var _nbSave=saveShift;saveShift=async function(){
+  var e=q('shE'),st=q('shS'),orig=e?e.value:'',a=st?jbM(st.value):null,b=jbM(orig),no=q('shNoBrk')&&q('shNoBrk').checked;
+  var add=!no&&a!==null&&b!==null&&b-a>300&&b+30<=1439;
+  if(add)e.value=sbHM(b+30);
+  try{return await _nbSave.apply(this,arguments)}
+  finally{if(add&&q('ShiftM')&&q('ShiftM').classList.contains('on')&&e.value===sbHM(b+30)){e.value=orig;sbUI('sh')}}   // not saved → put the typed time back
+};
+var NB_MK=false;
+function nbTxt(sh){var a=jbM(sh&&sh.start_time),b=jbM(sh&&sh.end_time);if(a===null||b===null||b<=a||sh.no_break||b-a<=300)return '';return '30-min unpaid break included, '+(Math.round((b-a-30)/6)/10)+'h paid'}
+function nbLine(sh){
+  var a=jbM(sh&&sh.start_time),b=jbM(sh&&sh.end_time);if(a===null||b===null||b<=a||sh.no_break||b-a<=300)return '';
+  return '<div style="font-size:11px;font-weight:700;color:var(--nv2);margin-top:3px">☕ 30-min unpaid break included · '+(Math.round((b-a-30)/6)/10)+'h paid</div>';
+}
+var _nbMk=mkShiftItem;mkShiftItem=function(sh){
+  NB_MK=true;var c;try{c=_nbMk.apply(this,arguments)}finally{NB_MK=false}
+  try{var l=nbLine(sh),bd=c.querySelector('.ri-body');if(l&&bd){var d=document.createElement('div');d.innerHTML=l;bd.appendChild(d.firstChild)}}catch(e){}
+  return c;
+};
+var _nbX=shiftExtraHTML;shiftExtraHTML=function(sh){var h=_nbX.apply(this,arguments);try{if(!NB_MK)h=nbLine(sh)+h}catch(e){}return h};
+// ═══ v167: BREAK BUTTON ON ASSIGN / EDIT SHIFT + WEEK CHECK EXCEL ═══
+// Payroll already takes off a 30-min unpaid break when someone works over 5 hours (auto break at sign-out),
+// so a 6-hour job needs a 6.5-hour shift. The button moves the end time 30 min later, once, and can be undone.
+var SB={sh:null,es:null};
+function sbIds(p){return p==='sh'?['shS','shE']:['esSt','esEt']}
+function sbUI(p){
+  var el=q('sbX_'+p);if(!el)return;var id=sbIds(p),a=jbM(q(id[0]).value),b=jbM(q(id[1]).value);
+  if(a===null||b===null||b<=a){el.innerHTML='';return}
+  var L=b-a,nb=q(p==='sh'?'shNoBrk':'esNoBrk'),no=nb&&nb.checked,r1=function(m){return Math.round(m/6)/10};
+  if(p==='sh'){   // Assign: the times typed are WORK time
+    el.innerHTML=(L>300&&!no&&b+30<=1439)?'<span style="font-weight:800;color:var(--nv2)">'+r1(L)+'h work + 30-min unpaid break</span> <span class="cs">→ shift '+sbFmt(a)+' – '+sbFmt(b+30)+' (added when you save)</span>'
+      :'<span style="font-weight:800;color:var(--nv2)">= '+r1(L)+' hours</span>'+(L>300&&no?' <span class="cs">· no break</span>':'');
+  }else{          // Edit: the times shown are the whole shift
+    el.innerHTML=(L>300&&!no)?'<span style="font-weight:800;color:var(--nv2)">☕ Includes 30-min unpaid break · '+r1(L-30)+'h paid</span> <span class="cs">(shift '+r1(L)+'h)</span>'
+      :'<span style="font-weight:800;color:var(--nv2)">= '+r1(L)+' hours</span>'+(L>300&&no?' <span class="cs">· no break</span>':'');
+  }
+}
+function sbAdd(p){var id=sbIds(p),e=q(id[1]),b=jbM(e.value);if(b===null)return;var from=e.value;e.value=sbHM(Math.min(b+30,1439));SB[p]={from:from,to:e.value};sbUI(p)}
+function sbUndo(p){var id=sbIds(p);if(SB[p]){q(id[1]).value=SB[p].from;SB[p]=null}sbUI(p)}
+var _sbOA=openAssign;openAssign=function(){var r=_sbOA.apply(this,arguments);try{SB.sh=null;if(q('shNoBrk'))q('shNoBrk').checked=false;setTimeout(function(){sbUI('sh')},80)}catch(e){}return r};
+var _sbOE=openEditShift;openEditShift=function(sh){var r=_sbOE.apply(this,arguments);try{SB.es=null;if(q('esNoBrk'))q('esNoBrk').checked=!!(sh&&sh.no_break);sbUI('es')}catch(e){}return r};
+function wkXls(){
+  var L=WK.last;if(!L){toast('Nothing to download yet');return}
+  var H=function(a){return a.map(function(t){return {t:t,s:1}})},C=function(t,st){return {t:String(t==null?'':t),s:st||2}};
+  var r1=function(n){return Math.round(n*10)/10};
+  var nm=function(id){var x=(allStaff||[]).find(function(s){return s.id===id});return x?x.name:''};
+  var sum=[H(['Staff','Shifts','Drafts',L.isWk?'Hours this week':'Hours in these dates',L.isWk?'Hours (2 weeks)':'Hours (busiest fortnight)','Fortnight limit','Status'])];
+  L.rows.forEach(function(r){sum.push([C(r.s.name),C(r.n),C(r.d,r.d?4:2),C(r1(r.h1)),C(r1(r.h2)),C(r.lim?r.lim:'No limit'),C(r.over?'Over limit':(r.near?'Near limit':(r.n?'OK':'No shifts')),r.over?4:(r.near?4:3))])});
+  var sh=[H(['Date','Day','Staff','Site','Start','End','Shift length (h)','Paid hours','Status'])];
+  L.wk.slice().sort(function(a,b){return (a.shift_date+(a.start_time||'')).localeCompare(b.shift_date+(b.start_time||''))}).forEach(function(x){
+    sh.push([C(fmtDate(x.shift_date)),C(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][jbDow(x.shift_date)-1]),C(nm(x.staff_id)),C(x.site||''),C(sbFmt(jbM(x.start_time))),C(sbFmt(jbM(x.end_time))),C(r1(((jbM(x.end_time)||0)-(jbM(x.start_time)||0))/60)),C(r1(bkHrs(x))),C(x.status==='published'?'Published':'Draft',x.status==='published'?2:4)])});
+  var gp=[H(['Date','Job','Site','Staff short'])];
+  (L.gaps||[]).forEach(function(g){gp.push([C(fmtDate(g.date)),C(g.job.name||''),C(g.job.site||''),C(g.need,4)])});
+  if(gp.length===1)gp.push([C('No empty places',3),C(''),C(''),C('')]);
+  rxSaveBlob(rxBook([{name:'Summary',rows:sum,w:[24,8,8,16,20,14,12]},{name:'Shifts',rows:sh,w:[13,8,22,30,10,10,14,11,11]},{name:'Empty places',rows:gp,w:[13,26,30,11]}]),'RapidProClean_Week_Check_'+L.f+'_to_'+L.t+'.xlsx');
+  toast('Week check downloaded ✅');
+}
+// ═══ v166: 30-MIN BREAK FOR SET TIMES ═══
+// Set times + "Add a 30-min unpaid break" ticked + job over 5 hours → the shift ends 30 min later (9:00–3:00 → 9:00–3:30).
+function sbFmt(m){if(m===null||isNaN(m))return '';var h=Math.floor(m/60),mm=m%60,ap=h>=12?'pm':'am',h12=h%12||12;return h12+':'+('0'+mm).slice(-2)+' '+ap}
+function sbHM(m){return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2)}
+var _sbPlan=jbPlan;jbPlan=function(job,D){
+  try{if(job&&job.time_mode!=='hours'&&!job._sbk){   // v168: always
+    var a=jbM(job.start_time),b=jbM(job.end_time);
+    if(a!==null&&b!==null&&b-a>300&&b+30<=1439){var j=Object.assign({},job,{end_time:sbHM(b+30),_sbk:1});return _sbPlan.call(this,j,D)}
+  }}catch(e){}
+  return _sbPlan.apply(this,arguments);
+};
 // ═══ v163 + v164: SITE CHECK AT SIGN-OUT (table rpc_site_checks) ═══
 // Every staff member, at Sign out and at "Travel to next site": 4 Yes/No questions, saved every time (proof the site
 // was fine). v164: no description box or photo here — a Yes opens the right report, and staff write the details and
@@ -8101,7 +8186,7 @@ function sjSum(){
     el.innerHTML='📋 '+parts.join(' ');
   }catch(e){el.textContent=''}
 }
-function sjFixH(){var e=q('sjFixH');if(!e)return;var h=sjHrs(q('jbS').value,q('jbE').value);e.textContent=h?'= '+h+' hours':''}
+function sjFixH(){var e=q('sjFixH');if(!e)return;var h=sjHrs(q('jbS').value,q('jbE').value);e.textContent=h?'= '+h+' hours'+(h>5?' + 30-min break → shift '+sbFmt(jbM(q('jbS').value))+' – '+sbFmt(Math.min(jbM(q('jbE').value)+30,1439)):''):''}
 var _sjMode=jbMode;jbMode=function(){
   var r=_sjMode.apply(this,arguments);
   try{var hrs=q('jbTm').value==='hours';
@@ -8358,8 +8443,8 @@ function cfUse(ji,gi,k){
 // ═══ v140: TOTAL WORK HOURS, BREAK BUILT IN, WINDOW PRESETS ═══
 // Saved as a normal "hours within a window" job: hours = hours each (total ÷ staff needed), total_hours keeps the total.
 // If a day cannot get all its staff, Auto-Roster tries fewer people with longer shifts (same total), never over 12 h.
-function twBrkH(job,h){return (job&&job.add_break&&h>5)?h+0.5:h}
-function twHrsTxt(j){var e=Math.round((+j.hours||0)*10)/10;return (+j.total_hours>0?j.total_hours+' work-hours total (≈'+e+'h each)':e+'h')+(j.add_break&&+j.hours>5?' + 30-min break':'')}
+function twBrkH(job,h){return (h>5)?h+0.5:h}   // v168: always for work over 5 h
+function twHrsTxt(j){var e=Math.round((+j.hours||0)*10)/10;return (+j.total_hours>0?j.total_hours+' work-hours total (≈'+e+'h each)':e+'h')+(+j.hours>5?' + 30-min break':'')}
 function twWin(a,b){q('jbWS').value=a;q('jbWE').value=b}
 function twUI(){
   var on=q('twTot').checked,h=parseFloat(q('jbH').value),n=parseInt(q('jbN').value)||1;
@@ -8368,7 +8453,7 @@ function twUI(){
 }
 function twToRow(row){
   var had=JB.edit&&(JB.jobs.find(function(x){return x.id===JB.edit})||{}),hrs=row.time_mode==='hours';
-  var tot=hrs&&q('twTot').checked?parseFloat(q('jbH').value):null,brk=hrs&&q('twBrk').checked;
+  var tot=hrs&&q('twTot').checked?parseFloat(q('jbH').value):null,brk=q('twBrk').checked;   // v166: break for Set times too
   if(tot||brk||(had&&('total_hours' in had))){row.total_hours=tot>0?tot:null;row.add_break=!!brk}
 }
 var _twOpen=jbOpen;jbOpen=function(id){
@@ -8382,7 +8467,7 @@ var _twOpen=jbOpen;jbOpen=function(id){
   return r;
 };
 var _twPlan=jbPlan;jbPlan=function(job,D){
-  if(!job||job.time_mode!=='hours'||job._tw||(!(+job.total_hours>0)&&!job.add_break))return _twPlan.apply(this,arguments);
+  if(!job||job.time_mode!=='hours'||job._tw||(!(+job.total_hours>0)&&!(+job.hours>5)))return _twPlan.apply(this,arguments);
   var T=+job.total_hours||0,orig=(JB.jobs||[]).find(function(x){return x.id===job.id})||job,N=Math.max(1,+orig.staff_needed||1);
   var mk=function(h){var j=Object.assign({},job,{hours:twBrkH(job,h)});j._tw=1;return j};
   var res=_twPlan.call(this,mk(T>0?T/N:+job.hours),D);
@@ -8657,40 +8742,65 @@ var _viTrv=saveTrv;saveTrv=async function(){
   return r;
 };
 // ═══ v136: WEEK CHECK BEFORE PUBLISHING ═══
-var WK={from:''};
-function wkOpen(){WK.from=jbS(jbD(todayStr())-(jbDow(todayStr())-1));openM('WkM');wkDraw()}
-function wkNav(d){WK.from=d===0?jbS(jbD(todayStr())-(jbDow(todayStr())-1)):jbS(jbD(WK.from)+7*d);wkDraw()}
-function wkPub(){var f=WK.from,t=jbS(jbD(f)+6);closeM('WkM');psOpen();q('psF').value=f;q('psT').value=t;psLoad()}
+var WK={from:'',to:''};
+function wkMon(){return jbS(jbD(todayStr())-(jbDow(todayStr())-1))}
+function wkOpen(){WK.from=wkMon();WK.to=jbS(jbD(WK.from)+6);openM('WkM');wkDraw()}
+function wkNav(d){
+  if(d===0){wkQuick('tw');return}
+  var L=jbD(WK.to)-jbD(WK.from)+1,mon=WK.from.slice(8)==='01'&&jbS(jbD(WK.to)+1).slice(8)==='01';
+  if(mon){var y=+WK.from.slice(0,4),m=+WK.from.slice(5,7)-1+d,a=new Date(Date.UTC(y,m,1)),b=new Date(Date.UTC(y,m+1,0));WK.from=a.toISOString().slice(0,10);WK.to=b.toISOString().slice(0,10)}
+  else{WK.from=jbS(jbD(WK.from)+L*d);WK.to=jbS(jbD(WK.to)+L*d)}
+  wkDraw();
+}
+function wkQuick(k){var m=wkMon();
+  if(k==='tw'){WK.from=m;WK.to=jbS(jbD(m)+6)}
+  else if(k==='nw'){WK.from=jbS(jbD(m)+7);WK.to=jbS(jbD(m)+13)}
+  else if(k==='tf'){WK.from=m;WK.to=jbS(jbD(m)+13)}
+  else{var td=todayStr(),y=+td.slice(0,4),mo=+td.slice(5,7)-1;WK.from=new Date(Date.UTC(y,mo,1)).toISOString().slice(0,10);WK.to=new Date(Date.UTC(y,mo+1,0)).toISOString().slice(0,10)}
+  wkDraw();
+}
+function wkSet(){var a=q('wkF').value,b=q('wkTo').value;if(!a||!b)return;if(b<a){var x=a;a=b;b=x}
+  if(jbD(b)-jbD(a)>92){toast('Please choose up to 3 months.');b=jbS(jbD(a)+92)}
+  WK.from=a;WK.to=b;wkDraw()}
+function wkPub(){var f=WK.from,t=WK.to;closeM('WkM');psOpen();q('psF').value=f;q('psT').value=t;psLoad()}
 async function wkDraw(){
-  var f=WK.from,t=jbS(jbD(f)+6),el=q('wkB');
-  q('wkT').textContent=fmtDate(f)+' – '+fmtDate(t);el.innerHTML='<div class="cs" style="padding:8px">Loading…</div>';
+  var f=WK.from,t=WK.to||jbS(jbD(f)+6),el=q('wkB'),L=jbD(t)-jbD(f)+1,isWk=L<=7;
+  q('wkT').textContent=fmtDate(f)+' – '+fmtDate(t);q('wkF').value=f;q('wkTo').value=t;el.innerHTML='<div class="cs" style="padding:8px">Loading…</div>';
   try{
     if(!SK.loaded){try{await skLoad()}catch(e){}}
     var sh=await bkFetchAll('rpc_shifts','id','shift_date',jbS(jbD(f)-7),t);
     try{TD.at=0;await tdJobs()}catch(e){}
-    if(f!==WK.from)return;
+    if(f!==WK.from||t!==WK.to)return;
     var wk=sh.filter(function(x){return x.shift_date>=f&&x.shift_date<=t}),dr=wk.filter(function(x){return x.status!=='published'});
     var gaps=[];try{gaps=jbGapList((TD.jobs||[]),TD.ph||[],wk,f,t)}catch(e){}
     var empty=gaps.reduce(function(a,g){return a+g.need},0);
-    var days=[];for(var i=0;i<7;i++)days.push(jbS(jbD(f)+i));
+    var days=[];for(var i=0;i<L&&i<7;i++)days.push(jbS(jbD(f)+i));
+    // v166: longer ranges → check each fortnight inside the range (from the start date)
+    var blocks=[];if(isWk)blocks.push([jbS(jbD(f)-7),t]);else for(var bs=jbD(f);bs<=jbD(t);bs+=14)blocks.push([jbS(bs),jbS(Math.min(bs+13,jbD(t)))]);
     var hrs=function(list){return list.reduce(function(a,x){return a+bkHrs(x)},0)};
     var r1=function(n){return Math.round(n*10)/10};
     var staff=(allStaff||[]).filter(function(s){return !s.is_admin&&!s.archived}).slice().sort(function(a,b){return azN(a.name,b.name)});
     var rows=staff.map(function(s){var mine=wk.filter(function(x){return x.staff_id===s.id}),two=sh.filter(function(x){return x.staff_id===s.id});
-      var lim=bkLimit(s,days),h1=hrs(mine),h2=hrs(two),over=lim&&h2>lim+1e-9,near=lim&&!over&&h2>=lim*0.9;
+      var h1=hrs(mine),h2=0,lim=null,over=false,near=false;
+      blocks.forEach(function(bk){var bd=[];for(var n=jbD(bk[0]);n<=jbD(bk[1]);n++)bd.push(jbS(n));
+        var hb=hrs(two.filter(function(x){return x.shift_date>=bk[0]&&x.shift_date<=bk[1]})),lb=bkLimit(s,isWk?days:bd);
+        var ob=lb&&hb>lb+1e-9,nb=lb&&!ob&&hb>=lb*0.9,rank=function(o,n2,h){return (o?2:(n2?1:0))*1e4+h};
+        if(lim===null&&!h2||rank(ob,nb,hb)>rank(over,near,h2)){h2=hb;lim=lb;over=!!ob;near=!!nb}});
       return {s:s,n:mine.length,d:mine.filter(function(x){return x.status!=='published'}).length,h1:h1,h2:h2,lim:lim,over:over,near:near}});
     var none=rows.filter(function(r){return !r.n});
     var box=function(n,lab,col){return '<div class="card" style="flex:1 0 80px;margin:0;padding:8px;text-align:center"><div style="font-size:20px;font-weight:800;color:'+col+'">'+n+'</div><div class="cs">'+lab+'</div></div>'};
     var h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+box(wk.length,'shifts','var(--nv)')+box(dr.length,'drafts not published',dr.length?'#e65100':'#1e7a34')+box(empty,'empty places',empty?'#b3261e':'#1e7a34')+box(rows.filter(function(r){return r.over}).length,'over hours limit','#b3261e')+'</div>';
     if(dr.length)h+='<button class="btn tl" style="margin:0 0 8px" onclick="wkPub()">Select drafts to publish ('+dr.length+')</button>';
     h+='<div class="sl" style="margin-top:6px">Empty places</div>';
-    h+=gaps.length?'<div class="card" style="padding:4px 10px">'+gaps.map(function(g){return '<div style="padding:6px 0;border-bottom:1px solid var(--bd);font-size:12px"><b>'+esc(jbDayName(g.date))+'</b> · '+esc(g.job.name||g.job.site)+(g.job.name?' <span class="cs">('+esc(g.job.site)+')</span>':'')+' — <span style="color:#b3261e;font-weight:700">short '+g.need+'</span></div>'}).join('')+'</div><button class="btn sc" style="margin:6px 0 8px" onclick="closeM(\'WkM\');openGaps()">🕳️ Open Roster gaps</button>':'<div class="cs" style="padding:4px 2px 8px;color:#1e7a34;font-weight:700">✅ No empty places for your jobs this week.</div>';
-    h+='<div class="sl" style="margin-top:6px">Staff hours</div><div class="cs" style="margin:-4px 0 6px">Drafts and published shifts. "2 weeks" = this week and last week, compared with the fortnight limit.</div>';
-    h+='<div class="card" style="padding:0;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f3f5f8"><th style="text-align:left;padding:6px">Staff</th><th style="padding:6px">This week</th><th style="padding:6px">2 weeks / limit</th></tr>'
+    h+=gaps.length?'<div class="card" style="padding:4px 10px">'+gaps.map(function(g){return '<div style="padding:6px 0;border-bottom:1px solid var(--bd);font-size:12px"><b>'+esc(jbDayName(g.date))+'</b> · '+esc(g.job.name||g.job.site)+(g.job.name?' <span class="cs">('+esc(g.job.site)+')</span>':'')+' — <span style="color:#b3261e;font-weight:700">short '+g.need+'</span></div>'}).join('')+'</div><button class="btn sc" style="margin:6px 0 8px" onclick="closeM(\'WkM\');openGaps()">🕳️ Open Roster gaps</button>':'<div class="cs" style="padding:4px 2px 8px;color:#1e7a34;font-weight:700">✅ No empty places for your jobs '+(isWk?'this week':'in these dates')+'.</div>';
+    h+='<div class="sl" style="margin-top:6px">Staff hours</div><div class="cs" style="margin:-4px 0 6px">Drafts and published shifts. '+(isWk?'"2 weeks" = this week and last week, compared with the fortnight limit.':'"Busiest fortnight" = the fortnight inside these dates with the most hours, compared with the fortnight limit (fortnights start '+esc(fmtDate(f))+').')+'</div>';
+    h+='<div class="card" style="padding:0;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f3f5f8"><th style="text-align:left;padding:6px">Staff</th><th style="padding:6px">'+(isWk?'This week':'These dates')+'</th><th style="padding:6px">'+(isWk?'2 weeks / limit':'Busiest fortnight / limit')+'</th></tr>'
       +rows.filter(function(r){return r.n}).map(function(r){var col=r.over?'#b3261e':(r.near?'#b34700':'var(--tx)');
         return '<tr style="border-top:1px solid var(--bd)"><td style="padding:6px;font-weight:700">'+esc(r.s.name)+(r.d?'<div style="font-size:10px;color:#e65100;font-weight:700">'+r.d+' draft'+(r.d===1?'':'s')+'</div>':'')+'</td><td style="padding:6px;text-align:center">'+r1(r.h1)+'h <span class="cs">('+r.n+')</span></td><td style="padding:6px;text-align:center;color:'+col+';font-weight:'+(r.over||r.near?'800':'500')+'">'+r1(r.h2)+'h / '+(r.lim?r.lim+'h':'no limit')+(r.over?' ⛔':(r.near?' ⚠':''))+'</td></tr>'}).join('')+'</table></div>';
-    h+='<div class="sl" style="margin-top:10px">No shifts this week ('+none.length+')</div>';
+    h+='<div class="sl" style="margin-top:10px">No shifts '+(isWk?'this week':'in these dates')+' ('+none.length+')</div>';
     h+=none.length?'<div class="cs" style="line-height:1.6">'+none.map(function(r){return esc(r.s.name)}).join(', ')+'</div>':'<div class="cs" style="color:#1e7a34;font-weight:700">Everyone has at least one shift.</div>';
+    WK.last={f:f,t:t,isWk:isWk,rows:rows,wk:wk,gaps:gaps};
+    h+='<button class="btn sc" style="margin:12px 0 4px" onclick="wkXls()">⬇ Download (Excel)</button>';
     el.innerHTML=h;
   }catch(e){el.innerHTML='<div class="cs" style="padding:8px">Could not load: '+esc(e.message||String(e))+'</div>'}
 }
@@ -10432,7 +10542,7 @@ async function rxPdfStaff(rows,from,to){
     add('Duties',s.description&&String(s.description).replace(/\s+/g,' '));
     add('Type of work',s.job_types&&s.job_types.split(' | ').join(', '));
     add('Access / lockbox',s.lockbox);add('Parking',s.parking);add('Alarm',s.alarm_info);add('Watch out for',s.watch_out);add('Other notes',s.access_notes);
-    var trv=[];if(s.home_travel_pay)trv.push('Home to site');if(s.home_return_travel_pay)trv.push('Site to home');add('Paid travel',trv.join(' and '));
+    var trv=[];if(s.home_travel_pay)trv.push('Home to site');if(s.home_return_travel_pay)trv.push('Site to home');add('Paid travel',trv.join(' and '));add('Break',nbTxt(s));   // v168
     K.setY(K.y()+4);
   }
   rxFooter(doc,K.PW,K.PH,MG);return doc;
@@ -12275,6 +12385,7 @@ async function saveEditShift(){
     var finalStatus=staffChanged?'draft':(sh.status||'draft');
     var upd={site:site,shift_date:date,start_time:start||null,end_time:end||null,description:desc||null,access_notes:access||null,home_travel_pay:homeT,home_return_travel_pay:homeR,status:finalStatus};
     if(staffChanged)upd.staff_id=newStaff;
+    if(q('esNoBrk')&&(q('esNoBrk').checked||sh.no_break))upd.no_break=!!q('esNoBrk').checked;
     if(mach||chem||('machines' in sh)){upd.machines=mach||null;upd.chemicals=chem||null}   // only when the columns exist or something is typed
     if(cn||cp||('site_contact_name' in sh)){upd.site_contact_name=cn||null;upd.site_contact_phone=cp||null}   // only when the columns exist or something is typed
     if(lb||('lockbox' in sh))upd.lockbox=lb||null;
@@ -12490,7 +12601,9 @@ async function publishShift(id){
   <input id="esSq" type="hidden"><select id="esS" style="display:none"></select>
   <div class="mlbl">Date</div><input class="mi" id="esDt" type="date" onchange="esWarn()">
   <div class="mlbl">Shift Times</div>
-  <div class="mrow"><input class="mi" id="esSt" type="time"><input class="mi" id="esEt" type="time"></div>
+  <div class="mrow"><input class="mi" id="esSt" type="time" oninput="sbUI('es')" onchange="sbUI('es')"><input class="mi" id="esEt" type="time" oninput="sbUI('es')" onchange="sbUI('es')"></div>
+  <div id="sbX_es" style="margin:-4px 0 6px;font-size:13px"></div>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;margin:0 0 10px"><input type="checkbox" id="esNoBrk" onchange="sbUI('es')" style="width:18px;height:18px;accent-color:var(--nv2)"> No break on this shift</label>
   <div id="esWarn"></div>
   <div class="mlbl">🚐 Van</div>
   <select class="msel" id="esVan" onchange="if(this.value)q('esDrv').checked=true;jvEsWarn()"><option value="">No van</option></select>
@@ -12692,4 +12805,7 @@ async function publishShift(id){
 <!-- v163: Site check at sign-out and Travel to next site (4 Yes/No questions; Yes opens a pre-filled Incident / Hazard Report; Home reminder until sent; admin bell, roster tag, Action centre line, issues list; needs SQL: rpc_site_checks) -->
 <!-- v164: site check is Yes/No only (details and photos go in the report); one "Before you go" window with the van check when driving; van check every time the van is used -->
 <!-- v165: shorter van check — Tyres and Lights removed; "Any damage, accident or near miss with the van today?" replaces the two separate questions -->
+<!-- v166: Week check From/To dates + quick buttons (fortnight limits checked inside the range); 30-min break tick for Set times (shift ends 30 min later when over 5 h); page no longer slides sideways on iPhone -->
+<!-- v167: "☕ Add 30-min unpaid break" button on Assign Shift and Edit Shift (moves the end 30 min later, with Undo); Week check ⬇ Download (Excel) with Summary, Shifts and Empty places sheets. Payroll checked: it already takes off 30 min for work over 5 h. -->
+<!-- v168: automatic 30-min unpaid break for work over 5 hours (Assign Shift, jobs set + flexible, Auto-Roster); "No break on this shift" tick (needs SQL: rpc_shifts.no_break); "30-min unpaid break included · Xh paid" on roster and shift cards; Week check / limits use paid hours -->
 </html>
